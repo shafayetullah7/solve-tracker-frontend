@@ -1,4 +1,5 @@
-import { cleanup, render } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render } from "@solidjs/testing-library";
+import { flush } from "solid-js";
 import { afterEach, describe, expect, test } from "vitest";
 import type { NodeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
@@ -44,9 +45,11 @@ function fourLevelTree(longLeafTitle: string): NodeResponse[] {
 }
 
 describe("GuideOutline", () => {
-  test("renders study links for four nested levels", () => {
+  test("renders study links for four nested levels", async () => {
     const nodes = fourLevelTree("Level four — leaf");
     const view = render(() => <GuideOutline guideId={guideId} nodes={nodes} currentNodeId={ids[2]} />);
+    fireEvent.click(view.getByRole("button", { name: "Expand all" }));
+    await flush();
     for (const id of ids) {
       const href = learningStudyPath(guideId, id);
       expect(view.getByRole("link", { name: new RegExp(nodes.find((n) => n.id === id)!.title.slice(0, 12)) })).toHaveAttribute(
@@ -58,22 +61,27 @@ describe("GuideOutline", () => {
     expect(view.getByRole("link", { name: /Level three/ })).toHaveAttribute("aria-current", "page");
   });
 
-  test("structure actions use min-h-11 touch targets on row buttons", () => {
+  test("structure actions appear on the selected step", async () => {
     const nodes = fourLevelTree("Leaf step");
     const onSelect = () => {};
     const view = render(() => (
-      <GuideOutline guideId={guideId} nodes={nodes} onSelect={onSelect} showActions />
+      <GuideOutline guideId={guideId} nodes={nodes} currentNodeId={ids[0]} onSelect={onSelect} showActions />
     ));
-    const rowButtons = view.container.querySelectorAll("button.min-h-11");
-    expect(rowButtons.length).toBe(4);
-    expect(view.getAllByRole("link", { name: "Study" }).length).toBe(4);
-    expect(view.getAllByRole("link", { name: "Content" }).length).toBe(4);
+    await flush();
+    expect(view.getByRole("button", { name: /Level one/ , pressed: true })).toHaveClass("min-h-11");
+    expect(view.getAllByRole("link", { name: "Study" }).length).toBe(1);
+    expect(view.getAllByRole("link", { name: "Content" }).length).toBe(1);
   });
 
-  test("very long leaf title renders without error", () => {
+  test("very long leaf title renders without error", async () => {
     const longTitle = `${"DeepTitleSegment".repeat(15)}-end`;
     const nodes = fourLevelTree(longTitle);
     const view = render(() => <GuideOutline guideId={guideId} nodes={nodes} />);
+    fireEvent.click(view.getByRole("button", { name: "Expand all" }));
+    await flush();
     expect(view.getByText(longTitle)).toBeInTheDocument();
+    fireEvent.click(view.getByRole("button", { name: "Collapse all" }));
+    await flush();
+    expect(view.queryByText(longTitle)).not.toBeInTheDocument();
   });
 });
