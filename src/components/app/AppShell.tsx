@@ -6,6 +6,7 @@ import { handleDrawerTabKeydown } from "../../lib/app/shell-drawer-a11y";
 import { appHome } from "../../lib/app/product-routes";
 import { PracticeBrandLink } from "../brand/PracticeBrandLink";
 import { AppSidebar } from "./AppSidebar";
+import { WorkspaceDesignLab } from "./WorkspaceDesignLab";
 
 const DRAWER_ID = "app-shell-drawer";
 const DASHBOARD_PATH = appHome();
@@ -26,6 +27,7 @@ export function AppShell(props: ParentProps) {
   const [drawerOpen, setDrawerOpen] = createSignal(false);
   const [appearance, setAppearance] = createSignal<Appearance>("system");
   const [collapsed, setCollapsed] = createSignal(false);
+  const [labOpen, setLabOpen] = createSignal(false);
 
   onSettled(() => {
     const saved = readPreference(APPEARANCE_KEY);
@@ -62,6 +64,7 @@ export function AppShell(props: ParentProps) {
     () => location.pathname,
     () => {
       setDrawerOpen(false);
+      setLabOpen(false);
       document.body.style.overflow = "";
     },
   );
@@ -153,6 +156,11 @@ export function AppShell(props: ParentProps) {
               <IconMenu class="h-5 w-5" />
             </button>
             <span class="hidden text-sm font-medium text-muted md:inline">Personal workspace</span>
+            {import.meta.env.DEV && (
+              <button type="button" class="rounded-control px-3 py-2 text-sm font-medium text-brand hover:bg-surface-muted" aria-pressed={labOpen()} onClick={() => setLabOpen(!labOpen())}>
+                {labOpen() ? "Exit design lab" : "Design lab"}
+              </button>
+            )}
           </div>
           <label class="flex items-center gap-2 text-sm text-muted">
             <span>Appearance</span>
@@ -172,7 +180,9 @@ export function AppShell(props: ParentProps) {
           tabindex="-1"
           class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none"
         >
-          {props.children}
+          <Show when={import.meta.env.DEV && labOpen()} fallback={props.children}>
+            <WorkspaceDesignLab />
+          </Show>
         </main>
       </div>
     </div>
