@@ -16,9 +16,9 @@ type DashboardStatsStripProps = {
 
 function StatCell(props: { label: string; value: string; hint: string }) {
   return (
-    <div class="min-w-0 px-5 py-5">
-      <p class="text-label font-medium uppercase tracking-wide text-muted">{props.label}</p>
-      <p class="mt-1 text-page font-semibold tabular-nums tracking-tight">{props.value}</p>
+    <div class="min-w-0 bg-surface px-5 py-5">
+      <p class="text-sm font-medium text-muted">{props.label}</p>
+      <p class="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{props.value}</p>
       <p class="mt-1 text-sm text-muted">{props.hint}</p>
     </div>
   );
@@ -30,9 +30,9 @@ export function DashboardStatsStrip(props: DashboardStatsStripProps) {
   return (
     <section
       aria-label={DASHBOARD_STATS_STRIP_LABEL}
-      class="rounded-panel border border-line bg-surface shadow-panel"
+      class="rounded-panel border border-line bg-surface"
     >
-      <div class="grid grid-cols-2 divide-x divide-y divide-line sm:grid-cols-4 sm:divide-y-0">
+      <div class="grid grid-cols-2 gap-px overflow-hidden rounded-panel bg-line sm:grid-cols-4">
         <StatCell
           label="Total"
           value={String(props.counts.total)}
@@ -46,9 +46,11 @@ export function DashboardStatsStrip(props: DashboardStatsStripProps) {
           label="Solved"
           value={String(props.counts.solved)}
           hint={
-            props.weekSolved != null && props.weekSolved > 0
-              ? `+${props.weekSolved} this week`
-              : "No solves this week"
+            props.weekSolved == null
+              ? "Weekly activity unavailable"
+              : props.weekSolved > 0
+                ? `+${props.weekSolved} this week`
+                : "No solves this week"
           }
         />
         <StatCell
