@@ -1,4 +1,5 @@
-import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
+import { useBeforeLeave } from "@solidjs/router";
 import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
 import { Button } from "../../ui/Button";
@@ -83,35 +84,70 @@ export type NodeContentEditorProps = {
   savePending: boolean;
   saveState: "idle" | "saving" | "saved" | "error";
   error?: string;
-  onSave: (blocks: DraftBlock[], expectedContentRevision: string) => void;
-  onAutosave: (blocks: DraftBlock[], expectedContentRevision: string) => void;
+  onSave: (blocks: DraftBlock[], expectedContentRevision: string) => Promise<boolean>;
+  onDirtyChange?: (dirty: boolean) => void;
+  disabled?: boolean;
 };
 
 export function NodeContentEditor(props: NodeContentEditorProps) {
   const [blocks, setBlocks] = createSignal<DraftBlock[]>(fromContent(props.initialBlocks));
-  const [dirty, setDirty] = createSignal(false);
+  const [keys, setKeys] = createSignal(blocks().map((_, index) => index));
+  let nextKey = keys().length;
+  const [savedSnapshot, setSavedSnapshot] = createSignal(JSON.stringify(blocks()));
+  const [attemptedSnapshot, setAttemptedSnapshot] = createSignal("");
+  const [saving, setSaving] = createSignal(false);
+  const [preview, setPreview] = createSignal(false);
+  const snapshot = createMemo(() => JSON.stringify(blocks()));
+  const dirty = () => snapshot() !== savedSnapshot();
+  const busy = () => saving() || props.savePending || Boolean(props.disabled);
+
+  createEffect(() => dirty() || saving(), (value) => { props.onDirtyChange?.(value); });
+  useBeforeLeave((event) => {
+    if (!dirty() && !saving()) return;
+    event.preventDefault();
+    if (!saving() && window.confirm("Leave without saving your latest edits?")) event.retry(true);
+  });
+  onSettled(() => {
+    const guard = (event: BeforeUnloadEvent) => {
+      if (!dirty() && !saving()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  });
+
+  async function save() {
+    if (busy() || !dirty()) return;
+    const draft = blocks();
+    const submitted = JSON.stringify(draft);
+    setAttemptedSnapshot(submitted);
+    setSaving(true);
+    try {
+      if (await props.onSave(draft, props.contentRevision)) setSavedSnapshot(submitted);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   createEffect(
-    () => [blocks(), props.contentRevision, dirty()] as const,
-    () => {
-      if (!dirty()) return;
-      const timer = setTimeout(() => {
-        props.onAutosave(blocks(), props.contentRevision);
-        setDirty(false);
-      }, 1500);
+    () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot()] as const,
+    ([value, pending, saved, attempted]) => {
+      if (pending || value === saved || value === attempted) return;
+      const timer = setTimeout(() => void save(), 1500);
       onCleanup(() => clearTimeout(timer));
     },
   );
 
   function addBlock(type: DraftBlock["type"]) {
+    if (busy() || type === "assessment") return;
+    setKeys((current) => [...current, nextKey++]);
     if (type === "text") {
       setBlocks((current) => [...current, { type: "text", payload: { body: "" } }]);
-      setDirty(true);
       return;
     }
     if (type === "code") {
       setBlocks((current) => [...current, { type: "code", payload: { body: "" } }]);
-      setDirty(true);
       return;
     }
     if (type === "link") {
@@ -119,7 +155,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         ...current,
         { type: "link", payload: { url: "https://", label: "Resource" } },
       ]);
-      setDirty(true);
       return;
     }
     if (type === "problem") {
@@ -127,7 +162,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         ...current,
         { type: "problem", payload: { url: "https://", label: "Practice problem" } },
       ]);
-      setDirty(true);
       return;
     }
     setBlocks((current) => [
@@ -137,15 +171,16 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         payload: { items: [{ id: crypto.randomUUID().slice(0, 8), label: "Item" }] },
       },
     ]);
-    setDirty(true);
   }
 
   function removeAt(index: number) {
+    setKeys((current) => current.filter((_, i) => i !== index));
     setBlocks((current) => current.filter((_, i) => i !== index));
-    setDirty(true);
   }
 
   function move(index: number, delta: number) {
+    if (index + delta < 0 || index + delta >= keys().length) return;
+    setKeys((current) => { const next = current.slice(); const [key] = next.splice(index, 1); next.splice(index + delta, 0, key!); return next; });
     setBlocks((current) => {
       const next = current.slice();
       const target = index + delta;
@@ -155,7 +190,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       next.splice(target, 0, row);
       return next;
     });
-    setDirty(true);
   }
 
   function updateText(index: number, body: string) {
@@ -164,7 +198,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         i === index && block.type === "text" ? { ...block, payload: { body } } : block,
       ),
     );
-    setDirty(true);
   }
 
   function updateCode(index: number, field: "language" | "body", value: string) {
@@ -177,7 +210,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         return { ...block, payload: { ...block.payload, body: value } };
       }),
     );
-    setDirty(true);
   }
 
   function updateChecklistLabel(blockIndex: number, itemIndex: number, label: string) {
@@ -194,7 +226,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         };
       }),
     );
-    setDirty(true);
   }
 
   function addChecklistItem(blockIndex: number) {
@@ -212,65 +243,41 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         };
       }),
     );
-    setDirty(true);
   }
 
-  const saveLabel = () => {
-    if (props.savePending || props.saveState === "saving") return "Saving…";
-    if (props.saveState === "saved") return "Saved";
-    if (props.saveState === "error") return "Save failed";
-    return "Save now";
-  };
+  const saveLabel = () => saving() || props.savePending ? "Saving…" : dirty() ? props.saveState === "error" ? "Save failed — changes retained" : "Unsaved changes" : "All changes saved";
 
   return (
-    <div class="space-y-6">
-      <header class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 class="text-page font-semibold text-ink">Edit: {props.nodeTitle}</h1>
-          <p class="mt-1 text-sm text-muted">
-            Plain text areas for blocks; rich editor library deferred (see LEARNING_3B_RESULTS).
-          </p>
+    <div class="author-document space-y-6">
+      <header class="space-y-4 border-b border-line pb-5">
+        <p class="text-xs font-semibold uppercase tracking-widest text-muted">Content editor</p>
+        <h1 class="study-title">{props.nodeTitle}</h1>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="mr-auto text-xs text-muted" role="status">{saveLabel()}</span>
+          <Button variant="secondary" onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
+          <Button disabled={busy() || !dirty()} onClick={() => void save()}>Save now</Button>
+          <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
-        <a
-          class="ui-button inline-flex"
-          data-variant="secondary"
-          href={learningStudyPath(props.guideId, props.nodeId)}
-        >
-          Preview study
-        </a>
       </header>
-      <p class="text-sm text-muted" aria-live="polite">
-        Autosave: {props.saveState === "saving" ? "Saving…" : props.saveState === "saved" ? "All changes saved" : props.saveState === "error" ? "Save error" : "Edits save automatically"}
-      </p>
-      <Show when={props.error}>
-        {(message) => <FormAlert variant="error">{message()}</FormAlert>}
-      </Show>
-      <div class="flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" onClick={() => addBlock("text")}>
-          Add text
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => addBlock("code")}>
-          Add code
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => addBlock("checklist")}>
-          Add checklist
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => addBlock("link")}>
-          Add link
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => addBlock("problem")}>
-          Add problem
-        </Button>
-      </div>
-      <For each={blocks()}>
-        {(block, index) => (
-          <section class="space-y-3 rounded-panel border border-line bg-surface p-4">
+      <Show when={props.error}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
+      <Show when={preview()} fallback={
+        <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled}>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mr-1 text-xs font-medium text-muted">Insert</span>
+            <For each={["text", "code", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={busy()} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+          </div>
+          <Show when={blocks().length === 0}><p class="rounded-panel border border-dashed border-line p-8 text-center text-muted">Start by inserting a content block.</p></Show>
+      <For each={keys()}>
+        {(_key, index) => {
+          const block = () => blocks()[index()]!;
+          return (
+          <section class="author-block space-y-3 rounded-panel border border-line bg-surface p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-label font-semibold capitalize text-ink">{block.type} block</p>
+              <p class="text-xs font-semibold uppercase tracking-wide text-muted">{block().type} block</p>
               <div class="flex flex-wrap gap-2">
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="ghost"
                   disabled={index() === 0}
                   onClick={() => move(index(), -1)}
                 >
@@ -278,48 +285,52 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </Button>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="ghost"
                   disabled={index() === blocks().length - 1}
                   onClick={() => move(index(), 1)}
                 >
                   Down
                 </Button>
-                <Button type="button" variant="secondary" onClick={() => removeAt(index())}>
+                <Button type="button" variant="ghost" class="text-danger" onClick={() => removeAt(index())}>
                   Remove
                 </Button>
               </div>
             </div>
-            <Show when={block.type === "text" ? block : false}>
+            <Show when={block().type === "text" ? block() : false}>
               {(textBlock) => (
                 <textarea
-                  class="min-h-[8rem] w-full rounded-control border border-line bg-surface px-3 py-2 font-mono text-sm"
+                  class="min-h-[8rem] w-full resize-y rounded-control border border-line bg-surface px-3 py-2 text-base leading-relaxed"
+                  aria-label="Reading text"
                   value={textBlock().payload.body}
                   onInput={(event) => updateText(index(), event.currentTarget.value)}
                 />
               )}
             </Show>
-            <Show when={block.type === "code" ? block : false}>
+            <Show when={block().type === "code" ? block() : false}>
               {(codeBlock) => (
                 <>
                   <input
                     class="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm"
+                    aria-label="Code language"
                     placeholder="Language (optional)"
                     value={codeBlock().payload.language ?? ""}
                     onInput={(event) => updateCode(index(), "language", event.currentTarget.value)}
                   />
                   <textarea
                     class="min-h-[8rem] w-full rounded-control border border-line bg-surface px-3 py-2 font-mono text-sm"
+                    aria-label="Code body"
                     value={codeBlock().payload.body}
                     onInput={(event) => updateCode(index(), "body", event.currentTarget.value)}
                   />
                 </>
               )}
             </Show>
-            <Show when={block.type === "link" ? block : false}>
+            <Show when={block().type === "link" ? block() : false}>
               {(linkBlock) => (
                 <div class="space-y-2">
                   <input
                     class="w-full rounded-control border border-line px-3 py-2 text-sm"
+                    aria-label="Resource label"
                     placeholder="Label"
                     value={linkBlock().payload.label}
                     onInput={(event) =>
@@ -334,6 +345,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                   />
                   <input
                     class="w-full rounded-control border border-line px-3 py-2 text-sm"
+                    aria-label="Resource URL"
                     placeholder="https://example.com"
                     value={linkBlock().payload.url}
                     onInput={(event) =>
@@ -349,11 +361,12 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </div>
               )}
             </Show>
-            <Show when={block.type === "problem" ? block : false}>
+            <Show when={block().type === "problem" ? block() : false}>
               {(problemBlock) => (
                 <div class="space-y-2">
                   <input
                     class="w-full rounded-control border border-line px-3 py-2 text-sm"
+                    aria-label="Resource label"
                     placeholder="Label"
                     value={problemBlock().payload.label ?? ""}
                     onInput={(event) =>
@@ -368,6 +381,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                   />
                   <input
                     class="w-full rounded-control border border-line px-3 py-2 text-sm"
+                    aria-label="Problem URL"
                     placeholder="https://leetcode.com/problems/..."
                     value={problemBlock().payload.url}
                     onInput={(event) =>
@@ -383,7 +397,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </div>
               )}
             </Show>
-            <Show when={block.type === "assessment" ? block : false}>
+            <Show when={block().type === "assessment" ? block() : false}>
               {(assessmentBlock) => (
                 <p class="text-sm text-muted">
                   Assessment block linked to{" "}
@@ -392,13 +406,14 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </p>
               )}
             </Show>
-            <Show when={block.type === "checklist" ? block : false}>
+            <Show when={block().type === "checklist" ? block() : false}>
               {(listBlock) => (
                 <>
               <For each={listBlock().payload.items}>
                 {(item, itemIndex) => (
                   <input
                     class="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm"
+                    aria-label={`Checklist item ${itemIndex() + 1}`}
                     value={item.label}
                     onInput={(event) =>
                       updateChecklistLabel(index(), itemIndex(), event.currentTarget.value)
@@ -413,15 +428,24 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
               )}
             </Show>
           </section>
-        )}
+          );
+        }}
       </For>
-      <Button
-        type="button"
-        disabled={props.savePending}
-        onClick={() => props.onSave(blocks(), props.contentRevision)}
-      >
-        {saveLabel()}
-      </Button>
+      </fieldset>
+      }>
+        <div class="study-content">
+          <p class="text-xs text-muted">Draft preview · Not yet published</p>
+          <For each={blocks()}>{(block) => (
+            <div class="min-w-0">
+              <Show when={block.type === "text" ? block : false}>{(row) => <p class="study-prose">{row().payload.body}</p>}</Show>
+              <Show when={block.type === "code" ? block : false}>{(row) => <div class="study-code"><p class="border-b border-line px-4 py-2 text-xs text-muted">{row().payload.language || "Code"}</p><pre><code>{row().payload.body}</code></pre></div>}</Show>
+              <Show when={block.type === "checklist" ? block : false}>{(row) => <section class="study-activity"><h2 class="font-semibold">Checklist</h2><ul class="mt-2 list-disc space-y-2 pl-5"><For each={row().payload.items}>{(item) => <li>{item.label}</li>}</For></ul></section>}</Show>
+              <Show when={block.type === "link" || block.type === "problem" ? block : false}>{(row) => <div class="study-resource"><p class="text-xs uppercase text-muted">{row().type}</p><p class="font-medium">{row().payload.label}</p><p class="break-all text-sm text-muted">{row().payload.url}</p></div>}</Show>
+              <Show when={block.type === "assessment" ? block : false}>{(row) => <div class="study-activity"><p class="text-xs text-muted">Knowledge check</p><p class="font-medium">{row().payload.label || "Assessment"}</p></div>}</Show>
+            </div>
+          )}</For>
+        </div>
+      </Show>
     </div>
   );
 }
