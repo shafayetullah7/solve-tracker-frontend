@@ -150,7 +150,7 @@ export function GuideOutline(props: GuideOutlineProps) {
       </div>
       </Show>
       <Show when={searching() && result().matches === 0}><p class="py-4 text-center text-sm text-muted">No steps match your search.</p></Show>
-      <OutlineLevel guideId={props.guideId} nodes={result().nodes} index={index} parentId={null} depth={0} currentNodeId={props.currentNodeId} onSelect={props.onSelect} showActions={props.showActions} isExpanded={isExpanded} toggle={toggle} />
+      <OutlineLevel guideId={props.guideId} nodes={result().nodes} index={index} parentId={null} depth={0} currentNodeId={props.currentNodeId} onSelect={props.onSelect} showActions={props.showActions} searching={searching()} isExpanded={isExpanded} toggle={toggle} />
     </Show>
   );
 }
