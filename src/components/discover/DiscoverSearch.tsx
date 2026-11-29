@@ -89,7 +89,7 @@ export function DiscoverSearch() {
         id="discover-search"
         type="search"
         role="combobox"
-        aria-expanded={listVisible()}
+        aria-expanded={listVisible() ? "true" : "false"}
         aria-controls={listVisible() ? LIST_ID : undefined}
         aria-autocomplete="list"
         aria-activedescendant={listVisible() && activeIndex() >= 0 ? optionId(activeIndex()) : undefined}
@@ -133,7 +133,7 @@ export function DiscoverSearch() {
               <li
                 id={optionId(i())}
                 role="option"
-                aria-selected={activeIndex() === i()}
+                aria-selected={activeIndex() === i() ? "true" : "false"}
                 class="discover-search-option min-w-0 cursor-pointer break-words px-3 py-3 hover:bg-surface-muted"
                 onPointerDown={(event) => event.preventDefault()}
                 onClick={() => select(item)}
