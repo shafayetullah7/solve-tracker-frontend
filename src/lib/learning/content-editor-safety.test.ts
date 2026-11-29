@@ -1,0 +1,30 @@
+import { describe, expect, test } from "vitest";
+import type { ContentBlock } from "../api/modules/learning-guides.api";
+import { unreadableContentBlocks } from "./content-editor-safety";
+
+function block(type: string, payload: unknown): ContentBlock {
+  return { id: "11111111-1111-4111-8111-111111111111", position: 0, schemaVersion: 1, type, payload } as ContentBlock;
+}
+
+describe("unreadableContentBlocks", () => {
+  test("accepts each supported block type", () => {
+    expect(unreadableContentBlocks([
+      block("text", { body: "Hello" }),
+      block("code", { body: "fn main() {}", language: "rust" }),
+      block("link", { url: "https://example.com", label: "Example" }),
+      block("problem", { url: "https://leetcode.com/problems/two-sum/" }),
+      block("assessment", { assessmentId: "22222222-2222-4222-8222-222222222222" }),
+      block("checklist", { items: [{ id: "item-1", label: "Try it" }] }),
+    ])).toEqual([]);
+  });
+
+  test("blocks unsupported types and corrupt payloads before save", () => {
+    expect(unreadableContentBlocks([
+      block("text", { body: "Valid" }),
+      block("image", { mediaId: "abc", alt: "Future media" }),
+      block("code", { body: null }),
+      block("checklist", { items: [{ id: "a" }] }),
+      block("link", null),
+    ])).toEqual([1, 2, 3, 4]);
+  });
+});
