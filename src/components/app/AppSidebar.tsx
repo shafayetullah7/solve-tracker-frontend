@@ -41,6 +41,7 @@ function SidebarNavLink(props: SidebarNavLinkProps) {
         props.active && "bg-brand-soft text-brand",
       ]}
       href={props.href}
+      data-selected={props.active ? "true" : undefined}
       aria-current={props.current ? "page" : undefined}
       title={props.collapsed ? props.label : undefined}
       onClick={() => props.onNavigate?.()}
@@ -69,9 +70,7 @@ export function AppSidebar(props: AppSidebarProps) {
   const active = () => resolveSidebarActive(location.pathname);
   const compact = () => props.variant === "rail" && props.collapsed === true;
   const groups = () => [
-    { label: "", items: navItems().filter((item) => item.key === "dashboard") },
-    { label: "Learning", items: navItems().filter((item) => item.key === "learning") },
-    { label: "Coding practice", items: navItems().filter((item) => item.key === "library" || item.key === "topics") },
+    { label: "Workspace", items: navItems().filter((item) => item.key === "dashboard" || item.key === "learning" || item.key === "library" || item.key === "topics") },
     { label: "Explore", items: navItems().filter((item) => item.key === "discover") },
     { label: "Account", items: navItems().filter((item) => item.key === "profile") },
   ].filter((group) => group.items.length > 0);
@@ -94,7 +93,7 @@ export function AppSidebar(props: AppSidebarProps) {
     <div
       id={props.drawerId}
       class={[
-        "flex min-h-0 flex-1 flex-col gap-4",
+        "workspace-sidebar-inner flex min-h-0 flex-1 flex-col gap-4",
         compact() ? "p-2" : "p-3",
         props.variant === "rail" && "h-full w-full",
         props.variant === "drawer" && "h-full",
@@ -120,12 +119,15 @@ export function AppSidebar(props: AppSidebarProps) {
         </div>
       ) : null}
 
-      <nav aria-label="Product" class="flex flex-col gap-4">
+      <Show when={!compact()}>
+        <CreateMenu learningEnabled={isLearningGuidesEnabled()} onNavigate={onNavigate} />
+      </Show>
+      <nav aria-label="Product" class="workspace-nav flex flex-col gap-4">
         <For each={groups()}>
           {(group) => (
             <div class="flex flex-col gap-1">
               <Show when={group.label && !compact()}>
-                <p class="px-3 pb-1 text-xs font-medium text-muted">{group.label}</p>
+                <p class="workspace-nav-group-label px-3 pb-1 text-xs font-medium text-muted">{group.label}</p>
               </Show>
               <For each={group.items}>
                 {(item) => (
@@ -145,25 +147,19 @@ export function AppSidebar(props: AppSidebarProps) {
         </For>
       </nav>
 
-      <div class="mt-auto flex flex-col gap-3 border-t border-line pt-3">
+      <div class="workspace-sidebar-footer mt-auto flex flex-col gap-2 border-t border-line pt-3">
         <Show when={!compact()}>
         <Show when={auth.user()}>
           {(user) => (
-            <div class="min-w-0 px-1 text-left" aria-label="Signed in as">
-              <p class="truncate text-sm font-medium text-ink">{user().name}</p>
-              <p class="truncate text-xs text-muted tabular-nums">
-                {formatHandleLabel(user().handle)}
-              </p>
+            <div class="workspace-account flex min-w-0 items-center gap-2.5 px-1 py-2" aria-label="Signed in as">
+              <span aria-hidden="true" class="workspace-account-mark flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft font-semibold text-brand">{Array.from(user().name.trim())[0]?.toUpperCase() || "P"}</span>
+              <div class="min-w-0"><p class="truncate text-sm font-semibold text-ink">{user().name}</p><p class="truncate text-xs text-muted">{formatHandleLabel(user().handle)}</p></div>
             </div>
           )}
         </Show>
-        <CreateMenu
-          learningEnabled={isLearningGuidesEnabled()}
-          onNavigate={onNavigate}
-        />
         <a
           class="ui-button inline-flex w-full items-center justify-center gap-2"
-          data-variant="secondary"
+          data-variant="ghost"
           data-active={active().addProblem ? "" : undefined}
           href={problemNewPath()}
           aria-current={active().addProblem ? "page" : undefined}
@@ -177,6 +173,7 @@ export function AppSidebar(props: AppSidebarProps) {
         <Show when={compact()}>
           <a
             class="workspace-icon-button w-full"
+            data-selected={active().addProblem ? "true" : undefined}
             href={problemNewPath()}
             aria-label="Add problem"
             title="Add problem"
