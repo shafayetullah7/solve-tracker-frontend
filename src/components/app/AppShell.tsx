@@ -70,7 +70,7 @@ export function AppShell(props: ParentProps) {
       setDrawerOpen(false);
       setLabOpen(false);
       if (!isStudy()) setStudySidebarOverride(undefined);
-      document.getElementById("main-content")?.scrollTo?.({ top: 0 });
+      if (isStudy()) document.getElementById("main-content")?.scrollTo?.({ top: 0 });
       document.body.style.overflow = "";
     },
   );
