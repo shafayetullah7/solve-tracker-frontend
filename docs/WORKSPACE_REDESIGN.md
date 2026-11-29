@@ -54,3 +54,12 @@ Do not mark the shell or overview complete until these checks pass. No runtime v
 - Problem creation/editing and guide creation: focused form layouts, clear action grouping, guide import entry, return-to-study cancellation for linked problems.
 - Standalone curriculum management: wider layout, preserved component identity during refresh, selection without refetching the entire tree, disabled unavailable move operations and retry feedback.
 - Next gate: run full typecheck/lint/unit tests and production build before more visual implementation. Audit the complete authenticated route inventory, including discovery subroutes and public/shared components in authenticated context, in both themes. Confirm section anchors, dialogs, responsive navigation, focus, persistence, API compatibility and actual prototype fidelity. Remaining secondary routes and dialogs have not all been individually redesigned. Assessment authoring and rich content functionality remain separate scope. No runtime checks executed in this pass.
+
+
+## Initial verification pass
+
+Source review found and corrected over-escaped assessment decimal validation, development design-lab access that could unmount an active editing session, dark overlay contrast and dialog sizing, reduced-motion gaps, and content save verification that previously rejected backend-normalized text, code and problem blocks. Save verification now compares normalized submitted content to ordered server blocks; normalization must be kept aligned with the backend. A concurrent author writing exactly identical content cannot be distinguished by content comparison alone. Full integration verification is still necessary.
+
+The local agent runtime cannot clone the repository (DNS failure), has Node 22 rather than the pinned Node 26.13.1, and lacks pnpm. No full build or Vitest result is claimed. A standalone check of the corrected decimal regex accepted representative valid decimals and rejected invalid strings.
+
+Use `node scripts/verify-workspace-redesign.mjs` locally after nvm use, or inspect the branch-only Workspace redesign QA workflow. Workflow run results have not been confirmed. Do not merge or deploy until static checks, unit tests, production build, SSR smoke tests, authenticated browser tests, and visual comparison with the approved prototype are complete.
