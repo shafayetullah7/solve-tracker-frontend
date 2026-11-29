@@ -57,7 +57,7 @@ function CodeSnippet(props: { payload: Record<string, unknown> }) {
           <button type="button" class="ui-button" data-variant="ghost" onClick={() => void copy()}>Copy code</button>
         </div>
       </div>
-      <pre tabindex="0" aria-label="Code snippet"><code>{snippet().body}</code></pre>
+      <pre class="overflow-x-auto" tabindex="0" aria-label="Code snippet"><code>{snippet().body}</code></pre>
     </div>
   );
 }
@@ -76,7 +76,7 @@ export function BlockList(props: {
         {(block) => (
           <div class="min-w-0">
             <Show when={block.type === "text"}>
-              <p class="study-prose text-ink">{textBody(block.payload)}</p>
+              <p class="study-prose break-words [overflow-wrap:anywhere] text-ink">{textBody(block.payload)}</p>
             </Show>
             <Show when={block.type === "code"}>
               <CodeSnippet payload={block.payload} />
