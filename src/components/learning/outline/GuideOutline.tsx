@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { NodeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { learningEditPath, learningStudyPath } from "../../../lib/learning/paths";
+import { searchOutline } from "../../../lib/learning/outline-search";
 import { hasOpenProblems } from "../../../lib/learning/problem-resolution";
 
 export type GuideOutlineProps = {
@@ -9,6 +10,7 @@ export type GuideOutlineProps = {
   currentNodeId?: string;
   onSelect?: (nodeId: string) => void;
   showActions?: boolean;
+  searchable?: boolean;
 };
 
 type OutlineIndex = Map<string | null, NodeResponse[]>;
@@ -47,6 +49,7 @@ type LevelProps = GuideOutlineProps & {
   depth: number;
   isExpanded: (id: string, depth: number) => boolean;
   toggle: (id: string, depth: number) => void;
+  searching: boolean;
 };
 
 function OutlineLevel(props: LevelProps) {
@@ -61,9 +64,9 @@ function OutlineLevel(props: LevelProps) {
             const selected = () => props.currentNodeId === node.id;
             return (
               <li class="min-w-0">
-                <div class={["flex min-w-0 items-center gap-1 rounded-control px-1 hover:bg-surface-muted", selected() && "bg-brand-soft text-brand"]}>
+                <div data-current={selected() ? "true" : undefined} class={["outline-row flex min-w-0 items-center gap-1 rounded-control px-1 hover:bg-surface-muted", selected() && "bg-brand-soft text-brand"]}>
                   <Show when={branch()} fallback={<span class="w-8 shrink-0 text-center text-xs text-muted" aria-hidden="true">·</span>}>
-                    <button type="button" class="flex min-h-11 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:text-brand" aria-expanded={expanded()} aria-label={`${expanded() ? "Collapse" : "Expand"} ${node.title}`} onClick={() => props.toggle(node.id, props.depth)}>
+                    <button type="button" class="flex min-h-11 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:text-brand" disabled={props.searching} aria-expanded={expanded()} aria-label={`${expanded() ? "Collapse" : "Expand"} ${node.title}`} onClick={() => props.toggle(node.id, props.depth)}>
                       <span aria-hidden="true">{expanded() ? "▾" : "▸"}</span>
                     </button>
                   </Show>
@@ -84,7 +87,7 @@ function OutlineLevel(props: LevelProps) {
                   </div>
                 </Show>
                 <Show when={branch() && expanded()}>
-                  <OutlineLevel guideId={props.guideId} nodes={props.nodes} index={props.index} parentId={node.id} depth={props.depth + 1} currentNodeId={props.currentNodeId} onSelect={props.onSelect} showActions={props.showActions} isExpanded={props.isExpanded} toggle={props.toggle} />
+                  <OutlineLevel guideId={props.guideId} nodes={props.nodes} index={props.index} parentId={node.id} depth={props.depth + 1} currentNodeId={props.currentNodeId} onSelect={props.onSelect} showActions={props.showActions} searching={props.searching} isExpanded={props.isExpanded} toggle={props.toggle} />
                 </Show>
               </li>
             );
@@ -96,10 +99,13 @@ function OutlineLevel(props: LevelProps) {
 }
 
 export function GuideOutline(props: GuideOutlineProps) {
-  const index = createMemo(() => indexNodes(props.nodes));
+  const [query, setQuery] = createSignal("");
+  const searching = () => query().trim().length > 0;
+  const result = createMemo(() => searchOutline(props.nodes, query()));
+  const index = createMemo(() => indexNodes(result().nodes));
   const [overrides, setOverrides] = createSignal<Map<string, boolean>>(new Map());
 
-  createEffect(() => props.guideId, () => { setOverrides(new Map()); });
+  createEffect(() => props.guideId, () => { setOverrides(new Map()); setQuery(""); });
   createEffect(
     () => [props.currentNodeId, props.nodes] as const,
     ([id, nodes]) => {
@@ -120,19 +126,31 @@ export function GuideOutline(props: GuideOutlineProps) {
       });
     },
   );
-  const isExpanded = (id: string, depth: number) => overrides().get(id) ?? depth === 0;
+  const isExpanded = (id: string, depth: number) => searching() || (overrides().get(id) ?? depth === 0);
   function toggle(id: string, depth: number) {
+    if (searching()) return;
     const expanded = isExpanded(id, depth);
     setOverrides((old) => new Map(old).set(id, !expanded));
   }
 
   return (
     <Show when={props.nodes.length > 0} fallback={<p class="text-sm text-muted">No steps yet. Add a root step to start.</p>}>
+      <Show when={props.searchable}>
+        <div class="mb-3 space-y-2">
+          <label class="block text-xs font-medium text-muted">Find a step
+            <input type="search" class="ui-field mt-1 w-full" placeholder="Search curriculum…" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
+          </label>
+          <Show when={searching()}><div class="flex items-center justify-between gap-2"><p class="text-xs text-muted" role="status">{result().matches} matching steps</p><button class="text-xs font-medium text-brand hover:underline" type="button" onClick={() => setQuery("")}>Clear search</button></div></Show>
+        </div>
+      </Show>
+      <Show when={!searching()}>
       <div class="mb-2 flex flex-wrap justify-end gap-3 text-xs font-medium text-muted">
         <button type="button" class="hover:text-brand" onClick={() => setOverrides(new Map(props.nodes.map((node) => [node.id, true])))}>Expand all</button>
         <button type="button" class="hover:text-brand" onClick={() => setOverrides(new Map(props.nodes.map((node) => [node.id, false])))}>Collapse all</button>
       </div>
-      <OutlineLevel guideId={props.guideId} nodes={props.nodes} index={index} parentId={null} depth={0} currentNodeId={props.currentNodeId} onSelect={props.onSelect} showActions={props.showActions} isExpanded={isExpanded} toggle={toggle} />
+      </Show>
+      <Show when={searching() && result().matches === 0}><p class="py-4 text-center text-sm text-muted">No steps match your search.</p></Show>
+      <OutlineLevel guideId={props.guideId} nodes={result().nodes} index={index} parentId={null} depth={0} currentNodeId={props.currentNodeId} onSelect={props.onSelect} showActions={props.showActions} isExpanded={isExpanded} toggle={toggle} />
     </Show>
   );
 }
