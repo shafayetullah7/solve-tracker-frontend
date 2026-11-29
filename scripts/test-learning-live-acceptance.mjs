@@ -170,6 +170,10 @@ async function run() {
     blocks: [
       { type: "text", payload: { body: "Ownership and borrowing protect memory safety. Use Option<T> and Vec<&str>. <script>literal markup</script>" } },
       { type: "code", payload: { language: "rust", body: "fn main() {}" } },
+      { type: "callout", payload: {
+        tone: "warning", title: "Borrowing caution",
+        body: "Never create a **dangling reference** from Option<T>.",
+      } },
     ],
   };
   const url = "/learning/guides/" + guideId + "/nodes/" + nodeId + "/content";
@@ -177,8 +181,11 @@ async function run() {
     "save content through frontend proxy");
   const read = await call(url, { cookie: userA.cookie });
   expectStatus(read, 200, "reload persisted lesson content");
-  check(read.data.blocks.length === 2 && read.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
+  check(read.data.blocks.length === 3 && read.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
     "lesson source, Rust generics and literal angle-bracket markup survive save/reload");
+  check(read.data.blocks[2]?.type === "callout" &&
+    JSON.stringify(read.data.blocks[2]?.payload) === JSON.stringify(body.blocks[2].payload),
+    "native warning callout survives the real frontend proxy and PostgreSQL readback");
 
   const retry = await call(url, { method: "PUT", cookie: userA.cookie, body });
   expectStatus(retry, 200, "retry identical operation after simulated response loss");
@@ -196,6 +203,14 @@ async function run() {
   const unchanged = await call(url, { cookie: userA.cookie });
   check(unchanged.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
     "conflict leaves committed lesson unchanged");
+
+  const guideWithCallout = await call("/learning/guides/" + guideId + "/export?format=json", {
+    cookie: userA.cookie,
+  });
+  expectStatus(guideWithCallout, 200, "export guide containing native callout as JSON");
+  check(guideWithCallout.data.nodes[0]?.blocks?.[2]?.type === "callout" &&
+    guideWithCallout.data.nodes[0].blocks[2].payload.title === "Borrowing caution",
+    "portable JSON retains callout tone, title and Markdown body");
 
   for (const path of ["/learning/guides/" + guideId, url, "/learning/guides/" + guideId + "/export?format=json"]) {
     const denied = await call(path, { cookie: userB.cookie });
