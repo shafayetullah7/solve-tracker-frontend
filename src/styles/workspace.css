@@ -328,3 +328,17 @@
     .import-stages small { display: none; }
   }
 }
+
+@layer components {
+  .settings-nav { display: flex; flex-wrap: wrap; gap: .25rem; min-width: 0; padding: .5rem; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-panel); }
+  .settings-nav a { display: block; padding: .65rem .75rem; border-radius: var(--radius-control); color: var(--color-muted); font-size: .875rem; font-weight: 500; }
+  .settings-nav a:hover { color: var(--color-brand); background: var(--color-brand-soft); }
+  .settings-group { scroll-margin-top: 1.5rem; min-width: 0; }
+  .settings-group:target { outline: 2px solid var(--color-brand); outline-offset: 4px; border-radius: var(--radius-panel); }
+  @media (min-width: 1024px) {
+    .settings-nav { position: sticky; top: 1rem; flex-direction: column; }
+  }
+  .workspace-form { max-width: 48rem; margin-inline: auto; min-width: 0; }
+  .workspace-form .ui-field { min-width: 0; }
+  .workspace-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; border-top: 1px solid var(--color-line); padding-top: 1rem; }
+}
