@@ -6,36 +6,14 @@ import { LearningFeatureGate } from "../../../components/learning/LearningFeatur
 import { Button } from "../../../components/ui/Button";
 import { FormAlert } from "../../../components/ui/FormAlert";
 import { useAuth } from "../../../lib/auth/context";
-import { createLearningPortabilityApi, type ImportPreviewResponse } from "../../../lib/api/modules/learning-portability.api";
+import { createLearningPortabilityApi } from "../../../lib/api/modules/learning-portability.api";
 import { learningGuidePath, learningLibraryPath } from "../../../lib/learning/paths";
+import { matchingImportPreview, previewRows, type ImportFormat as Format, type ReviewedImport as Preview } from "../../../lib/learning/import-preview";
 
-type Format = "markdown" | "json";
-type Preview = { source: string; format: Format; response: ImportPreviewResponse; operationId: string };
 const MAX_SOURCE = 8_388_608;
 const MAX_FILE_BYTES = MAX_SOURCE * 4;
 const example = "# Embedded foundations\n## Computer architecture\n### Registers\n### Interrupts\n## Digital electronics";
 
-export function previewRows(nodes: ImportPreviewResponse["guidePreview"]["nodes"]) {
-  const byKey = new Map(nodes.map((node) => [node.localKey, node]));
-  const children = new Map<string | null, typeof nodes>();
-  for (const node of nodes) {
-    const parent = node.parentLocalKey && byKey.has(node.parentLocalKey) ? node.parentLocalKey : null;
-    const siblings = children.get(parent) ?? [];
-    siblings.push(node);
-    children.set(parent, siblings);
-  }
-  const visited = new Set<string>();
-  const rows: { node: (typeof nodes)[number]; depth: number }[] = [];
-  const stack = (children.get(null) ?? []).slice().reverse().map((node) => ({ node, depth: 0 }));
-  while (stack.length) {
-    const row = stack.pop()!;
-    if (visited.has(row.node.localKey)) continue;
-    visited.add(row.node.localKey);
-    rows.push(row);
-    for (const child of (children.get(row.node.localKey) ?? []).slice().reverse()) stack.push({ node: child, depth: row.depth + 1 });
-  }
-  return { rows, valid: visited.size === nodes.length && byKey.size === nodes.length && nodes.every((node) => node.parentLocalKey === null || byKey.has(node.parentLocalKey)) };
-}
 
 export default function LearningImportPage() {
   const auth = useAuth();
@@ -57,8 +35,7 @@ export default function LearningImportPage() {
   onCleanup(() => { alive = false; controller?.abort(); if (expiryTimer) clearTimeout(expiryTimer); });
 
   const matchingPreview = () => {
-    const row = preview();
-    return row && row.source === content() && row.format === format() && !expired() ? row : undefined;
+    return expired() ? undefined : matchingImportPreview(preview(), content(), format(), Date.now());
   };
   const outline = createMemo(() => previewRows(matchingPreview()?.response.guidePreview.nodes ?? []));
   const visibleRows = () => showAll() ? outline().rows : outline().rows.slice(0, 80);
