@@ -4,6 +4,7 @@ import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "soli
 import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../../components/learning/LearningFeatureGate";
 import { GuideStructureWorkspace } from "../../../../components/learning/structure/GuideStructureWorkspace";
+import { Button } from "../../../../components/ui/Button";
 import { FormAlert } from "../../../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../../lib/auth/context";
@@ -30,6 +31,9 @@ export default function LearningStructurePage() {
   const [error, setError] = createSignal<string | undefined>();
   const [pending, setPending] = createSignal(false);
   const [selectedId, setSelectedId] = createSignal<string | undefined>();
+  const [retry, setRetry] = createSignal(0);
+  let alive = true;
+  onCleanup(() => { alive = false; });
 
   async function load(signal: AbortSignal) {
     const id = params.guideId;
@@ -38,16 +42,17 @@ export default function LearningStructurePage() {
       api.tree(id, signal),
       api.recoverable(id, {}, signal),
     ]);
+    if (!alive || signal.aborted || params.guideId !== id) return;
     setGuide(guideRow);
     setTree(treeRow);
     setRecoverable(recoveryRow.items.map((item) => ({ id: item.id, title: item.title })));
-    const step = search.step ?? treeRow.nodes[0]?.id;
-    if (step) setSelectedId(step);
+    const step = search.step;
+    setSelectedId(treeRow.nodes.some((node) => node.id === step) ? step : treeRow.nodes[0]?.id);
     setStatus("ready");
   }
 
   createEffect(
-    () => [auth.status(), params.guideId, search.step] as const,
+    () => [auth.status(), params.guideId, retry()] as const,
     ([authStatus, guideId]) => {
       if (authStatus !== "authenticated" || !guideId) return;
       const controller = new AbortController();
@@ -63,8 +68,9 @@ export default function LearningStructurePage() {
   );
 
   function selectNode(nodeId: string) {
+    if (pending()) return;
     setSelectedId(nodeId);
-    navigate(`?step=${nodeId}`, { replace: true });
+    navigate(`?step=${encodeURIComponent(nodeId)}`, { replace: true });
   }
 
   async function reload() {
@@ -103,23 +109,23 @@ export default function LearningStructurePage() {
     <LearningFeatureGate>
       <Title>Guide structure</Title>
       <Meta name="robots" content="noindex" />
-      <AppPageContainer>
+      <AppPageContainer layout="wide">
         <Switch>
           <Match when={status() === "loading" || status() === "idle"}>
             <LoadingPlaceholder variant="block" />
           </Match>
           <Match when={status() === "error"}>
-            <FormAlert variant="error">{error()}</FormAlert>
+            <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>Try again</Button></div>
           </Match>
           <Match when={status() === "ready" && guide() && tree()}>
             <Show when={guide()} keyed>
               {(row) => (
-                <Show when={tree()} keyed>
+                <Show when={tree()}>
                   {(nodes) => (
                     <GuideStructureWorkspace
                       guideId={row.id}
                       guideTitle={row.title}
-                      tree={nodes}
+                      tree={nodes()}
                       selectedId={selectedId()}
                       onSelect={selectNode}
                       recoverable={recoverable()}
