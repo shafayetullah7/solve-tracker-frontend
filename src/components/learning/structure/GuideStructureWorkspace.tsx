@@ -187,10 +187,11 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
   }
 
   return (
-    <div class={props.embedded ? "min-w-0 space-y-4" : "grid gap-8 lg:grid-cols-[minmax(14rem,22rem)_1fr]"}>
+    <div class={props.embedded ? "min-w-0 space-y-4" : "grid min-w-0 gap-6 lg:grid-cols-[minmax(15rem,22rem)_minmax(0,1fr)] lg:items-start"}>
       <Show when={!props.embedded}>
-      <div onKeyDown={onTreeKeyDown} tabindex={0} class="outline-none">
-        <p class="mb-2 text-xs text-muted">Alt+↑/↓ reorder. Select a step to edit.</p>
+      <div onKeyDown={onTreeKeyDown} tabindex={0} class="min-w-0 rounded-panel border border-line bg-surface p-4">
+        <h2 class="mb-2 font-semibold">Curriculum</h2>
+        <p class="mb-4 text-xs text-muted">Alt+↑/↓ reorder. Select a step to edit.</p>
         <GuideOutline
           guideId={props.guideId}
           nodes={props.tree.nodes}
@@ -206,8 +207,9 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
           <a href={learningGuidePath(props.guideId)} class="text-sm text-brand hover:underline">
             ← Guide overview
           </a>
-          <h1 class="mt-2 text-page font-semibold text-ink">
-            Structure: {props.guideTitle}
+          <p class="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">Curriculum management</p>
+          <h1 class="mt-2 break-words text-3xl font-semibold tracking-tight text-ink">
+            {props.guideTitle}
           </h1>
         </header>
         </Show>
@@ -229,7 +231,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={busy()}
+                  disabled={busy() || !props.selectedId || !moveSibling(props.tree.nodes, props.selectedId, "up")}
                   onClick={() => void handleSibling("up")}
                 >
                   Move up
@@ -237,7 +239,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={busy()}
+                  disabled={busy() || !props.selectedId || !moveSibling(props.tree.nodes, props.selectedId, "down")}
                   onClick={() => void handleSibling("down")}
                 >
                   Move down
@@ -245,7 +247,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={busy()}
+                  disabled={busy() || !props.selectedId || !indentNode(props.tree.nodes, props.selectedId)}
                   onClick={() => void handleIndent()}
                 >
                   Indent
@@ -253,7 +255,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={busy()}
+                  disabled={busy() || !props.selectedId || !outdentNode(props.tree.nodes, props.selectedId)}
                   onClick={() => void handleOutdent()}
                 >
                   Outdent
@@ -261,7 +263,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 <Button type="button" disabled={busy()} onClick={() => void addChild()}>
                   Add child
                 </Button>
-                <Button type="button" disabled={busy()} onClick={() => void saveMetadata()}>
+                <Button type="button" disabled={busy() || !titleDraft().trim() || titleDraft().trim() === selected()?.title} onClick={() => void saveMetadata()}>
                   Save title
                 </Button>
                 <Show when={!props.embedded}>
