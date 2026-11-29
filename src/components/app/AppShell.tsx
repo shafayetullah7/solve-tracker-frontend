@@ -28,7 +28,7 @@ export function AppShell(props: ParentProps) {
   const [appearance, setAppearance] = createSignal<Appearance>("system");
   const [collapsed, setCollapsed] = createSignal(false);
   const [labOpen, setLabOpen] = createSignal(false);
-  const isStudy = () => /^\/app\/learning\/[^/]+\/(study|edit)\/[^/]+\/?$/.test(location.pathname);
+  const isStudy = () => /^\/app\/learning\/[^/]+\/(study|edit|assessments)\/[^/]+\/?$/.test(location.pathname);
   const [studySidebarOverride, setStudySidebarOverride] = createSignal<boolean>();
   const sidebarCollapsed = () => isStudy() ? studySidebarOverride() ?? true : collapsed();
 
