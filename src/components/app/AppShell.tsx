@@ -149,12 +149,12 @@ export function AppShell(props: ParentProps) {
       <div inert={drawerOpen()} class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header class="workspace-header flex shrink-0 items-center justify-between gap-3 px-4 md:px-6">
           <div class="flex min-w-0 items-center gap-2">
-            <button ref={menuButtonRef} type="button" class="workspace-icon-button shrink-0 md:hidden" aria-label="Open navigation menu" aria-expanded={drawerOpen()} aria-controls={drawerOpen() ? DRAWER_ID : undefined} onClick={openDrawer}><IconMenu class="h-5 w-5" /></button>
+            <button ref={menuButtonRef} type="button" class="workspace-icon-button shrink-0 md:hidden" aria-label="Open navigation menu" aria-expanded={drawerOpen() ? "true" : "false"} aria-controls={drawerOpen() ? DRAWER_ID : undefined} onClick={openDrawer}><IconMenu class="h-5 w-5" /></button>
             <button
               type="button"
               class="workspace-icon-button hidden shrink-0 md:inline-flex"
               aria-label={sidebarCollapsed() ? "Expand sidebar" : "Collapse sidebar"}
-              aria-expanded={!sidebarCollapsed()}
+              aria-expanded={sidebarCollapsed() ? "false" : "true"}
               aria-controls="workspace-desktop-sidebar"
               onClick={toggleSidebar}
             >
@@ -165,7 +165,7 @@ export function AppShell(props: ParentProps) {
               <Show when={context().detail}>{(detail) => <><span aria-hidden="true" class="workspace-context-divider">/</span><span class="truncate text-muted">{detail()}</span></>}</Show>
             </div>
             {labAllowed() && (
-              <button type="button" class="workspace-lab-toggle rounded-control px-2 py-2 text-xs font-medium text-brand hover:bg-surface-muted" aria-pressed={labOpen()} onClick={() => setLabOpen(!labOpen())}>
+              <button type="button" class="workspace-lab-toggle rounded-control px-2 py-2 text-xs font-medium text-brand hover:bg-surface-muted" aria-pressed={labOpen() ? "true" : "false"} onClick={() => setLabOpen(!labOpen())}>
                 {labOpen() ? "Exit design lab" : "Design lab"}
               </button>
             )}
