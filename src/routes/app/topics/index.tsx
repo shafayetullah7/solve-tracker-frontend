@@ -1,4 +1,6 @@
 import { Title } from "@solidjs/meta";
+import { WorkspacePageHeader } from "../../../components/app/WorkspacePageHeader";
+import { WorkspaceContentState } from "../../../components/app/WorkspaceContentState";
 import {
   createEffect,
   createMemo,
@@ -331,13 +333,7 @@ export default function TopicsIndex() {
   return (
     <>
       <Title>Topics — Practice</Title>
-      <header class="mb-8">
-        <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
-        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Your topics</h1>
-        <p class="mt-2 text-muted">
-          Build collections of problems and follow your progress in each subject.
-        </p>
-      </header>
+      <WorkspacePageHeader class="mb-8" eyebrow="Coding practice" title="Your topics" description="Build collections of problems and follow your progress in each subject." />
 
       <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:items-start">
         <div class="min-w-0 space-y-4">
@@ -407,15 +403,10 @@ export default function TopicsIndex() {
               <TopicsListSkeleton />
             </Match>
             <Match when={listStatus() === "unavailable"}>
-              <p class="text-muted">{listMessage()}</p>
-              <Button class="mt-4" variant="secondary" onClick={() => void loadList()}>
-                Try again
-              </Button>
+              <WorkspaceContentState inset kind="error" title="Could not load topics" description={listMessage()} actions={<Button variant="secondary" onClick={() => void loadList()}>Try again</Button>} />
             </Match>
             <Match when={listStatus() === "ready" && items().length === 0}>
-              <p class="text-muted">
-                No topics yet. Add one above to start organizing your practice.
-              </p>
+              <WorkspaceContentState inset title="No topics yet." description="Create a topic to start organizing your practice." actions={<a class="ui-button" data-variant="secondary" href="#topic-create-name">Add a topic</a>} />
             </Match>
             <Match when={listStatus() === "ready" && items().length > 0}>
               <Show when={truncatedTotal()}>
