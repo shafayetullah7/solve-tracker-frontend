@@ -94,3 +94,13 @@ Use `node scripts/verify-workspace-redesign.mjs` locally after nvm use, or inspe
 - Standardize collection pagination layout, responsive action wrapping, reading width for descriptions, and restrained semantic hierarchy. Keep focused study, assessment, authoring and detailed form layouts specialized rather than forcing all routes into a generic page template.
 - Add component tests for accessible page headings, ordinary empty states, error announcements and retry interactions. No dependencies or backend changes.
 - This is a source-level consolidation of primary authenticated surfaces, not an exhaustive visual audit of every secondary route. Node-dependent checks and browser inspection remain deferred. Next: Phase 8.4 learning workspace refinement.
+
+
+## Phase 8.4 — Learning workspace refinement
+
+- Add opt-in local curriculum title search to the guide overview, study reader and integrated authoring outline. Preserve matching ancestors, expand matching paths, report match counts and restore the prior expansion state on clearing search. Search is local to the loaded outline, not full-text content search, and resets on guide changes or component remount.
+- Guide overview distinguishes a saved resume point from a suggested step and highlights that step in the curriculum. Fix missing guide-path import and boolean pending guard for Markdown export.
+- Reader offers standard and large text preferences persisted locally when storage permits. Keep prose measure bounded, improve narrow-screen action wrapping, add code line-wrap control and external resource hostname and new-tab hint.
+- Authoring uses numbered blocks, semantic save-state styling, shared fields, bounded text and code inputs and block/checklist count limits matching current backend limits. Preserve the draft preview and save/conflict mechanisms. No rich text editor or assessment authoring is introduced.
+- Add outline search regression tests. Node-dependent verification and browser rendering remain deferred. Check search behavior with large/deep real curricula, focus retention, actual CSS precedence, persisted text preference, and save behavior in final QA.
+- Next: Phase 8.5 responsive and dark-mode refinement.
