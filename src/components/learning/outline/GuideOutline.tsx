@@ -66,7 +66,7 @@ function OutlineLevel(props: LevelProps) {
               <li class="min-w-0">
                 <div data-current={selected() ? "true" : undefined} class={["outline-row flex min-w-0 items-center gap-1 rounded-control px-1 hover:bg-surface-muted", selected() && "bg-brand-soft text-brand"]}>
                   <Show when={branch()} fallback={<span class="w-8 shrink-0 text-center text-xs text-muted" aria-hidden="true">·</span>}>
-                    <button type="button" class="flex min-h-11 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:text-brand" disabled={props.searching} aria-expanded={expanded()} aria-label={`${expanded() ? "Collapse" : "Expand"} ${node.title}`} onClick={() => props.toggle(node.id, props.depth)}>
+                    <button type="button" class="flex min-h-11 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:text-brand" disabled={props.searching} aria-expanded={expanded() ? "true" : "false"} aria-label={`${expanded() ? "Collapse" : "Expand"} ${node.title}`} onClick={() => props.toggle(node.id, props.depth)}>
                       <span aria-hidden="true">{expanded() ? "▾" : "▸"}</span>
                     </button>
                   </Show>
@@ -75,7 +75,7 @@ function OutlineLevel(props: LevelProps) {
                       <OutlineTitle node={node} />
                     </a>
                   }>
-                    <button type="button" class="flex min-h-11 min-w-0 flex-1 items-center py-2 pr-2 text-left text-sm font-medium hover:text-brand" aria-pressed={selected()} onClick={() => props.onSelect?.(node.id)}>
+                    <button type="button" class="flex min-h-11 min-w-0 flex-1 items-center py-2 pr-2 text-left text-sm font-medium hover:text-brand" aria-pressed={selected() ? "true" : "false"} onClick={() => props.onSelect?.(node.id)}>
                       <OutlineTitle node={node} />
                     </button>
                   </Show>
