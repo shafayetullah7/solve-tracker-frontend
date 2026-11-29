@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { learningStudyPath } from "../../lib/learning/paths";
 import type { ProblemLearningReference } from "../../lib/api/modules/problems.api";
 import { Panel } from "../ui/Panel";
@@ -8,8 +8,8 @@ export type ProblemLearningReferencesProps = {
 };
 
 export function ProblemLearningReferences(props: ProblemLearningReferencesProps) {
-  if (props.items.length === 0) return null;
   return (
+    <Show when={props.items.length > 0}>
     <Panel title="Learning steps">
       <p class="mb-4 text-sm text-muted">
         This problem is linked from steps in your guides.
@@ -33,5 +33,6 @@ export function ProblemLearningReferences(props: ProblemLearningReferencesProps)
         </For>
       </ul>
     </Panel>
+    </Show>
   );
 }
