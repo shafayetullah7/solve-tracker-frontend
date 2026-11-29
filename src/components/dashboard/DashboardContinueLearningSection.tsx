@@ -8,6 +8,7 @@ import {
   learningNewGuidePath,
 } from "../../lib/learning/paths";
 import { Button } from "../ui/Button";
+import { WorkspaceContentState } from "../app/WorkspaceContentState";
 import { ProgressBar } from "../ui/ProgressBar";
 import { LoadingPlaceholder } from "../ui/LoadingPlaceholder";
 
@@ -45,16 +46,7 @@ export function DashboardContinueLearningSection(
       <Match when={props.status === "error"}>
         <section aria-labelledby="dashboard-continue-learning">
           <ContinueLearningHeader />
-          <div class="mt-4 space-y-4" role="alert">
-            <p class="text-muted">
-              {props.errorMessage ?? "Could not load your guides."}
-            </p>
-            {props.onRetry ? (
-              <Button variant="secondary" onClick={() => props.onRetry!()}>
-                Try again
-              </Button>
-            ) : null}
-          </div>
+          <div class="mt-4"><WorkspaceContentState kind="error" title="Could not load your guides." description={props.errorMessage} actions={props.onRetry ? <Button variant="secondary" onClick={() => props.onRetry?.()}>Try again</Button> : undefined} /></div>
         </section>
       </Match>
       <Match when={props.status === "ready"}>
@@ -63,30 +55,7 @@ export function DashboardContinueLearningSection(
           <Show
             when={props.items.length > 0}
             fallback={
-              <p class="mt-4 text-muted">
-                No guides yet.{" "}
-                <a
-                  class="text-brand underline-offset-4 hover:underline"
-                  href={learningNewGuidePath()}
-                >
-                  New guide
-                </a>
-                ,{" "}
-                <a
-                  class="text-brand underline-offset-4 hover:underline"
-                  href={learningImportPath()}
-                >
-                  import
-                </a>
-                , or browse{" "}
-                <a
-                  class="text-brand underline-offset-4 hover:underline"
-                  href={learningLibraryPath()}
-                >
-                  all guides
-                </a>
-                .
-              </p>
+              <div class="mt-4"><WorkspaceContentState title="No guides yet." description="Create a learning path or bring an existing curriculum into Practice." actions={<><a class="ui-button" data-variant="primary" href={learningNewGuidePath()}>New guide</a><a class="ui-button" data-variant="secondary" href={learningImportPath()}>Import</a><a class="ui-button" data-variant="ghost" href={learningLibraryPath()}>All guides</a></>} /></div>
             }
           >
             <ul class="mt-4 grid gap-3 xl:grid-cols-2">
