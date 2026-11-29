@@ -86,10 +86,10 @@ export function AppShell(props: ParentProps) {
       if (panel) handleDrawerTabKeydown(event, panel);
     }
     const desktop = window.matchMedia?.("(min-width: 768px)");
-    const onDesktop = () => { if (desktop?.matches) setDrawerOpen(false); };
-    desktop?.addEventListener("change", onDesktop);
+    const onDesktop = () => { if (desktop?.matches && drawerOpen()) { setDrawerOpen(false); queueMicrotask(() => document.getElementById("main-content")?.focus()); } };
+    desktop?.addEventListener?.("change", onDesktop);
     window.addEventListener("keydown", onKeyDown);
-    return () => { window.removeEventListener("keydown", onKeyDown); desktop?.removeEventListener("change", onDesktop); };
+    return () => { window.removeEventListener("keydown", onKeyDown); desktop?.removeEventListener?.("change", onDesktop); };
   });
 
   createEffect(
