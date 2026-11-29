@@ -1,0 +1,128 @@
+/* Authenticated workspace only. Public landing/auth retain their existing identity. */
+@layer components {
+  .workspace-shell {
+    --color-canvas: #f7f8fa;
+    --color-surface: #ffffff;
+    --color-surface-muted: #eff1f4;
+    --color-line: #e0e4e8;
+    --color-ink: #171c24;
+    --color-muted: #626b78;
+    --color-brand: #11665a;
+    --color-brand-hover: #0a5046;
+    --color-brand-soft: #e6f2ee;
+    --color-on-brand: #ffffff;
+    --radius-control: 0.5rem;
+    --radius-panel: 0.75rem;
+    --shadow-panel: 0 2px 10px #171c2408;
+    --workspace-sidebar: 15rem;
+    --workspace-header: 3.5rem;
+    color-scheme: light;
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  /* Include portalled dialogs and tooltips without changing signed-out screens. */
+  :root:has(.workspace-shell[data-appearance="dark"]),
+  .workspace-shell[data-appearance="dark"] {
+    --color-canvas: #101316;
+    --color-surface: #181c21;
+    --color-surface-muted: #21262d;
+    --color-line: #30363f;
+    --color-ink: #edf0f3;
+    --color-muted: #9ca6b3;
+    --color-brand: #83d5be;
+    --color-brand-hover: #a3e4d1;
+    --color-brand-soft: #203c35;
+    --color-on-brand: #102c24;
+    --color-success: #91dfb4;
+    --color-success-soft: #1d392d;
+    --color-warning: #f0cb80;
+    --color-warning-soft: #3c3020;
+    --color-danger: #ffabb5;
+    --color-danger-soft: #44252d;
+    --shadow-panel: 0 8px 24px #00000035;
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:has(.workspace-shell[data-appearance="system"]),
+    .workspace-shell[data-appearance="system"] {
+      --color-canvas: #101316;
+      --color-surface: #181c21;
+      --color-surface-muted: #21262d;
+      --color-line: #30363f;
+      --color-ink: #edf0f3;
+      --color-muted: #9ca6b3;
+      --color-brand: #83d5be;
+      --color-brand-hover: #a3e4d1;
+      --color-brand-soft: #203c35;
+      --color-on-brand: #102c24;
+      --color-success: #91dfb4;
+      --color-success-soft: #1d392d;
+      --color-warning: #f0cb80;
+      --color-warning-soft: #3c3020;
+      --color-danger: #ffabb5;
+      --color-danger-soft: #44252d;
+      --shadow-panel: 0 8px 24px #00000035;
+      color-scheme: dark;
+    }
+  }
+
+  .workspace-sidebar {
+    width: var(--workspace-sidebar);
+    transition: width 180ms ease;
+  }
+  .workspace-shell[data-sidebar="collapsed"] .workspace-sidebar {
+    --workspace-sidebar: 4rem;
+  }
+  .workspace-header {
+    min-height: var(--workspace-header);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .workspace-shell .workspace-icon-button {
+    display: inline-flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    color: var(--color-muted);
+  }
+  .workspace-shell .workspace-icon-button:hover {
+    color: var(--color-ink);
+    background: var(--color-surface-muted);
+  }
+  .workspace-shell .workspace-nav-link {
+    min-height: 2.5rem;
+    font-size: 0.875rem;
+  }
+  .workspace-shell .workspace-nav-link[aria-current="page"] {
+    font-weight: 600;
+  }
+  .workspace-shell .ui-button[data-variant="danger"] {
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+  }
+  .workspace-page {
+    width: 100%;
+    margin-inline: auto;
+    padding: 1.5rem 1rem 2.5rem;
+  }
+  .workspace-page[data-layout="standard"] { max-width: 75rem; }
+  .workspace-page[data-layout="wide"] { max-width: 100rem; }
+  .workspace-page[data-layout="reading"] { max-width: 52rem; }
+  .workspace-page[data-layout="full"] { max-width: none; }
+  @media (min-width: 768px) {
+    .workspace-page { padding: 2rem 2rem 3rem; }
+  }
+  @media (min-width: 1440px) {
+    .workspace-page { padding-inline: 2.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .workspace-sidebar { transition: none; }
+  }
+}
