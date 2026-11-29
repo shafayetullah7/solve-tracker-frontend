@@ -42,6 +42,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId()}
+      aria-describedby={props.description ? `${titleId()}-description` : undefined}
       aria-busy={props.pending ? "true" : undefined}
       class="ui-dialog ui-dialog-md z-50 w-full rounded-panel border border-line bg-surface p-6 shadow-panel backdrop:bg-ink/55"
       onCancel={(event) => {
@@ -54,11 +55,11 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         props.onCancel();
       }}
     >
-      <h2 id={titleId()} class="text-section font-semibold tracking-tight">
+      <h2 id={titleId()} class="ui-dialog-title text-section font-semibold tracking-tight">
         {props.title}
       </h2>
-      {props.description ? <p class="mt-2 text-label text-muted">{props.description}</p> : null}
-      <div class="mt-6 flex flex-wrap justify-end gap-3">
+      {props.description ? <p id={`${titleId()}-description`} class="ui-dialog-description mt-2 text-label text-muted">{props.description}</p> : null}
+      <div class="ui-dialog-actions mt-6 flex flex-wrap justify-end gap-3">
         <Button
           variant={cancelVariant()}
           disabled={props.pending}
