@@ -18,6 +18,16 @@ describe("unreadableContentBlocks", () => {
     ])).toEqual([]);
   });
 
+  test("refuses future schema versions and unexpected fields in existing types", () => {
+    const futureVersion = { ...block("text", { body: "Original" }), schemaVersion: 2 };
+    expect(unreadableContentBlocks([
+      futureVersion,
+      block("text", { body: "Reading", richText: "Future format" }),
+      block("checklist", { items: [{ id: "a", label: "A", checkedAt: 123 }] }),
+      block("code", { body: "fn main() {}", language: "rust" }),
+    ])).toEqual([0, 1, 2]);
+  });
+
   test("blocks unsupported types and corrupt payloads before save", () => {
     expect(unreadableContentBlocks([
       block("text", { body: "Valid" }),
