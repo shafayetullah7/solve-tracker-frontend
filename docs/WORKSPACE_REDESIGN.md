@@ -104,3 +104,13 @@ Use `node scripts/verify-workspace-redesign.mjs` locally after nvm use, or inspe
 - Authoring uses numbered blocks, semantic save-state styling, shared fields, bounded text and code inputs and block/checklist count limits matching current backend limits. Preserve the draft preview and save/conflict mechanisms. No rich text editor or assessment authoring is introduced.
 - Add outline search regression tests. Node-dependent verification and browser rendering remain deferred. Check search behavior with large/deep real curricula, focus retention, actual CSS precedence, persisted text preference, and save behavior in final QA.
 - Next: Phase 8.5 responsive and dark-mode refinement.
+
+
+## Phase 8.5 — Responsive and dark-mode refinement
+
+- Establish the main scroll region as a named inline-size container. Study and authoring enter their two-column layouts when the actual content area reaches 64rem; authoring uses a third inspector column at 88rem; assessment uses a navigator column at 56rem. These thresholds are relative to available workspace width, not viewport width, and therefore respond to global sidebar expansion as well as screen resizing.
+- Problem filters use their own container widths (24rem and 52rem); problem rows use their own 46rem threshold. Guide cards use a 21rem preferred minimum and fit smaller containers. Overview learning/activity columns split at 66rem of workspace width. Keep action disclosures in flow to prevent clipping and overlay stacking problems.
+- Wrap long guide/problem titles and discovery card actions; remove nested button/link interactions from Discovery cards; allow code regions and mobile outline/inspector panels to scroll. Collapse sticky behavior in short landscape viewports. Preserve explicit mobile navigation and user appearance preferences.
+- Apply theme-aware platform icon fill inside the authenticated workspace, retaining public brand colors. Use semantic activity-chart fill colors #818b97 (light) and #9ca6b3 (dark). Static contrast against the corresponding surface is 3.46:1 and 6.94:1. Ensure modal backdrops stay neutral black in both themes and cap dialog height/width.
+- No runtime or dependency changes. Container queries require modern browser support. These are source-level changes, not verified rendered layouts. Before release, inspect 320/360/390/768/1024/1280/1440/1920px, short landscape and 200% zoom, both sidebar states and all appearance preferences; verify actual overflow, dialog reachability, keyboard focus, chart contrast and dense curricula. Include public/shared components in the regression pass.
+- Next: Phase 8.6 accessibility and interaction polish. Node-dependent and browser verification remain deferred.
