@@ -185,7 +185,21 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       setAttempt(updated);
       setConfirmOpen(false);
     } catch (cause: unknown) {
-      if (alive) { setConfirmOpen(false); setError(cause instanceof Error ? cause.message : "Could not submit. Retry to check the result."); }
+      if (!alive) return;
+      // A lost response does not prove submission failed. Recover the server result first.
+      try {
+        const latest = await api.getAttempt(props.guideId, props.assessmentId, row.id);
+        if (!alive) return;
+        if (latest.status === "finalized") {
+          setAttempt(latest);
+          setConfirmOpen(false);
+          return;
+        }
+      } catch { /* Keep the original submit error and stable operation ID for retry. */ }
+      if (alive) {
+        setConfirmOpen(false);
+        setError(cause instanceof Error ? cause.message : "Could not confirm submission. Retry to check the result.");
+      }
     } finally {
       if (alive) setPending(undefined);
     }
