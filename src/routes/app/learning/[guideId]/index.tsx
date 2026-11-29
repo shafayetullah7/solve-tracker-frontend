@@ -18,6 +18,7 @@ import {
 import { completionMode } from "../../../../lib/learning/completion-modes";
 import {
   learningLibraryPath,
+  learningEditPath,
   learningStructurePath,
   learningStudyPath,
 } from "../../../../lib/learning/paths";
@@ -175,7 +176,7 @@ export default function LearningGuideOverviewPage() {
                               </a>
                             )}
                           </Show>
-                          <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={learningStructurePath(row.id)}>Edit structure</a>
+                          <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}>Edit guide</a>
                           <details class="relative">
                             <summary class="ui-button list-none cursor-pointer" data-variant="ghost">Export</summary>
                             <div class="absolute left-0 z-20 mt-2 w-64 space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
