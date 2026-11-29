@@ -18,6 +18,7 @@ import {
   type TreeResponse,
 } from "../../../../../lib/api/modules/learning-guides.api";
 import { verifiesSavedContent } from "../../../../../lib/learning/content-save-verification";
+import { planContentSaveAttempt, type PendingContentSave } from "../../../../../lib/learning/content-save-attempt";
 import { learningEditPath, learningGuidePath, learningStructurePath } from "../../../../../lib/learning/paths";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -45,6 +46,7 @@ export default function LearningNodeEditPage() {
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
   const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
   let generation = 0;
+  let pendingSaveAttempt: PendingContentSave | undefined;
 
   function current(g: string, n: string, version: number) {
     return generation === version && params.guideId === g && params.nodeId === n;
@@ -57,6 +59,7 @@ export default function LearningNodeEditPage() {
       const version = ++generation;
       const controller = new AbortController();
       setStatus("loading");
+      pendingSaveAttempt = undefined;
       setDirty(false);
       setSavePending(false);
       setStructurePending(false);
@@ -94,25 +97,61 @@ export default function LearningNodeEditPage() {
     const n = params.nodeId;
     const version = generation;
     if (savePending() || structurePending()) return false;
+    const attempt = planContentSaveAttempt(
+      pendingSaveAttempt, g, n, expectedContentRevision, blocks, () => crypto.randomUUID(),
+    );
+    pendingSaveAttempt = attempt;
     setSavePending(true);
     setSaveState("saving");
     setError(undefined);
-    try {
-      await api.replaceNodeContent(g, n, { blocks, expectedContentRevision, operationId: crypto.randomUUID() });
-      const updated = await api.nodeContent(g, n);
-      if (!current(g, n, version)) return false;
-      // Only accept the revision returned for the content we submitted. Do not adopt
-      // an unrelated concurrent revision and silently overwrite another author.
-      if (!verifiesSavedContent(blocks, updated.blocks)) throw new Error("Saved content could not be verified against the latest server revision. Your draft is retained.");
+
+    const acceptVerifiedSave = (updated: NodeContentResponse) => {
+      if (!current(g, n, version) || !verifiesSavedContent(blocks, updated.blocks)) return false;
+      // Only a read-back matching this submitted draft counts as a saved revision.
+      if (pendingSaveAttempt?.operationId === attempt.operationId) pendingSaveAttempt = undefined;
       setContent(updated);
       setSaveState("saved");
       return true;
+    };
+
+    try {
+      await api.replaceNodeContent(g, n, {
+        blocks,
+        expectedContentRevision,
+        operationId: attempt.operationId,
+      });
+      const updated = await api.nodeContent(g, n);
+      if (acceptVerifiedSave(updated)) return true;
+      throw new Error("Saved content could not be verified against the latest server revision.");
     } catch (cause: unknown) {
+      if (!current(g, n, version)) return false;
+
+      // A connection failure may happen after PostgreSQL committed a save.
+      // Read back before retrying, so we do not silently claim a conflict or
+      // resubmit the same content under a different operationId.
+      const retryableOrConflict =
+        !(cause instanceof ApiError) ||
+        cause.status === 409 ||
+        cause.kind === "network" ||
+        cause.kind === "timeout" ||
+        cause.kind === "contract";
+      if (retryableOrConflict) {
+        try {
+          const latest = await api.nodeContent(g, n);
+          if (!current(g, n, version)) return false;
+          if (acceptVerifiedSave(latest)) return true;
+        } catch {
+          // Preserve the draft and operation ID if verification is unavailable.
+        }
+      }
+
       if (!current(g, n, version)) return false;
       setSaveState("error");
       setError(cause instanceof ApiError && cause.status === 409
         ? "This step changed elsewhere. Your draft is still here. Copy your changes before reloading the latest revision."
-        : cause instanceof Error ? cause.message : "Could not save content.");
+        : retryableOrConflict
+          ? "Save could not be confirmed. Your draft is retained. Use Save now to retry the same operation."
+          : cause instanceof Error ? cause.message : "Could not save content.");
       return false;
     } finally {
       if (current(g, n, version)) setSavePending(false);
