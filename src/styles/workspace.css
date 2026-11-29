@@ -342,3 +342,16 @@
   .workspace-form .ui-field { min-width: 0; }
   .workspace-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; border-top: 1px solid var(--color-line); padding-top: 1rem; }
 }
+
+@layer components {
+  .workspace-shell dialog { color: var(--color-ink); max-width: min(100% - 2rem, 42rem); overflow-y: auto; }
+  .workspace-shell dialog.ui-dialog-md { max-width: min(100% - 2rem, 32rem); }
+  .workspace-shell dialog::backdrop { background: rgb(0 0 0 / .55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell *, .workspace-shell *::before, .workspace-shell *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
