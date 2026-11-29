@@ -80,8 +80,8 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     },
   );
 
-  async function loadList(signal: AbortSignal, query: ReturnType<typeof parseLibrarySearch>) {
-    const body = await props.api.list(query, signal);
+  async function loadList(signal: AbortSignal, query: ReturnType<typeof parseLibrarySearch>, api: LearningGuidesApi) {
+    const body = await api.list(query, signal);
     if (signal.aborted) return;
 
     // Limit enrichment concurrency until the API can return a library summary.
@@ -98,8 +98,8 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
       if (signal.aborted) return;
       const batch = await Promise.all(body.items.slice(offset, offset + 4).map(async (guide) => {
         const [enrollmentResult, treeResult] = await Promise.allSettled([
-          props.api.enrollment(guide.id, signal),
-          props.api.tree(guide.id, signal),
+          api.enrollment(guide.id, signal),
+          api.tree(guide.id, signal),
         ]);
         const enrollment = enrollmentResult.status === "fulfilled" ? enrollmentResult.value : undefined;
         const tree = treeResult.status === "fulfilled" ? treeResult.value : undefined;
@@ -120,8 +120,8 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   const [retryVersion, setRetryVersion] = createSignal(0);
 
   createEffect(
-    () => [props.authStatus(), location.search, retryVersion()] as const,
-    ([authStatus, search]) => {
+    () => [props.authStatus(), location.search, retryVersion(), props.api] as const,
+    ([authStatus, search, , api]) => {
       if (authStatus !== "authenticated") return;
 
       listAbort?.abort();
@@ -131,7 +131,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
       setLoadStatus("loading");
       setLoadError(undefined);
 
-      void loadList(controller.signal, parseLibrarySearch(search)).catch((cause: unknown) => {
+      void loadList(controller.signal, parseLibrarySearch(search), api).catch((cause: unknown) => {
         if (controller.signal.aborted) return;
         setLoadStatus("error");
         setLoadError(cause instanceof Error ? cause.message : "Could not load guides.");
@@ -170,7 +170,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
       const controller = new AbortController();
       listAbort = controller;
       setLoadStatus("loading");
-      await loadList(controller.signal, listQuery());
+      await loadList(controller.signal, listQuery(), props.api);
     } catch (cause: unknown) {
       setRetryVersion((value) => value + 1);
       setActionError(cause instanceof Error ? cause.message : "Could not update guide.");
