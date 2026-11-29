@@ -26,3 +26,12 @@ Next: verify the existing foundation; redesign coding problem library, filters a
 Run `pnpm check`, `pnpm build`, and the existing deployment smoke tests with the pinned Node/pnpm versions. Restore or replace browser end-to-end coverage. Visually compare the actual application with the approved prototype at 360, 768, 1280, 1440 and 1920px, with both themes and long/empty/error data. Verify keyboard and focus, 200% zoom, contrast, reduced motion, sidebar collapse, mobile drawer, logout, and persisted appearance. Test all existing workflows without changing API semantics.
 
 Do not mark the shell or overview complete until these checks pass. No runtime verification was performed during the initial connector-based implementation.
+
+
+## Assessment workspace implementation pass
+
+- Learner workspace: question navigation, explicit save and save-before-navigation, saved-answer progress, decimal conversion to/from the integer hundredths API contract, review confirmation, server-authoritative results, retake and submitted-answer review.
+- Retain unsaved responses on errors. Use stable operation IDs for answer and submission retries; attempt to retrieve the finalized result after an ambiguous submit failure.
+- Do not infer per-question correctness, explanations, best score, or timer state from the aggregate attempt response. The learner API does not currently return those fields.
+- Assessment authoring is still pending. The backend provides create/list/get/append-question/publish endpoints, but not question update/delete/reorder endpoints. Review the strict-object intersection in the add-question controller schema (question payload and operationId) and exercise it in an integration test before building an authoring flow against it.
+- New assessment component tests are committed but not executed. Browser inspection, server integration, accessibility and all accumulated redesign regression checks remain release blockers.
