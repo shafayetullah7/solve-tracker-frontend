@@ -66,12 +66,15 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   const active = () => questions()[activeIndex()];
   const finalized = () => attempt()?.status === "finalized";
   const saved = () => responseOf(attempt(), active()?.id ?? "");
-  const dirty = () => active()?.kind === "numerical"
-    ? numeric() !== (saved() && "valueScaled" in saved()! ? String((saved() as { valueScaled: number }).valueScaled / 100) : "")
-    : JSON.stringify(draft()) !== JSON.stringify(saved());
+  const dirty = () => {
+    const answer = saved();
+    return active()?.kind === "numerical"
+      ? numeric() !== (answer && "valueScaled" in answer ? String(answer.valueScaled / 100) : "")
+      : JSON.stringify(draft()) !== JSON.stringify(answer);
+  };
   const savedCount = () => questions().filter((q) => answered(responseOf(attempt(), q.id))).length;
   const percent = () => questions().length ? Math.round(savedCount() / questions().length * 100) : 0;
-  const backHref = () => props.returnNodeId && /^[0-9a-f-]{36}$/i.test(props.returnNodeId)
+  const backHref = () => props.returnNodeId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(props.returnNodeId)
     ? learningStudyPath(props.guideId, props.returnNodeId)
     : learningGuidePath(props.guideId);
 
@@ -207,7 +210,7 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
           <>
             <Show when={finalized()} fallback={
               <div class="assessment-grid">
-                <aside class="assessment-navigator" data-open={mobileNavigator() ? "true" : "false"}>
+                <aside id="assessment-questions" class="assessment-navigator" data-open={mobileNavigator() ? "true" : "false"}>
                   <h2 class="font-semibold">Questions</h2>
                   <p class="mt-2 text-sm text-muted">{savedCount()} of {questions().length} answers saved</p>
                   <ProgressBar class="mt-3" value={percent()} label="Answered questions" />
@@ -217,7 +220,7 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
                   <p class="mt-4 text-xs text-muted">Answered questions are marked with a check. Changing questions saves your current answer.</p>
                 </aside>
                 <div class="min-w-0 space-y-5">
-                  <button type="button" class="ui-button assessment-mobile-toggle" data-variant="secondary" aria-expanded={mobileNavigator()} onClick={() => setMobileNavigator(!mobileNavigator())}>Questions · {savedCount()}/{questions().length}</button>
+                  <button type="button" class="ui-button assessment-mobile-toggle" data-variant="secondary" aria-controls="assessment-questions" aria-expanded={mobileNavigator()} onClick={() => setMobileNavigator(!mobileNavigator())}>Questions · {savedCount()}/{questions().length}</button>
                   <Show when={active()} fallback={<p class="text-muted">No questions are available.</p>}>
                     {(question) => (
                       <section class="assessment-question" aria-label="Current question">
