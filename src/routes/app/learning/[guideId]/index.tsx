@@ -5,6 +5,7 @@ import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { GuideOutline } from "../../../../components/learning/outline/GuideOutline";
 import { LearningFeatureGate } from "../../../../components/learning/LearningFeatureGate";
 import { Button } from "../../../../components/ui/Button";
+import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
 import { FormAlert } from "../../../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../../../components/ui/LoadingPlaceholder";
 import { ProgressBar } from "../../../../components/ui/ProgressBar";
@@ -39,7 +40,12 @@ export default function LearningGuideOverviewPage() {
   const [tree, setTree] = createSignal<TreeResponse | undefined>();
   const [error, setError] = createSignal<string | undefined>();
   const [enrollment, setEnrollment] = createSignal<EnrollmentResponse | undefined>();
-  const [exportPending, setExportPending] = createSignal(false);
+  const [exportPending, setExportPending] = createSignal<"json" | "markdown">();
+  const [copyPending, setCopyPending] = createSignal(false);
+  const [copyOpen, setCopyOpen] = createSignal(false);
+  let copyOperation: { guideId: string; id: string } | undefined;
+  let alive = true;
+  onCleanup(() => { alive = false; });
   const [retryVersion, setRetryVersion] = createSignal(0);
   const [addTitle, setAddTitle] = createSignal("");
   const [addPending, setAddPending] = createSignal(false);
@@ -111,11 +117,12 @@ export default function LearningGuideOverviewPage() {
 
   async function downloadExport(format: "json" | "markdown") {
     const id = params.guideId;
-    if (!id || exportPending()) return;
-    setExportPending(true);
+    if (!id || exportPending() || copyPending()) return;
+    setExportPending(format);
     setError(undefined);
     try {
       const body = await portability.exportGuide(id, format);
+      if (!alive || params.guideId !== id) return;
       const blob = new Blob(
         [format === "json" ? JSON.stringify(body, null, 2) : String(body)],
         { type: format === "json" ? "application/json" : "text/markdown" },
@@ -123,13 +130,35 @@ export default function LearningGuideOverviewPage() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = format === "json" ? "guide.json" : "guide.md";
+      const safeTitle = (guide()?.title ?? "guide").normalize("NFKC").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "guide";
+      anchor.download = safeTitle + (format === "json" ? ".json" : ".md");
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : "Could not export guide.");
     } finally {
-      setExportPending(false);
+      setExportPending(undefined);
+    }
+  }
+
+  async function duplicateGuide() {
+    const id = params.guideId;
+    if (!id || copyPending() || exportPending()) return;
+    if (copyOperation?.guideId !== id) copyOperation = { guideId: id, id: crypto.randomUUID() };
+    setCopyPending(true);
+    setError(undefined);
+    try {
+      const receipt = await portability.copyGuide(id, { operationId: copyOperation.id });
+      if (!alive || params.guideId !== id) return;
+      copyOperation = undefined;
+      setCopyOpen(false);
+      navigate(learningGuidePath(receipt.resourceId));
+    } catch (cause) {
+      if (!alive || params.guideId !== id) return;
+      setCopyOpen(false);
+      setError((cause instanceof Error ? cause.message : "Could not duplicate guide.") + " Check your library before retrying if the result is uncertain.");
+    } finally {
+      if (alive) setCopyPending(false);
     }
   }
 
@@ -178,10 +207,11 @@ export default function LearningGuideOverviewPage() {
                           </Show>
                           <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}>Edit guide</a>
                           <details class="relative">
-                            <summary class="ui-button list-none cursor-pointer" data-variant="ghost">Export</summary>
-                            <div class="absolute left-0 z-20 mt-2 w-64 space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
-                              <Button class="w-full justify-start" variant="ghost" disabled={exportPending()} onClick={() => void downloadExport("json")}>Export JSON</Button>
-                              <Button class="w-full justify-start" variant="ghost" disabled={exportPending()} onClick={() => void downloadExport("markdown")}>Export Markdown</Button>
+                            <summary class="ui-button list-none cursor-pointer" data-variant="ghost">{exportPending() ? "Exporting…" : "Export & copy"}</summary>
+                            <div class="absolute left-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] sm:left-auto sm:right-0 space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
+                              <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => void downloadExport("json")}>{exportPending() === "json" ? "Exporting JSON…" : "Export JSON"}</Button>
+                              <Button class="w-full justify-start" variant="ghost" disabled={exportPending()} onClick={() => void downloadExport("markdown")}>{exportPending() === "markdown" ? "Exporting Markdown…" : "Export Markdown"}</Button>
+                              <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => setCopyOpen(true)}>Duplicate guide</Button>
                               <p class="px-2 text-xs text-muted">{GUIDE_EXPORT_SCOPE_HINT}</p>
                             </div>
                           </details>
@@ -232,6 +262,7 @@ export default function LearningGuideOverviewPage() {
             </Show>
           </Match>
         </Switch>
+        <ConfirmDialog open={copyOpen()} title="Duplicate this guide?" description="Create a new private guide with supported curriculum content. Progress and attempts are not copied. Guides containing assessments may fail to duplicate in the current portable format." confirmLabel="Duplicate guide" pending={copyPending()} pendingLabel="Duplicating…" onCancel={() => setCopyOpen(false)} onConfirm={() => void duplicateGuide()} />
       </AppPageContainer>
     </LearningFeatureGate>
   );
