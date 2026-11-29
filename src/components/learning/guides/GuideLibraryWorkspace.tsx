@@ -36,6 +36,7 @@ type GuideLibraryRow = {
   resumeHref: string;
   resumeLabel: "Continue" | "Open guide";
   progress?: TreeResponse["progress"];
+  progressPending?: boolean;
   nextTitle?: string;
   lastActivityAt?: string | null;
 };
@@ -71,10 +72,10 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   let searchDebounce: ReturnType<typeof setTimeout> | undefined;
 
   createEffect(
-    () => listQuery().search,
+    () => location.search,
     (search) => {
       if (searchDebounce) clearTimeout(searchDebounce);
-      setSearchDraft(search ?? "");
+      setSearchDraft(parseLibrarySearch(search).search ?? "");
     },
   );
 
@@ -84,7 +85,15 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     if (signal.aborted) return;
 
     // Limit enrichment concurrency until the API can return a library summary.
-    const rows: GuideLibraryRow[] = [];
+    const rows: GuideLibraryRow[] = body.items.map((guide) => ({
+      guide,
+      resumeHref: learningGuidePath(guide.id),
+      resumeLabel: "Open guide",
+      progressPending: true,
+    }));
+    setItems(rows.slice());
+    setMeta(body.meta);
+    setLoadStatus("ready");
     for (let offset = 0; offset < body.items.length; offset += 4) {
       if (signal.aborted) return;
       const batch = await Promise.all(body.items.slice(offset, offset + 4).map(async (guide) => {
@@ -101,13 +110,11 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         const { href, label } = resumeHrefForGuide(guide.id, resumeId, null);
         return { guide, resumeHref: href, resumeLabel: label, progress: tree?.progress, nextTitle: next?.title, lastActivityAt: enrollment?.lastActivityAt };
       }));
-      rows.push(...batch);
+      if (signal.aborted) return;
+      rows.splice(offset, batch.length, ...batch);
+      setItems(rows.slice());
     }
     if (signal.aborted) return;
-
-    setItems(rows);
-    setMeta(body.meta);
-    setLoadStatus("ready");
   }
 
   const [retryVersion, setRetryVersion] = createSignal(0);
@@ -267,7 +274,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                       </div>
                     </div>
                     <div class="space-y-2">
-                      <Show when={row.progress && row.progress.totalRequired > 0 && row.progress.percent !== null} fallback={<p class="text-xs text-muted">{row.progress ? "No required steps yet" : "Progress unavailable"}</p>}>
+                      <Show when={row.progress && row.progress.totalRequired > 0 && row.progress.percent !== null} fallback={<p class="text-xs text-muted">{row.progressPending ? "Loading progress…" : row.progress ? "No required steps yet" : "Progress unavailable"}</p>}>
                         <div class="flex flex-wrap justify-between gap-2 text-xs text-muted">
                           <span>{row.progress?.completedRequired} / {row.progress?.totalRequired} required steps</span>
                           <span class="font-semibold tabular-nums text-ink">{row.progress?.percent}%</span>
