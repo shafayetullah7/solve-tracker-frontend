@@ -3,6 +3,8 @@
  * SSR-2 smoke checks — per-request auth probe, no secrets in HTML.
  * Expects `pnpm start` on BASE_URL with API_PROXY_TARGET set (backend optional for anonymous checks).
  */
+import { LANDING_HERO, LANDING_SEO } from "../src/components/landing/landing-copy.ts";
+
 const base = process.env.BASE_URL ?? "http://127.0.0.1:3001";
 
 const BOOTSTRAP_ID = 'id="practice-auth-bootstrap"';
@@ -72,10 +74,10 @@ await check("anonymous GET / includes landing meta description", async () => {
   if (!html.includes('name="description"')) {
     throw new Error('expected meta description on /');
   }
-  if (!html.includes("Your practice library, across every platform.")) {
-    throw new Error("expected landing hero in SSR HTML");
+  if (!html.includes('id="landing-hero-heading"') || !html.includes(LANDING_HERO.title)) {
+    throw new Error("expected current landing hero in SSR HTML");
   }
-  if (!html.includes("/og-image.jpg")) {
+  if (!html.includes(LANDING_SEO.ogImagePath)) {
     throw new Error("expected og-image path in SSR HTML");
   }
   assertNoSecretsInHtml(html);
