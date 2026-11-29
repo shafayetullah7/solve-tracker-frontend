@@ -7,11 +7,12 @@ import { LearningFeatureGate } from "../../../../components/learning/LearningFea
 import { Button } from "../../../../components/ui/Button";
 import { FormAlert } from "../../../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../../../components/ui/LoadingPlaceholder";
-import { Panel } from "../../../../components/ui/Panel";
+import { ProgressBar } from "../../../../components/ui/ProgressBar";
 import { useAuth } from "../../../../lib/auth/context";
 import {
   createLearningGuidesApi,
   type GuideResponse,
+  type EnrollmentResponse,
   type TreeResponse,
 } from "../../../../lib/api/modules/learning-guides.api";
 import { completionMode } from "../../../../lib/learning/completion-modes";
@@ -36,22 +37,28 @@ export default function LearningGuideOverviewPage() {
   const [guide, setGuide] = createSignal<GuideResponse | undefined>();
   const [tree, setTree] = createSignal<TreeResponse | undefined>();
   const [error, setError] = createSignal<string | undefined>();
+  const [enrollment, setEnrollment] = createSignal<EnrollmentResponse | undefined>();
+  const [exportPending, setExportPending] = createSignal(false);
+  const [retryVersion, setRetryVersion] = createSignal(0);
   const [addTitle, setAddTitle] = createSignal("");
   const [addPending, setAddPending] = createSignal(false);
 
   async function loadGuide(signal: AbortSignal) {
     const id = params.guideId;
-    const [guideRow, treeRow] = await Promise.all([
+    const [guideRow, treeRow, enrollmentRow] = await Promise.all([
       api.get(id, signal),
       api.tree(id, signal),
+      api.enrollment(id, signal).catch(() => undefined),
     ]);
+    if (signal.aborted || id !== params.guideId) return;
+    setEnrollment(enrollmentRow);
     setGuide(guideRow);
     setTree(treeRow);
     setStatus("ready");
   }
 
   createEffect(
-    () => [auth.status(), params.guideId] as const,
+    () => [auth.status(), params.guideId, retryVersion()] as const,
     ([status, guideId]) => {
       if (status !== "authenticated" || !guideId) return;
       const controller = new AbortController();
@@ -84,8 +91,9 @@ export default function LearningGuideOverviewPage() {
         expectedStructureRevision: currentTree.structureRevision,
         operationId: crypto.randomUUID(),
       });
+      if (params.guideId !== currentGuide.id) return;
       setAddTitle("");
-      await loadGuide(new AbortController().signal);
+      setRetryVersion((value) => value + 1);
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : "Could not add step.");
     } finally {
@@ -93,22 +101,35 @@ export default function LearningGuideOverviewPage() {
     }
   }
 
-  const firstStep = () => tree()?.nodes[0];
+  const nextStep = () => {
+    const nodes = tree()?.nodes ?? [];
+    return nodes.find((node) => node.id === enrollment()?.resumeNodeId)
+      ?? nodes.find((node) => node.required && !node.completed)
+      ?? nodes[0];
+  };
 
   async function downloadExport(format: "json" | "markdown") {
     const id = params.guideId;
-    if (!id) return;
-    const body = await portability.exportGuide(id, format);
-    const blob = new Blob(
-      [format === "json" ? JSON.stringify(body, null, 2) : String(body)],
-      { type: format === "json" ? "application/json" : "text/markdown" },
-    );
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = format === "json" ? "guide.json" : "guide.md";
-    anchor.click();
-    URL.revokeObjectURL(url);
+    if (!id || exportPending()) return;
+    setExportPending(true);
+    setError(undefined);
+    try {
+      const body = await portability.exportGuide(id, format);
+      const blob = new Blob(
+        [format === "json" ? JSON.stringify(body, null, 2) : String(body)],
+        { type: format === "json" ? "application/json" : "text/markdown" },
+      );
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = format === "json" ? "guide.json" : "guide.md";
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : "Could not export guide.");
+    } finally {
+      setExportPending(false);
+    }
   }
 
   return (
@@ -117,7 +138,7 @@ export default function LearningGuideOverviewPage() {
         {(title) => <Title>{title()}</Title>}
       </Show>
       <Meta name="robots" content="noindex" />
-      <AppPageContainer>
+      <AppPageContainer layout="wide">
         <div class="mb-4">
           <button
             type="button"
@@ -132,92 +153,77 @@ export default function LearningGuideOverviewPage() {
             <LoadingPlaceholder variant="block" />
           </Match>
           <Match when={status() === "error"}>
-            <FormAlert variant="error">{error()}</FormAlert>
+            <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setRetryVersion((value) => value + 1)}>Try again</Button></div>
           </Match>
           <Match when={status() === "ready" && guide() && tree()}>
             <Show when={guide()} keyed>
               {(row) => (
                 <Show when={tree()} keyed>
                   {(nodes) => (
-                    <div class="grid gap-8 lg:grid-cols-[1fr_minmax(14rem,20rem)]">
-                      <div class="space-y-6">
-                        <header>
-                          <h1 class="text-page font-semibold tracking-tight text-ink">{row.title}</h1>
-                          <Show when={row.description}>
-                            <p class="mt-2 text-body text-muted">{row.description}</p>
-                          </Show>
-                          <Show when={nodes.progress.totalRequired > 0}>
-                            <p class="mt-2 text-sm text-muted">
-                              Progress: {nodes.progress.completedRequired} / {nodes.progress.totalRequired}
-                              required steps
-                              <Show when={nodes.progress.percent !== null}>
-                                {" "}
-                                ({nodes.progress.percent}%)
-                              </Show>
-                            </p>
-                          </Show>
-                        </header>
-                        <div class="flex flex-wrap gap-2">
-                          <Show when={firstStep()}>
+                    <div class="space-y-7">
+                      <header class="space-y-4">
+                        <p class="text-xs font-semibold uppercase tracking-widest text-muted">Study guide · Private{row.archivedAt ? " · Archived" : ""}</p>
+                        <h1 class="max-w-4xl break-words text-3xl font-semibold tracking-tight sm:text-4xl">{row.title}</h1>
+                        <Show when={row.description}>
+                          <p class="max-w-3xl whitespace-pre-wrap break-words text-body leading-relaxed text-muted">{row.description}</p>
+                        </Show>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <Show when={nextStep()}>
                             {(step) => (
-                              <a
-                                class="ui-button inline-flex"
-                                data-variant="primary"
-                                href={learningStudyPath(row.id, step().id)}
-                              >
-                                Start studying
+                              <a class="ui-button" data-variant="primary" href={learningStudyPath(row.id, step().id)}>
+                                {nodes.progress.percent === 100 ? "Review guide" : enrollment()?.resumeNodeId ? "Continue studying" : "Start studying"}
                               </a>
                             )}
                           </Show>
-                          <a
-                            class="ui-button inline-flex"
-                            data-variant="secondary"
-                            href={learningStructurePath(row.id)}
-                          >
-                            Edit structure
-                          </a>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => void downloadExport("json")}
-                          >
-                            Export JSON
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => void downloadExport("markdown")}
-                          >
-                            Export Markdown
-                          </Button>
+                          <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={learningStructurePath(row.id)}>Edit structure</a>
+                          <details class="relative">
+                            <summary class="ui-button list-none cursor-pointer" data-variant="ghost">Export</summary>
+                            <div class="absolute left-0 z-20 mt-2 w-64 space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
+                              <Button class="w-full justify-start" variant="ghost" disabled={exportPending()} onClick={() => void downloadExport("json")}>Export JSON</Button>
+                              <Button class="w-full justify-start" variant="ghost" disabled={exportPending()} onClick={() => void downloadExport("markdown")}>Export Markdown</Button>
+                              <p class="px-2 text-xs text-muted">{GUIDE_EXPORT_SCOPE_HINT}</p>
+                            </div>
+                          </details>
                         </div>
-                        <p class="text-sm text-muted">{GUIDE_EXPORT_SCOPE_HINT}</p>
-                        <Panel title="Add root step">
-                          <div class="flex flex-wrap gap-2">
-                            <input
-                              class="min-h-11 min-w-[12rem] flex-1 rounded-control border border-line bg-surface px-3 text-base"
-                              value={addTitle()}
-                              maxlength={200}
-                              disabled={addPending()}
-                              onInput={(event) => setAddTitle(event.currentTarget.value)}
-                            />
-                            <Button
-                              type="button"
-                              disabled={addPending() || addTitle().trim().length === 0}
-                              onClick={() => void addRootStep()}
-                            >
-                              {addPending() ? "Adding…" : "Add step"}
-                            </Button>
+                        <Show when={error()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
+                      </header>
+                      <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] xl:items-start">
+                        <section aria-labelledby="guide-curriculum-heading" class="min-w-0 rounded-panel border border-line bg-surface p-5 sm:p-6">
+                          <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                            <h2 id="guide-curriculum-heading" class="text-xl font-semibold tracking-tight">Curriculum</h2>
+                            <span class="text-sm text-muted">{nodes.nodes.length} steps</span>
                           </div>
-                        </Panel>
-                        <Show when={error()}>
-                          {(message) => <FormAlert variant="error">{message()}</FormAlert>}
-                        </Show>
+                          <GuideOutline guideId={row.id} nodes={nodes.nodes} />
+                          <details class="mt-5 border-t border-line pt-4" open={nodes.nodes.length === 0}>
+                            <summary class="cursor-pointer text-sm font-medium text-brand">Add root step</summary>
+                            <form class="mt-3 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void addRootStep(); }}>
+                              <input class="ui-field min-w-0 flex-1" aria-label="Root step title" placeholder="Step title" value={addTitle()} maxlength={200} disabled={addPending()} onInput={(event) => setAddTitle(event.currentTarget.value)} />
+                              <Button type="submit" disabled={addPending() || !addTitle().trim()}>{addPending() ? "Adding…" : "Add step"}</Button>
+                            </form>
+                          </details>
+                        </section>
+                        <aside class="min-w-0 space-y-4">
+                          <section aria-labelledby="guide-progress-heading" class="rounded-panel border border-line bg-surface p-5">
+                            <h2 id="guide-progress-heading" class="text-base font-semibold">Your progress</h2>
+                            <Show when={nodes.progress.percent !== null} fallback={<p class="mt-3 text-sm text-muted">No required steps yet.</p>}>
+                              <p class="mt-4 text-4xl font-semibold tracking-tight tabular-nums">{nodes.progress.percent}%</p>
+                              <p class="mt-1 text-sm text-muted">{nodes.progress.completedRequired} of {nodes.progress.totalRequired} required steps</p>
+                              <ProgressBar class="mt-4" value={nodes.progress.percent ?? 0} label="Guide completion" />
+                            </Show>
+                          </section>
+                          <Show when={nextStep()}>
+                            {(step) => (
+                              <section class="rounded-panel border border-line bg-surface p-5">
+                                <p class="text-xs font-semibold uppercase tracking-widest text-muted">Resume point</p>
+                                <a class="mt-2 block break-words text-lg font-semibold text-brand hover:underline" href={learningStudyPath(row.id, step().id)}>{step().title} →</a>
+                                <Show when={enrollment()?.lastActivityAt}>
+                                  <p class="mt-2 text-xs text-muted">Last studied {new Date(enrollment()!.lastActivityAt!).toLocaleDateString()}</p>
+                                </Show>
+                              </section>
+                            )}
+                          </Show>
+                        </aside>
                       </div>
-                      <aside class="rounded-panel border border-line bg-surface p-4">
-                        <h2 class="mb-3 text-label font-semibold text-ink">Outline</h2>
-                        <GuideOutline guideId={row.id} nodes={nodes.nodes} />
-                      </aside>
                     </div>
                   )}
                 </Show>
