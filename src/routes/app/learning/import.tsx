@@ -128,7 +128,7 @@ export default function LearningImportPage() {
 
   async function commit() {
     const row = matchingPreview();
-    if (!row || pending() || !outline().valid || row.response.guidePreview.nodeCount === 0) return;
+    if (!row || pending() || !outline().valid || row.response.guidePreview.nodeCount === 0 || row.response.guidePreview.nodeCount !== outline().rows.length) return;
     if (Date.parse(row.response.expiresAt) <= Date.now()) { setExpired(true); return; }
     setPending("commit");
     setError(undefined);
