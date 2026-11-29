@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
 import { learningAssessmentPath } from "../../../lib/learning/paths";
 import { ProblemBlockPanel } from "./ProblemBlockPanel";
@@ -25,94 +25,108 @@ function checklistItems(payload: Record<string, unknown>) {
   );
 }
 
+function safeResourceUrl(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function CodeSnippet(props: { payload: Record<string, unknown> }) {
+  const snippet = () => codeBody(props.payload);
+  const [copyStatus, setCopyStatus] = createSignal("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(snippet().body);
+      setCopyStatus("Copied");
+    } catch {
+      setCopyStatus("Copy unavailable");
+    }
+  }
+  return (
+    <div class="study-code min-w-0">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-muted">{snippet().language || "Code"}</span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-muted" role="status">{copyStatus()}</span>
+          <button type="button" class="ui-button" data-variant="ghost" onClick={() => void copy()}>Copy code</button>
+        </div>
+      </div>
+      <pre tabindex="0" aria-label="Code snippet"><code>{snippet().body}</code></pre>
+    </div>
+  );
+}
+
 export function BlockList(props: {
   blocks: readonly ContentBlock[];
   guideId?: string;
   returnNodeId?: string;
 }) {
   return (
-    <div class="space-y-6">
+    <div class="study-content">
       <Show when={props.blocks.length === 0}>
         <p class="text-body text-muted">No content for this step yet.</p>
       </Show>
       <For each={props.blocks}>
         {(block) => (
-          <section class="min-w-0 rounded-panel border border-line bg-surface p-4">
+          <div class="min-w-0">
             <Show when={block.type === "text"}>
-              <p class="break-words whitespace-pre-wrap text-body text-ink">
-                {textBody(block.payload)}
-              </p>
+              <p class="study-prose text-ink">{textBody(block.payload)}</p>
             </Show>
             <Show when={block.type === "code"}>
+              <CodeSnippet payload={block.payload} />
+            </Show>
+            <Show when={block.type === "link"}>
               {(() => {
-                const snippet = codeBody(block.payload);
+                const url = safeResourceUrl(block.payload.url);
+                const label = typeof block.payload.label === "string" && block.payload.label.trim() ? block.payload.label : url;
                 return (
-                  <div>
-                    <Show when={snippet.language}>
-                      <p class="mb-2 text-xs font-medium uppercase text-muted">{snippet.language}</p>
+                  <div class="study-resource">
+                    <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Resource</p>
+                    <Show when={url} fallback={<p class="text-sm text-muted">Resource link unavailable.</p>}>
+                      {(href) => <a class="block font-medium text-brand underline-offset-4 hover:underline" href={href()} rel="noopener noreferrer" target="_blank">{label} <span aria-hidden="true">↗</span></a>}
                     </Show>
-                    <pre class="overflow-x-auto rounded-control bg-surface-muted p-3 text-sm text-ink">
-                      <code>{snippet.body}</code>
-                    </pre>
                   </div>
                 );
               })()}
             </Show>
-            <Show when={block.type === "link"}>
-              {(() => {
-                const url = typeof block.payload.url === "string" ? block.payload.url : "";
-                const label = typeof block.payload.label === "string" ? block.payload.label : url;
-                return (
-                  <a class="text-brand hover:underline" href={url} rel="noopener noreferrer" target="_blank">
-                    {label}
-                  </a>
-                );
-              })()}
-            </Show>
             <Show when={block.type === "checklist"}>
-              <ul class="list-disc space-y-2 pl-5 text-body text-ink">
-                <For each={checklistItems(block.payload)}>
-                  {(item) => <li>{item.label}</li>}
-                </For>
-              </ul>
+              <section class="study-activity">
+                <h2 class="mb-3 text-base font-semibold">Checklist</h2>
+                <ul class="list-disc space-y-2 pl-5 text-body leading-relaxed text-ink">
+                  <For each={checklistItems(block.payload)}>{(item) => <li class="break-words">{item.label}</li>}</For>
+                </ul>
+              </section>
             </Show>
             <Show when={block.type === "problem"}>
-              <ProblemBlockPanel
-                block={block}
-                guideId={props.guideId}
-                returnNodeId={props.returnNodeId}
-              />
+              <section class="study-activity">
+                <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-muted">Practice</p>
+                <ProblemBlockPanel block={block} guideId={props.guideId} returnNodeId={props.returnNodeId} />
+              </section>
             </Show>
             <Show when={block.type === "assessment"}>
               {(() => {
-                const assessmentId =
-                  typeof block.payload.assessmentId === "string" ? block.payload.assessmentId : "";
-                const label =
-                  typeof block.payload.label === "string" && block.payload.label.trim().length > 0
-                    ? block.payload.label
-                    : "Take assessment";
+                const assessmentId = typeof block.payload.assessmentId === "string" ? block.payload.assessmentId : "";
+                const label = typeof block.payload.label === "string" && block.payload.label.trim().length > 0 ? block.payload.label : "Take assessment";
                 const guideId = props.guideId;
                 return (
-                  <Show
-                    when={guideId && assessmentId}
-                    fallback={<p class="text-body text-muted">Assessment block</p>}
-                  >
-                    <a
-                      class="ui-button inline-flex items-center"
-                      data-variant="primary"
-                      href={
-                        props.returnNodeId
-                          ? `${learningAssessmentPath(guideId!, assessmentId)}?step=${encodeURIComponent(props.returnNodeId)}`
-                          : learningAssessmentPath(guideId!, assessmentId)
-                      }
-                    >
-                      {label}
-                    </a>
-                  </Show>
+                  <section class="study-activity">
+                    <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Knowledge check</p>
+                    <h2 class="text-lg font-semibold">{label}</h2>
+                    <Show when={guideId && assessmentId} fallback={<p class="mt-2 text-sm text-muted">Assessment unavailable.</p>}>
+                      <p class="mt-2 text-sm text-muted">Check your understanding before moving on.</p>
+                      <a class="ui-button mt-4" data-variant="primary" href={props.returnNodeId ? `${learningAssessmentPath(guideId!, assessmentId)}?step=${encodeURIComponent(props.returnNodeId)}` : learningAssessmentPath(guideId!, assessmentId)}>
+                        {label}
+                      </a>
+                    </Show>
+                  </section>
                 );
               })()}
             </Show>
-          </section>
+          </div>
         )}
       </For>
     </div>
