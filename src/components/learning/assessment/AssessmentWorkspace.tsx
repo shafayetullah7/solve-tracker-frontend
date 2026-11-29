@@ -136,7 +136,7 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     if (q.kind === "numerical") {
       const raw = numeric().trim();
       const scaled = Math.round(Number(raw) * 100);
-      if (raw && (!/^[+-]?(?:\\d+(?:\\.\\d{0,2})?|\\.\\d{1,2})$/.test(raw) || !Number.isSafeInteger(scaled))) {
+      if (raw && (!/^[+-]?(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw) || !Number.isSafeInteger(scaled))) {
         setError("Enter a valid number with at most two decimal places.");
         return false;
       }
