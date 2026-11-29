@@ -3,6 +3,12 @@
  * Keep selectors scoped to the authenticated document, including its dialogs.
  */
 @layer components {
+  .ui-panel { box-shadow: var(--shadow-panel); }
+  .ui-panel-header { margin-bottom: 1.25rem; }
+  .ui-progress-fill { transition: width 300ms ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-progress-fill { transition: none; }
+  }
   :where(:root:has(.workspace-shell)) {
     .ui-button {
       min-height: var(--workspace-control-height);
@@ -120,7 +126,7 @@
     .ui-dialog::backdrop { background: rgb(0 0 0 / .55); }
     .ui-dialog-title { overflow-wrap: anywhere; }
     .ui-dialog-description { overflow-wrap: anywhere; line-height: 1.6; }
-    .ui-dialog-actions { border-top: 1px solid var(--color-line); padding-top: 1rem; gap: .5rem; }
+    .ui-dialog-actions { border-top: 1px solid var(--color-line); padding-top: 1rem; }
     .ui-progress-track { box-shadow: inset 0 0 0 1px var(--color-line); }
     .ui-progress-fill { transition: width 200ms ease-out; }
   }
