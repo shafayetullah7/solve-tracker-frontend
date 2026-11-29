@@ -13,6 +13,7 @@ import type {
   createLearningGuidesApi,
   GuideListResponse,
   GuideResponse,
+  TreeResponse,
 } from "../../../lib/api/modules/learning-guides.api";
 import {
   libraryPageHref,
@@ -20,8 +21,10 @@ import {
   libraryTabHref,
   parseLibrarySearch,
 } from "../../../lib/learning/library-query";
-import { learningGuidePath } from "../../../lib/learning/paths";
+import { learningGuidePath, learningImportPath, learningNewGuidePath } from "../../../lib/learning/paths";
 import { resumeHrefForGuide } from "../../../lib/learning/resume-guide";
+import { IconGuides } from "../../../icons";
+import { ProgressBar } from "../../ui/ProgressBar";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 import { LoadingPlaceholder } from "../../ui/LoadingPlaceholder";
@@ -32,6 +35,9 @@ type GuideLibraryRow = {
   guide: GuideResponse;
   resumeHref: string;
   resumeLabel: "Continue" | "Open guide";
+  progress?: TreeResponse["progress"];
+  nextTitle?: string;
+  lastActivityAt?: string | null;
 };
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -67,6 +73,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   createEffect(
     () => listQuery().search,
     (search) => {
+      if (searchDebounce) clearTimeout(searchDebounce);
       setSearchDraft(search ?? "");
     },
   );
@@ -76,25 +83,37 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     const body = await props.api.list(query, signal);
     if (signal.aborted) return;
 
-    const enrollments = await Promise.allSettled(
-      body.items.map((guide) => props.api.enrollment(guide.id, signal)),
-    );
-
-    const rows: GuideLibraryRow[] = body.items.map((guide, index) => {
-      const enrollment =
-        enrollments[index]?.status === "fulfilled" ? enrollments[index].value : undefined;
-      const resumeNodeId = enrollment?.resumeNodeId ?? null;
-      const { href, label } = resumeHrefForGuide(guide.id, resumeNodeId, null);
-      return { guide, resumeHref: href, resumeLabel: label };
-    });
+    // Limit enrichment concurrency until the API can return a library summary.
+    const rows: GuideLibraryRow[] = [];
+    for (let offset = 0; offset < body.items.length; offset += 4) {
+      if (signal.aborted) return;
+      const batch = await Promise.all(body.items.slice(offset, offset + 4).map(async (guide) => {
+        const [enrollmentResult, treeResult] = await Promise.allSettled([
+          props.api.enrollment(guide.id, signal),
+          props.api.tree(guide.id, signal),
+        ]);
+        const enrollment = enrollmentResult.status === "fulfilled" ? enrollmentResult.value : undefined;
+        const tree = treeResult.status === "fulfilled" ? treeResult.value : undefined;
+        const saved = enrollment?.resumeNodeId ?? null;
+        const resume = tree ? tree.nodes.find((node) => node.id === saved) : undefined;
+        const next = resume ?? tree?.nodes.find((node) => !node.completed && node.required) ?? tree?.nodes[0];
+        const resumeId = tree ? next?.id ?? null : saved;
+        const { href, label } = resumeHrefForGuide(guide.id, resumeId, null);
+        return { guide, resumeHref: href, resumeLabel: label, progress: tree?.progress, nextTitle: next?.title, lastActivityAt: enrollment?.lastActivityAt };
+      }));
+      rows.push(...batch);
+    }
+    if (signal.aborted) return;
 
     setItems(rows);
     setMeta(body.meta);
     setLoadStatus("ready");
   }
 
+  const [retryVersion, setRetryVersion] = createSignal(0);
+
   createEffect(
-    () => [props.authStatus(), location.search] as const,
+    () => [props.authStatus(), location.search, retryVersion()] as const,
     ([authStatus]) => {
       if (authStatus !== "authenticated") return;
 
@@ -146,6 +165,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
       setLoadStatus("loading");
       await loadList(controller.signal);
     } catch (cause: unknown) {
+      setRetryVersion((value) => value + 1);
       setActionError(cause instanceof Error ? cause.message : "Could not update guide.");
     } finally {
       setLifecyclePendingId(undefined);
@@ -170,8 +190,8 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
           <input
             id="guide-library-search"
             type="search"
-            class="ui-input w-full max-w-md"
-            placeholder="Title or description"
+            class="ui-field w-full max-w-md"
+            placeholder="Search your learning journeys…"
             value={searchDraft()}
             onInput={(event) => {
               const value = event.currentTarget.value;
@@ -211,61 +231,62 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
           <LoadingPlaceholder variant="block" />
         </Match>
         <Match when={loadStatus() === "error"}>
-          <FormAlert variant="error">{loadError()}</FormAlert>
+          <div class="space-y-3"><FormAlert variant="error">{loadError()}</FormAlert><Button variant="secondary" onClick={() => setRetryVersion((value) => value + 1)}>Try again</Button></div>
         </Match>
         <Match when={loadStatus() === "ready"}>
           <Show
             when={items().length > 0}
             fallback={
-              <div class="rounded-panel border border-line bg-surface p-6">
-                <p class="text-body text-muted">
-                  {listQuery().search?.trim()
-                    ? "No guides match your search."
-                    : statusTab() === "archived"
-                      ? "No archived guides."
-                      : "You have no guides yet."}
-                </p>
+              <div class="flex flex-col items-center gap-3 rounded-panel border border-dashed border-line bg-surface px-5 py-14 text-center">
+                <IconGuides class="h-10 w-10 text-muted" />
+                <h2 class="text-lg font-semibold">
+                  {listQuery().search?.trim() ? "No guides match your search." : statusTab() === "archived" ? "No archived guides." : "You have no guides yet."}
+                </h2>
+                <Show when={listQuery().search?.trim()}>
+                  <a class="text-sm font-medium text-brand hover:underline" href={librarySearchHref(listQuery(), "")}>Clear search</a>
+                </Show>
+                <Show when={!listQuery().search?.trim() && statusTab() === "active"}>
+                  <p class="max-w-sm text-muted">Build a learning path for any subject or bring an existing curriculum into Practice.</p>
+                  <div class="flex flex-wrap justify-center gap-2">
+                    <a class="ui-button" data-variant="primary" href={learningNewGuidePath()}>New guide</a>
+                    <a class="ui-button" data-variant="secondary" href={learningImportPath()}>Import guide</a>
+                  </div>
+                </Show>
               </div>
             }
           >
-            <ul class="divide-y divide-line rounded-panel border border-line bg-surface">
+            <ul class="grid min-w-0 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
               <For each={items()}>
                 {(row) => (
-                  <li class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="min-w-0 flex-1">
-                      <p class="text-label font-medium text-ink">{row.guide.title}</p>
-                      <Show when={row.guide.description}>
-                        <p class="mt-1 text-sm text-muted">{row.guide.description}</p>
+                  <li class="flex min-w-0 flex-col gap-4 rounded-panel border border-line bg-surface p-5 transition-colors hover:border-brand/40">
+                    <div class="flex items-start gap-3">
+                      <div class="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"><IconGuides class="h-6 w-6" /></div>
+                      <div class="min-w-0 flex-1">
+                        <a class="block break-words text-lg font-semibold tracking-tight hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
+                        <Show when={row.guide.description}><p class="mt-1 line-clamp-3 break-words text-sm text-muted">{row.guide.description}</p></Show>
+                      </div>
+                    </div>
+                    <div class="space-y-2">
+                      <Show when={row.progress && row.progress.totalRequired > 0 && row.progress.percent !== null} fallback={<p class="text-xs text-muted">{row.progress ? "No required steps yet" : "Progress unavailable"}</p>}>
+                        <div class="flex flex-wrap justify-between gap-2 text-xs text-muted">
+                          <span>{row.progress?.completedRequired} / {row.progress?.totalRequired} required steps</span>
+                          <span class="font-semibold tabular-nums text-ink">{row.progress?.percent}%</span>
+                        </div>
+                        <ProgressBar value={row.progress?.percent ?? 0} label="Required guide steps completed" />
                       </Show>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                      <a
-                        class="ui-button inline-flex min-h-11"
-                        data-variant="primary"
-                        href={row.resumeHref}
-                      >
-                        {row.resumeLabel}
-                      </a>
-                      <a
-                        class="ui-button inline-flex min-h-11"
-                        data-variant="secondary"
-                        href={learningGuidePath(row.guide.id)}
-                      >
-                        Overview
-                      </a>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        class="min-h-11"
-                        disabled={lifecyclePendingId() === row.guide.id}
-                        onClick={() =>
-                          void runLifecycle(
-                            row.guide,
-                            statusTab() === "archived" ? "unarchive" : "archive",
-                          )
-                        }
-                      >
-                        {statusTab() === "archived" ? "Unarchive" : "Archive"}
+                    <Show when={row.nextTitle && statusTab() === "active"}>
+                      <div class="rounded-control bg-surface-muted px-3 py-3">
+                        <p class="text-xs font-medium uppercase tracking-wide text-muted">Resume step</p>
+                        <p class="mt-1 break-words text-sm font-medium">{row.nextTitle}</p>
+                      </div>
+                    </Show>
+                    <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                      <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
+                      <a class="ui-button" data-variant="primary" href={statusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{statusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
+                      <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
+                      <Button type="button" variant="ghost" disabled={lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, statusTab() === "archived" ? "unarchive" : "archive")}>
+                        {lifecyclePendingId() === row.guide.id ? "Updating…" : statusTab() === "archived" ? "Unarchive" : "Archive"}
                       </Button>
                     </div>
                   </li>
