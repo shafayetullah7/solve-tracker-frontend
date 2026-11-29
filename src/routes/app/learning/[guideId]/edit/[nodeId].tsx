@@ -184,7 +184,7 @@ export default function LearningNodeEditPage() {
             <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
               <h2 class="mb-3 font-semibold">Step settings</h2>
               <Show when={dirty()}><p class="mb-3 text-xs text-muted">Save your content edits before changing the curriculum.</p></Show>
-              <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={async () => {}} api={structureApi()} />
+              <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={() => Promise.resolve()} api={structureApi()} />
             </aside>
           </div>
         </Match>
