@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { useBeforeLeave } from "@solidjs/router";
 import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
@@ -90,10 +90,11 @@ export type NodeContentEditorProps = {
 };
 
 export function NodeContentEditor(props: NodeContentEditorProps) {
-  const [blocks, setBlocks] = createSignal<DraftBlock[]>(fromContent(props.initialBlocks));
-  const [keys, setKeys] = createSignal(blocks().map((_, index) => index));
-  let nextKey = keys().length;
-  const [savedSnapshot, setSavedSnapshot] = createSignal(JSON.stringify(blocks()));
+  const initialDraft = untrack(() => fromContent(props.initialBlocks));
+  const [blocks, setBlocks] = createSignal<DraftBlock[]>(initialDraft);
+  const [keys, setKeys] = createSignal(initialDraft.map((_, index) => index));
+  let nextKey = initialDraft.length;
+  const [savedSnapshot, setSavedSnapshot] = createSignal(JSON.stringify(initialDraft));
   const [attemptedSnapshot, setAttemptedSnapshot] = createSignal("");
   const [saving, setSaving] = createSignal(false);
   const [preview, setPreview] = createSignal(false);
@@ -144,7 +145,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     ([value, pending, saved, attempted]) => {
       if (pending || value === saved || value === attempted) return;
       const timer = setTimeout(() => void save(), 1500);
-      onCleanup(() => clearTimeout(timer));
+      return () => clearTimeout(timer);
     },
   );
 
