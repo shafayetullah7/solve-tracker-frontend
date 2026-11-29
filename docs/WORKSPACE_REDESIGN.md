@@ -45,3 +45,12 @@ Do not mark the shell or overview complete until these checks pass. No runtime v
 - Guide overview exposes duplication and named JSON/Markdown downloads, with explicit portability warnings.
 - Backend limitations remain: two active previews per owner with one-hour TTL and no cancellation endpoint; Markdown import discards body content and may interpret headings inside fenced code; portable v1 excludes assessment blocks; Markdown is not a lossless round trip; replay after a consumed import preview may return 404. These are functional work items, not solved by the UI redesign.
 - Unit tests cover exact preview matching, expiry and hierarchy validation; execution and browser/integration verification remain pending.
+
+
+## Secondary authenticated interfaces
+
+- Profile and settings: grouped identity, privacy, background and security sections, responsive section navigation, retry action, removal of misleading design-preview status, separate destructive account controls.
+- Discovery: wide layout, consistent heading hierarchy, visible horizontal scroll affordances, empty and retry states, stale-response guards on the For You page, removal of nested container in peer comparison.
+- Problem creation/editing and guide creation: focused form layouts, clear action grouping, guide import entry, return-to-study cancellation for linked problems.
+- Standalone curriculum management: wider layout, preserved component identity during refresh, selection without refetching the entire tree, disabled unavailable move operations and retry feedback.
+- Next gate: run full typecheck/lint/unit tests and production build before more visual implementation. Audit the complete authenticated route inventory, including discovery subroutes and public/shared components in authenticated context, in both themes. Confirm section anchors, dialogs, responsive navigation, focus, persistence, API compatibility and actual prototype fidelity. Remaining secondary routes and dialogs have not all been individually redesigned. Assessment authoring and rich content functionality remain separate scope. No runtime checks executed in this pass.
