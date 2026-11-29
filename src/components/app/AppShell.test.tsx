@@ -77,6 +77,8 @@ describe("AppShell", () => {
     const view = renderShell();
     const main = view.container.querySelector("#main-content");
     expect(main).toBeTruthy();
+    fireEvent.click(view.getByRole("link", { name: "Skip to main content" }));
+    expect(main).toHaveFocus();
     expect(view.getByText("Outlet content")).toBeInTheDocument();
   });
 
