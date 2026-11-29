@@ -38,6 +38,7 @@ function safeResourceUrl(value: unknown): string | undefined {
 function CodeSnippet(props: { payload: Record<string, unknown> }) {
   const snippet = () => codeBody(props.payload);
   const [copyStatus, setCopyStatus] = createSignal("");
+  const [wrap, setWrap] = createSignal(false);
   async function copy() {
     try {
       await navigator.clipboard.writeText(snippet().body);
@@ -47,11 +48,12 @@ function CodeSnippet(props: { payload: Record<string, unknown> }) {
     }
   }
   return (
-    <div class="study-code min-w-0">
+    <div class="study-code min-w-0" data-wrap={wrap() ? "true" : "false"}>
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
         <span class="text-xs font-semibold uppercase tracking-wider text-muted">{snippet().language || "Code"}</span>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs text-muted" role="status">{copyStatus()}</span>
+          <button type="button" class="ui-button" data-variant="ghost" aria-pressed={wrap()} onClick={() => setWrap(!wrap())}>Wrap lines</button>
           <button type="button" class="ui-button" data-variant="ghost" onClick={() => void copy()}>Copy code</button>
         </div>
       </div>
@@ -68,7 +70,7 @@ export function BlockList(props: {
   return (
     <div class="study-content">
       <Show when={props.blocks.length === 0}>
-        <p class="text-body text-muted">No content for this step yet.</p>
+        <p class="rounded-control border border-dashed border-line p-5 text-sm text-muted">No content for this step yet.</p>
       </Show>
       <For each={props.blocks}>
         {(block) => (
@@ -87,7 +89,7 @@ export function BlockList(props: {
                   <div class="study-resource">
                     <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Resource</p>
                     <Show when={url} fallback={<p class="text-sm text-muted">Resource link unavailable.</p>}>
-                      {(href) => <a class="block font-medium text-brand underline-offset-4 hover:underline" href={href()} rel="noopener noreferrer" target="_blank">{label} <span aria-hidden="true">↗</span></a>}
+                      {(href) => <><a class="block font-medium text-brand underline-offset-4 hover:underline" href={href()} rel="noopener noreferrer" target="_blank">{label} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><p class="mt-1 break-all text-xs text-muted">{new URL(href()).hostname}</p></>}
                     </Show>
                   </div>
                 );
