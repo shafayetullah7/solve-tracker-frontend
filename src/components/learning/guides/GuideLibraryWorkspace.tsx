@@ -27,6 +27,7 @@ import { IconGuides } from "../../../icons";
 import { ProgressBar } from "../../ui/ProgressBar";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
+import { WorkspaceContentState } from "../../app/WorkspaceContentState";
 import { LoadingPlaceholder } from "../../ui/LoadingPlaceholder";
 
 type LearningGuidesApi = ReturnType<typeof createLearningGuidesApi>;
@@ -238,28 +239,18 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
           <LoadingPlaceholder variant="block" />
         </Match>
         <Match when={loadStatus() === "error"}>
-          <div class="space-y-3"><FormAlert variant="error">{loadError()}</FormAlert><Button variant="secondary" onClick={() => setRetryVersion((value) => value + 1)}>Try again</Button></div>
+          <WorkspaceContentState kind="error" title="Could not load guides" description={loadError()} actions={<Button variant="secondary" onClick={() => setRetryVersion((value) => value + 1)}>Try again</Button>} />
         </Match>
         <Match when={loadStatus() === "ready"}>
           <Show
             when={items().length > 0}
             fallback={
-              <div class="flex flex-col items-center gap-3 rounded-panel border border-dashed border-line bg-surface px-5 py-14 text-center">
-                <IconGuides class="h-10 w-10 text-muted" />
-                <h2 class="text-lg font-semibold">
-                  {listQuery().search?.trim() ? "No guides match your search." : statusTab() === "archived" ? "No archived guides." : "You have no guides yet."}
-                </h2>
-                <Show when={listQuery().search?.trim()}>
-                  <a class="text-sm font-medium text-brand hover:underline" href={librarySearchHref(listQuery(), "")}>Clear search</a>
-                </Show>
-                <Show when={!listQuery().search?.trim() && statusTab() === "active"}>
-                  <p class="max-w-sm text-muted">Build a learning path for any subject or bring an existing curriculum into Practice.</p>
-                  <div class="flex flex-wrap justify-center gap-2">
-                    <a class="ui-button" data-variant="primary" href={learningNewGuidePath()}>New guide</a>
-                    <a class="ui-button" data-variant="secondary" href={learningImportPath()}>Import guide</a>
-                  </div>
-                </Show>
-              </div>
+              <WorkspaceContentState
+                title={listQuery().search?.trim() ? "No guides match your search." : statusTab() === "archived" ? "No archived guides." : "You have no guides yet."}
+                description={listQuery().search?.trim() ? "Try another search or clear the current search." : statusTab() === "archived" ? "Archived guides will appear here." : "Build a learning path for any subject or bring an existing curriculum into Practice."}
+                icon={<IconGuides class="h-6 w-6" />}
+                actions={<><Show when={listQuery().search?.trim()}><a class="ui-button" data-variant="secondary" href={librarySearchHref(listQuery(), "")}>Clear search</a></Show><Show when={!listQuery().search?.trim() && statusTab() === "active"}><a class="ui-button" data-variant="primary" href={learningNewGuidePath()}>New guide</a><a class="ui-button" data-variant="secondary" href={learningImportPath()}>Import guide</a></Show></>}
+              />
             }
           >
             <ul class="grid min-w-0 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
@@ -306,7 +297,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
             {(m) => (
               <Show when={m.total > 0}>
               <nav
-                class="flex flex-wrap items-center justify-between gap-3"
+                class="workspace-collection-footer"
                 aria-label="Guide library pagination"
               >
                 <p class="text-sm text-muted">
