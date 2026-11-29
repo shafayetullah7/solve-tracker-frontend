@@ -174,7 +174,7 @@ export default function LearningNodeEditPage() {
             </header>
             <aside id="author-outline" class="author-outline" aria-label="Curriculum">
               <h2 class="mb-3 font-semibold">Curriculum</h2>
-              <GuideOutline guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
+              <GuideOutline searchable guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
             </aside>
             <section class="author-editor" aria-label="Content editor">
               <Show when={params.nodeId} keyed>
