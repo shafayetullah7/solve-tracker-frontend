@@ -13,7 +13,7 @@ type LibraryProgressStripProps = {
 
 export function LibraryProgressStrip(props: LibraryProgressStripProps) {
   return (
-    <div class="text-label text-muted">
+    <div class="mt-3 text-label text-muted">
       <Switch>
         <Match when={props.loadStatus() === "loading" || props.loadStatus() === "idle"}>
           <span role="status">Loading progress…</span>
@@ -22,13 +22,12 @@ export function LibraryProgressStrip(props: LibraryProgressStripProps) {
           <span role="status">{props.errorMessage()}</span>
         </Match>
         <Match when={props.loadStatus() === "ready" && props.overall()}>
-          <span class="tabular-nums" role="status">
-            <span class="text-body">{props.overall()!.total}</span> total ·{" "}
-            <span class="text-body">{props.overall()!.solved}</span> solved ·{" "}
-            <span class="text-body">{props.overall()!.unsolved}</span> unsolved
+          <span class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums" role="status">
+            <span><strong class="font-semibold text-ink">{props.overall()!.total}</strong> total</span>
+            <span><strong class="font-semibold text-success">{props.overall()!.solved}</strong> solved</span>
+            <span><strong class="font-semibold text-ink">{props.overall()!.unsolved}</strong> unsolved</span>
             <Show when={props.listReady() && props.matchingTotal() !== undefined}>
-              {" · "}
-              <span class="text-body">{props.matchingTotal()}</span> matching
+              <span><strong class="font-semibold text-ink">{props.matchingTotal()}</strong> matching</span>
             </Show>
           </span>
         </Match>
