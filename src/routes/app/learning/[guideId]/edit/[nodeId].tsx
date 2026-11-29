@@ -41,6 +41,14 @@ export default function LearningNodeEditPage() {
   const [dirty, setDirty] = createSignal(false);
   const [saveState, setSaveState] = createSignal<"idle" | "saving" | "saved" | "error">("idle");
   const [retry, setRetry] = createSignal(0);
+  const [editorSession, setEditorSession] = createSignal(0);
+  const [recoveryPending, setRecoveryPending] = createSignal(false);
+  const [recoveryError, setRecoveryError] = createSignal<string>();
+  const [serverSnapshot, setServerSnapshot] = createSignal<{
+    revision: string;
+    blockCount: number;
+    changedSinceEditorLoad: boolean;
+  }>();
   const [outlineOpen, setOutlineOpen] = createSignal(true);
   const [inspectorOpen, setInspectorOpen] = createSignal(false);
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
@@ -60,6 +68,9 @@ export default function LearningNodeEditPage() {
       const controller = new AbortController();
       setStatus("loading");
       pendingSaveAttempt = undefined;
+      setServerSnapshot(undefined);
+      setRecoveryError(undefined);
+      setRecoveryPending(false);
       setDirty(false);
       setSavePending(false);
       setStructurePending(false);
@@ -103,6 +114,8 @@ export default function LearningNodeEditPage() {
     pendingSaveAttempt = attempt;
     setSavePending(true);
     setSaveState("saving");
+    setServerSnapshot(undefined);
+    setRecoveryError(undefined);
     setError(undefined);
 
     const acceptVerifiedSave = (updated: NodeContentResponse) => {
@@ -110,6 +123,7 @@ export default function LearningNodeEditPage() {
       // Only a read-back matching this submitted draft counts as a saved revision.
       if (pendingSaveAttempt?.operationId === attempt.operationId) pendingSaveAttempt = undefined;
       setContent(updated);
+      setServerSnapshot(undefined);
       setSaveState("saved");
       return true;
     };
@@ -156,6 +170,57 @@ export default function LearningNodeEditPage() {
       return false;
     } finally {
       if (current(g, n, version)) setSavePending(false);
+    }
+  }
+
+  async function inspectServerCopy() {
+    if (savePending() || recoveryPending() || structurePending()) return;
+    const g = params.guideId;
+    const n = params.nodeId;
+    const version = generation;
+    setRecoveryPending(true);
+    setRecoveryError(undefined);
+    try {
+      const latest = await api.nodeContent(g, n);
+      if (!current(g, n, version)) return;
+      setServerSnapshot({
+        revision: latest.contentRevision,
+        blockCount: latest.blocks.length,
+        changedSinceEditorLoad: latest.contentRevision !== content()?.contentRevision,
+      });
+    } catch (cause: unknown) {
+      if (current(g, n, version)) setRecoveryError(
+        cause instanceof Error ? cause.message : "Could not check the server's content.",
+      );
+    } finally {
+      if (current(g, n, version)) setRecoveryPending(false);
+    }
+  }
+
+  async function discardDraftAndReload() {
+    if (savePending() || structurePending() || recoveryPending()) return;
+    if (!window.confirm("Discard your unsaved draft and load the latest content from the server? Copy any changes you want to keep first. This cannot be undone.")) return;
+    const g = params.guideId;
+    const n = params.nodeId;
+    const version = generation;
+    setRecoveryPending(true);
+    setRecoveryError(undefined);
+    try {
+      const latest = await api.nodeContent(g, n);
+      if (!current(g, n, version)) return;
+      pendingSaveAttempt = undefined;
+      setContent(latest);
+      setEditorSession((value) => value + 1);
+      setDirty(false);
+      setError(undefined);
+      setSaveState("idle");
+      setServerSnapshot(undefined);
+    } catch (cause: unknown) {
+      if (current(g, n, version)) setRecoveryError(
+        cause instanceof Error ? cause.message : "Could not reload the server's content. Your draft is still here.",
+      );
+    } finally {
+      if (current(g, n, version)) setRecoveryPending(false);
     }
   }
 
@@ -217,8 +282,31 @@ export default function LearningNodeEditPage() {
               <GuideOutline searchable guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
             </aside>
             <section class="author-editor" aria-label="Content editor">
-              <Show when={params.nodeId} keyed>
-                {(_id) => <NodeContentEditor guideId={params.guideId} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} disabled={structurePending()} />}
+              <Show when={params.nodeId + ":" + editorSession()} keyed>
+                {(_id) => <NodeContentEditor guideId={params.guideId} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} disabled={structurePending() || recoveryPending()} />}
+              </Show>
+              <Show when={saveState() === "error"}>
+                <section class="mt-4 space-y-3 rounded-panel border border-line bg-surface p-4" aria-label="Content recovery">
+                  <h2 class="font-semibold">Recover your work</h2>
+                  <p class="text-sm text-muted">Your unsaved draft remains in this editor. Copy it using the button above before discarding anything. Checking the server does not replace your draft.</p>
+                  <div class="flex flex-wrap gap-2">
+                    <Button variant="secondary" disabled={recoveryPending() || savePending() || structurePending()} onClick={() => void inspectServerCopy()}>
+                      {recoveryPending() ? "Checking…" : "Check server version"}
+                    </Button>
+                    <Button variant="secondary" disabled={recoveryPending() || savePending() || structurePending()} onClick={() => void discardDraftAndReload()}>
+                      Reload server content (discard draft)
+                    </Button>
+                  </div>
+                  <Show when={serverSnapshot()}>{(snapshot) =>
+                    <p class="text-sm text-muted" role="status">
+                      The server has revision {snapshot().revision} with {snapshot().blockCount} blocks.
+                      {snapshot().changedSinceEditorLoad
+                        ? " This is a different revision from the one you started editing."
+                        : " The revision has not changed since you opened this editor."}
+                    </p>
+                  }</Show>
+                  <Show when={recoveryError()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
+                </section>
               </Show>
             </section>
             <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
