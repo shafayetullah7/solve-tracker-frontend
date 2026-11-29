@@ -26,12 +26,12 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
     Math.max(0, props.problem.topics.length - TOPIC_CHIP_MAX);
 
   return (
-    <li class="group px-4 py-3 transition-colors hover:bg-surface-muted/35 sm:px-5">
-      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <li class="problem-library-row group px-4 py-3 transition-colors hover:bg-surface-muted/35 sm:px-5">
+      <div class="problem-row-layout">
         <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <a
-              class="break-words text-base font-semibold tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline"
+              class="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-base font-semibold tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline"
               href={problemDetailPath(props.problem.id)}
             >
               {props.problem.title}
@@ -71,7 +71,7 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
           </Show>
         </div>
 
-        <div class="flex shrink-0 flex-wrap items-center gap-2">
+        <div class="problem-row-actions flex min-w-0 flex-wrap items-center gap-2">
           <a
             class="ui-button"
             data-variant="ghost"
@@ -89,14 +89,14 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
           >
             {completionButtonLabel(props.problem.status, props.statusPending)}
           </Button>
-          <details class="relative">
+          <details class="problem-row-more relative">
             <summary
               class="ui-button cursor-pointer list-none [&::-webkit-details-marker]:hidden"
               aria-label="More actions"
             >
               More
             </summary>
-            <div class="absolute right-0 z-20 mt-2 min-w-36 rounded-control border border-line bg-surface p-2 shadow-panel">
+            <div class="problem-more-links rounded-control border border-line bg-surface p-2 shadow-panel">
               <a
                 class="block rounded-control px-3 py-2 text-sm hover:bg-surface-muted"
                 href={problemEditPath(props.problem.id)}
