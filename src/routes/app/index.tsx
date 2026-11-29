@@ -201,7 +201,7 @@ export default function DashboardPage() {
 
           <LearningWelcomeBanner authStatus={() => auth.status()} />
 
-          <div class="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] xl:items-start">
+          <div class="workspace-overview-columns grid min-w-0 gap-6">
             <div class="min-w-0">
               <DashboardContinueLearningSection
             status={learningStatus()}
