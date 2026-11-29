@@ -14,6 +14,7 @@
     --color-on-brand: #ffffff;
     --workspace-control-line: #818b97;
     --workspace-focus: #11665a;
+    --workspace-chart-added: #818b97;
     --workspace-control-height: 2.75rem;
     --workspace-motion: 150ms;
     --workspace-elevation-popover: 0 6px 24px #171c241a;
@@ -40,6 +41,8 @@
     --color-line: #30363f;
     --workspace-control-line: #697583;
     --workspace-focus: #83d5be;
+    --workspace-platform-icon-fill: var(--color-muted);
+    --workspace-chart-added: #9ca6b3;
     --workspace-elevation-popover: 0 8px 28px #00000066;
     --color-ink: #edf0f3;
     --color-muted: #9ca6b3;
@@ -66,6 +69,8 @@
       --color-line: #30363f;
     --workspace-control-line: #697583;
     --workspace-focus: #83d5be;
+    --workspace-platform-icon-fill: var(--color-muted);
+    --workspace-chart-added: #9ca6b3;
     --workspace-elevation-popover: 0 8px 28px #00000066;
       --color-ink: #edf0f3;
       --color-muted: #9ca6b3;
@@ -462,5 +467,49 @@
   }
   @media (max-height: 480px) {
     .study-curriculum, .author-outline, .author-inspector, .assessment-navigator { position: static; max-height: none; }
+  }
+}
+
+
+@layer components {
+  .problem-browse-form { container: problem-browse / inline-size; min-width: 0; }
+  .problem-filter-grid, .problem-sort-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .problem-filter-grid > *, .problem-sort-grid > * { min-width: 0; }
+  @container problem-browse (min-width: 24rem) {
+    .problem-filter-grid, .problem-sort-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .problem-filter-search, .problem-filter-toggle, .problem-page-size, .problem-filter-clear { grid-column: span 2; }
+  }
+  @container problem-browse (min-width: 52rem) {
+    .problem-filter-grid { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1.35fr)) minmax(6rem, 1fr); }
+    .problem-sort-grid { grid-template-columns: repeat(2, minmax(0, 2fr)) minmax(0, 1fr) minmax(6rem, 1fr); }
+    .problem-filter-search, .problem-filter-toggle, .problem-page-size, .problem-filter-clear { grid-column: auto; }
+    .problem-filter-clear { justify-content: flex-end; }
+  }
+  .problem-library-row { container: problem-row / inline-size; }
+  .problem-row-layout { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+  .problem-row-more { max-width: 100%; }
+  .problem-more-links { margin-top: .375rem; min-width: 9rem; max-width: 100%; }
+  @container problem-row (min-width: 46rem) {
+    .problem-row-layout { flex-direction: row; align-items: center; justify-content: space-between; }
+    .problem-row-actions { flex: 0 0 auto; max-width: 50%; justify-content: flex-end; }
+    .problem-more-links { position: absolute; right: 0; z-index: 20; }
+  }
+  .discover-person-card { width: min(17rem, 100%); flex: 0 0 min(17rem, 100%); overflow-wrap: anywhere; }
+  .workspace-shell .dashboard-chart-added { background-color: var(--workspace-chart-added); }
+  .workspace-shell .platform-icon-svg { fill: var(--workspace-platform-icon-fill, var(--platform-icon-color)); }
+  :root:has(.workspace-shell) dialog {
+    max-width: min(calc(100% - 2rem), 42rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+  :root:has(.workspace-shell) dialog.ui-dialog-md { max-width: min(calc(100% - 2rem), 32rem); }
+  :root:has(.workspace-shell) dialog::backdrop { background: rgb(0 0 0 / .58); }
+  @media (max-width: 479px) {
+    :root:has(.workspace-shell) dialog { padding: 1rem; }
+    :root:has(.workspace-shell) .ui-dialog-actions > .ui-button { flex: 1 1 8rem; }
+    :root:has(.workspace-shell) :is(input, select, textarea).ui-field { font-size: 1rem; }
   }
 }
