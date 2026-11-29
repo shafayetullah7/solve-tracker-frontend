@@ -401,3 +401,32 @@
     .workspace-drawer { padding-top: env(safe-area-inset-top, 0px); }
   }
 }
+
+
+@layer components {
+  .learning-context-title { flex: 1 1 12rem; overflow-wrap: anywhere; }
+  .learning-context-actions { max-width: 100%; }
+  .learning-reading-size { min-height: 2.75rem; max-width: 100%; border-color: var(--workspace-control-line); }
+  .outline-row[data-current="true"] { box-shadow: inset 2px 0 var(--color-brand); }
+  .outline-row :is(a, button):focus-visible { outline: 2px solid var(--workspace-focus); outline-offset: -2px; }
+  .study-prose { max-width: 76ch; }
+  .study-workspace[data-reading-size="large"] .study-prose { font-size: 1.25rem; line-height: 1.85; }
+  .study-workspace[data-reading-size="large"] .study-code pre { font-size: 1rem; }
+  .study-code[data-wrap="true"] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .study-code pre:focus-visible { outline: 2px solid var(--workspace-focus); outline-offset: -2px; }
+  .study-completion[data-completed="true"] { background: var(--color-success-soft); }
+  .author-save-status { display: inline-flex; align-items: center; gap: .375rem; }
+  .author-save-status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-muted); flex-shrink: 0; }
+  .author-save-status[data-state="saved"]::before { background: var(--color-success); }
+  .author-save-status[data-state="dirty"]::before { background: var(--color-warning); }
+  .author-save-status[data-state="error"]::before { background: var(--color-danger); }
+  .author-insert { padding-block: .75rem; border-bottom: 1px solid var(--color-line); }
+  .author-reading-input { line-height: 1.75; font-size: 1rem; }
+  .author-code-input { font-size: .875rem; line-height: 1.65; }
+  .author-preview { padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--color-line); border-radius: var(--radius-panel); }
+  @media (max-width: 479px) {
+    .learning-context-actions { width: 100%; }
+    .learning-context-actions > .ui-button { flex: 1 1 auto; }
+    .study-code > div:first-child { padding-inline: .75rem; }
+  }
+}
