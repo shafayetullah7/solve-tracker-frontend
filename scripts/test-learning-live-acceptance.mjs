@@ -9,7 +9,7 @@
  * The backend must be checked out at ./backend on the same feature branch.
  */
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -117,6 +117,15 @@ async function run() {
   await ready(backendBase + "/auth/session", [401, 403], "backend");
   launch("frontend", root, "dist/server/node.js");
   await ready(base + "/login", [200], "frontend SSR");
+  // Run the existing production SSR acceptance gates against the same live
+  // frontend process, not just a compiled bundle.
+  execFileSync(process.execPath, [resolve(root, "scripts/verify-deploy.mjs")], {
+    cwd: root,
+    env: { ...process.env, BASE_URL: base },
+    stdio: "pipe",
+    timeout: 20_000,
+  });
+  console.log("Production SSR smoke checks passed.");
   const anonymous = await fetch(base + "/app/learning", { redirect: "manual" });
   check(anonymous.status === 302 && anonymous.headers.get("location")?.startsWith("/login"),
     "anonymous learning route requires login");
