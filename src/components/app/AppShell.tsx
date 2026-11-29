@@ -54,6 +54,8 @@ export function AppShell(props: ParentProps) {
   }
 
   let menuButtonRef: HTMLButtonElement | undefined;
+  let previousPath = location.pathname;
+  let mainRef: HTMLElement | undefined;
 
   function closeDrawer() {
     setDrawerOpen(false);
@@ -66,11 +68,16 @@ export function AppShell(props: ParentProps) {
 
   createEffect(
     () => location.pathname,
-    () => {
+    (path) => {
+      const changed = path !== previousPath;
+      previousPath = path;
       setDrawerOpen(false);
       setLabOpen(false);
       if (!isStudy()) setStudySidebarOverride(undefined);
-      if (isStudy()) document.getElementById("main-content")?.scrollTo?.({ top: 0 });
+      if (changed) {
+        if (isStudy()) mainRef?.scrollTo?.({ top: 0 });
+        if (!location.hash) requestAnimationFrame(() => { if (location.pathname === path) mainRef?.focus({ preventScroll: true }); });
+      }
     },
   );
 
@@ -99,7 +106,7 @@ export function AppShell(props: ParentProps) {
       const id = requestAnimationFrame(() => {
         const panel = document.getElementById(DRAWER_ID);
         const focusable = panel ? getFocusableElements(panel)[0] : undefined;
-        focusable?.focus();
+        (focusable ?? panel)?.focus();
       });
       return () => cancelAnimationFrame(id);
     },
@@ -107,6 +114,7 @@ export function AppShell(props: ParentProps) {
 
   return (
     <div class="workspace-shell flex h-dvh max-h-dvh min-h-0 w-full flex-1 flex-col overflow-hidden md:flex-row" data-appearance={appearance()} data-sidebar={sidebarCollapsed() ? "collapsed" : "expanded"}>
+      <a class="workspace-skip-link" href="#main-content" inert={drawerOpen()} onClick={(event) => { event.preventDefault(); mainRef?.focus(); }}>Skip to main content</a>
       <aside
         class="workspace-sidebar sticky top-0 z-10 hidden h-dvh max-h-dvh shrink-0 flex-col overflow-y-auto overscroll-y-contain border-r border-line bg-surface md:flex"
         id="workspace-desktop-sidebar"
@@ -128,6 +136,7 @@ export function AppShell(props: ParentProps) {
           <div
             id={DRAWER_ID}
             role="dialog"
+            tabindex="-1"
             aria-modal="true"
             aria-label="Navigation menu"
             class="workspace-drawer absolute inset-y-0 left-0 z-50 max-w-full overflow-y-auto bg-surface shadow-panel"
@@ -175,6 +184,7 @@ export function AppShell(props: ParentProps) {
           </label>
         </header>
         <main
+          ref={mainRef}
           id="main-content"
           tabindex="-1"
           class="workspace-main flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none"
