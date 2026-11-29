@@ -263,7 +263,7 @@ export default function LearningGuideOverviewPage() {
             </Show>
           </Match>
         </Switch>
-        <ConfirmDialog open={copyOpen()} title="Duplicate this guide?" description="Create a new private guide with supported curriculum content. Progress and attempts are not copied. Guides containing assessments may fail to duplicate in the current portable format." confirmLabel="Duplicate guide" pending={copyPending()} pendingLabel="Duplicating…" onCancel={() => setCopyOpen(false)} onConfirm={() => void duplicateGuide()} />
+        <ConfirmDialog open={copyOpen()} title="Duplicate this guide?" description="Create a new private guide with supported curriculum content. Progress and attempts are not copied. Guides with linked assessments cannot be duplicated yet because the portable format does not include assessment definitions." confirmLabel="Duplicate guide" pending={copyPending()} pendingLabel="Duplicating…" onCancel={() => setCopyOpen(false)} onConfirm={() => void duplicateGuide()} />
       </AppPageContainer>
     </LearningFeatureGate>
   );
