@@ -63,3 +63,14 @@ Source review found and corrected over-escaped assessment decimal validation, de
 The local agent runtime cannot clone the repository (DNS failure), has Node 22 rather than the pinned Node 26.13.1, and lacks pnpm. No full build or Vitest result is claimed. A standalone check of the corrected decimal regex accepted representative valid decimals and rejected invalid strings.
 
 Use `node scripts/verify-workspace-redesign.mjs` locally after nvm use, or inspect the branch-only Workspace redesign QA workflow. Workflow run results have not been confirmed. Do not merge or deploy until static checks, unit tests, production build, SSR smoke tests, authenticated browser tests, and visual comparison with the approved prototype are complete.
+
+
+## Phase 8.1 — Shared design system refinement
+
+- Retain the approved neutral-first Editorial + Precision direction and existing teal identity. No new font or runtime dependencies.
+- Separate low-emphasis structural dividers from interactive boundaries. Light control edge #818b97 and dark control edge #697583 provide 3.46:1 and 3.65:1 against their respective surface colors. Focus tokens use the primary brand contrast (6.84:1 light and 9.97:1 dark against the surface).
+- Static WCAG contrast calculations: body text on surface 17.10:1 light / 14.96:1 dark; muted text on tested canvas/muted surfaces 5.08:1 light / 6.17:1 dark; primary button text 6.84:1 light / 8.68:1 dark; success, warning and danger text on corresponding soft surfaces all exceed 6:1. These are exact token-pair calculations, not an accessibility audit of rendered pages.
+- Workspace tokens apply consistently to the authenticated document, including portalled dialogs. Public pages retain their existing token defaults when the shell is absent.
+- Centralize buttons, fields, badges, panel elevation, progress transitions and feedback styling in workspace-primitives.css. Retain existing component APIs, form behavior and live-region semantics. Add dialog description association and coarse-pointer touch sizing.
+- Design lab demonstrates selected, busy, disabled, invalid, empty, error, status and dialog states using actual shared primitives.
+- Node-dependent checks and browser verification are deliberately deferred at the user's request. No claim of full WCAG compliance, successful build, or visual acceptance. Next: Phase 8.2 shell/navigation polish.
