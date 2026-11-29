@@ -14,6 +14,7 @@ const TOPIC_CHIP_MAX = 4;
 type ProblemLibraryRowProps = {
   problem: ProblemResponse;
   statusPending: boolean;
+  actionsDisabled?: boolean;
   statusErrorMessage?: string;
   onToggleCompletion: () => void;
   onDelete: () => void;
@@ -25,12 +26,12 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
     Math.max(0, props.problem.topics.length - TOPIC_CHIP_MAX);
 
   return (
-    <li class="border-b border-line pb-4 last:border-0">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0 flex-1 space-y-2">
+    <li class="group px-4 py-3 transition-colors hover:bg-surface-muted/35 sm:px-5">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <a
-              class="text-body font-medium text-brand underline-offset-4 hover:underline"
+              class="break-words text-base font-semibold tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline"
               href={problemDetailPath(props.problem.id)}
             >
               {props.problem.title}
@@ -41,17 +42,22 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
               {props.problem.status === "solved" ? "Solved" : "Unsolved"}
             </Badge>
           </div>
-          <PlatformMark
-            slug={props.problem.platformSlug}
-            url={props.problem.url}
-          />
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            <PlatformMark slug={props.problem.platformSlug} url={props.problem.url} />
+            <Show when={props.problem.difficulty}>
+              <span>{props.problem.difficulty}</span>
+            </Show>
+            <Show when={props.problem.rating != null}>
+              <span class="tabular-nums">Rating {props.problem.rating}</span>
+            </Show>
+          </div>
           <Show
             when={props.problem.topics.length > 0}
             fallback={<p class="text-sm text-muted">No topics</p>}
           >
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-1.5">
               <For each={visibleTopics()}>
-                {(topic) => <Badge tone="brand">{topic.name}</Badge>}
+                {(topic) => <Badge tone="neutral">{topic.name}</Badge>}
               </For>
               <Show when={overflowTopicCount() > 0}>
                 <Badge tone="neutral">+{overflowTopicCount()} more</Badge>
@@ -65,10 +71,10 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
           </Show>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
           <a
             class="ui-button"
-            data-variant="secondary"
+            data-variant="ghost"
             href={props.problem.url}
             target="_blank"
             rel="noopener noreferrer"
@@ -77,7 +83,7 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
           </a>
           <Button
             variant={completionButtonVariant(props.problem.status)}
-            disabled={props.statusPending}
+            disabled={props.statusPending || props.actionsDisabled}
             aria-busy={props.statusPending}
             onClick={() => props.onToggleCompletion()}
           >
@@ -99,7 +105,7 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
               </a>
               <button
                 type="button"
-                class="block w-full rounded-control px-3 py-2 text-left text-sm hover:bg-surface-muted"
+                class="block w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft"
                 onClick={() => props.onDelete()}
               >
                 Delete
