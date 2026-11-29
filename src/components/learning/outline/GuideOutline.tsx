@@ -99,7 +99,7 @@ export function GuideOutline(props: GuideOutlineProps) {
   const index = createMemo(() => indexNodes(props.nodes));
   const [overrides, setOverrides] = createSignal<Map<string, boolean>>(new Map());
 
-  createEffect(() => props.guideId, () => setOverrides(new Map()));
+  createEffect(() => props.guideId, () => { setOverrides(new Map()); });
   createEffect(
     () => [props.currentNodeId, props.nodes] as const,
     ([id, nodes]) => {
