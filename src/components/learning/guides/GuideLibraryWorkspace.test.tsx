@@ -23,6 +23,7 @@ const routerMocks = vi.hoisted(() => ({
 const apiMocks = vi.hoisted(() => ({
   list: vi.fn(),
   enrollment: vi.fn(),
+  tree: vi.fn(),
   lifecycle: vi.fn(),
 }));
 
@@ -42,6 +43,7 @@ function mockApi() {
   return {
     list: apiMocks.list,
     enrollment: apiMocks.enrollment,
+    tree: apiMocks.tree,
     lifecycle: apiMocks.lifecycle,
   } as unknown as Parameters<typeof GuideLibraryWorkspace>[0]["api"];
 }
@@ -61,6 +63,11 @@ beforeEach(() => {
     resumeNodeId: "22222222-2222-4222-8222-222222222222",
     lastActivityAt: "2026-01-02T00:00:00.000Z",
   });
+  apiMocks.tree.mockReset().mockResolvedValue({
+    structureRevision: "1",
+    nodes: [{ id: "22222222-2222-4222-8222-222222222222", parentId: null, title: "Binary search", required: true, completed: false }],
+    progress: { completedRequired: 1, totalRequired: 4, percent: 25 },
+  });
   apiMocks.lifecycle.mockReset().mockResolvedValue({ resourceId: guide.id, replayed: false });
 });
 
@@ -77,6 +84,8 @@ describe("GuideLibraryWorkspace", () => {
       expect.any(AbortSignal),
     );
     expect(view.getByLabelText("Search guides")).toBeInTheDocument();
+    expect(view.getByRole("progressbar", { name: "Required guide steps completed" })).toHaveAttribute("aria-valuenow", "25");
+    expect(view.getByText("Binary search")).toBeInTheDocument();
   });
 
   test("archived tab requests archived status", async () => {
