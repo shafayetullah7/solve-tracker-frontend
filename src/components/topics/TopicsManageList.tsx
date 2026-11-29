@@ -45,10 +45,10 @@ export function TopicsManageList(props: TopicsManageListProps) {
   });
 
   return (
-    <ul class="divide-y divide-line rounded-panel border border-line bg-surface shadow-panel">
+    <ul class="divide-y divide-line">
       <For each={sortedItems()}>
         {({ row, catalog }) => (
-          <li class="px-5 py-4">
+          <li class="min-w-0 py-4">
             <Show
               when={props.editingId === catalog.id}
               fallback={
@@ -62,10 +62,10 @@ export function TopicsManageList(props: TopicsManageListProps) {
                     <Show when={props.shareControl}>
                       {props.shareControl!(catalog)}
                     </Show>
-                    <Button variant="secondary" onClick={() => props.onStartRename(catalog)}>
+                    <Button variant="ghost" onClick={() => props.onStartRename(catalog)}>
                       Rename
                     </Button>
-                    <Button variant="secondary" onClick={() => props.onOpenDelete(catalog)}>
+                    <Button variant="ghost" class="text-danger" onClick={() => props.onOpenDelete(catalog)}>
                       Delete
                     </Button>
                   </div>
