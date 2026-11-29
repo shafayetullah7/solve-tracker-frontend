@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { ContentBlock, NodeResponse, TreeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { learningEditPath, learningGuidePath, learningStructurePath, learningStudyPath } from "../../../lib/learning/paths";
 import { completionMode } from "../../../lib/learning/completion-modes";
@@ -32,6 +32,15 @@ function gatedBannerText(node: NodeResponse): string {
 
 export function StudyShell(props: StudyShellProps) {
   const [outlineOpen, setOutlineOpen] = createSignal(true);
+  const [readingSize, setReadingSize] = createSignal<"standard" | "large">("standard");
+  onSettled(() => {
+    try { if (localStorage.getItem("practice.learning.reading-size") === "large") setReadingSize("large"); } catch { /* Storage may be unavailable. */ }
+  });
+  function changeReadingSize(value: string) {
+    if (value !== "standard" && value !== "large") return;
+    setReadingSize(value);
+    try { localStorage.setItem("practice.learning.reading-size", value); } catch { /* Keep the session preference. */ }
+  }
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
   const neighbors = createMemo(() => studyNeighbors(props.nodes, props.node.id));
   const trail = createMemo(() => ancestors(props.nodes, props.node.id));
@@ -40,12 +49,13 @@ export function StudyShell(props: StudyShellProps) {
   const manual = () => props.node.completionMode === completionMode.Manual;
 
   return (
-    <div class="study-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
+    <div class="study-workspace" data-reading-size={readingSize()} data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
       <div class="study-context">
-        <a class="min-w-0 truncate text-sm font-semibold text-ink hover:text-brand" href={learningGuidePath(props.guideId)}>{props.guideTitle}</a>
-        <div class="flex shrink-0 flex-wrap items-center gap-2">
+        <a class="learning-context-title min-w-0 break-words text-sm font-semibold text-ink hover:text-brand" href={learningGuidePath(props.guideId)}>{props.guideTitle}</a>
+        <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
           <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen()} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
           <button type="button" class="ui-button study-mobile-outline-toggle" data-variant="secondary" aria-expanded={mobileOutlineOpen()} aria-controls="study-curriculum" onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Curriculum</button>
+          <label class="flex items-center gap-2 text-xs text-muted"><span class="sr-only">Reading text size</span><select class="learning-reading-size rounded-control border border-line bg-surface px-2 text-sm text-ink" value={readingSize()} onChange={(event) => changeReadingSize(event.currentTarget.value)}><option value="standard">Standard text</option><option value="large">Large text</option></select></label>
           <a class="ui-button" data-variant="ghost" href={learningEditPath(props.guideId, props.node.id)}>Edit content</a>
         </div>
       </div>
@@ -55,13 +65,13 @@ export function StudyShell(props: StudyShellProps) {
           <Show when={props.progress.percent !== null} fallback={<p class="text-xs text-muted">No required steps yet</p>}>
             <div class="flex flex-wrap justify-between gap-2 text-xs text-muted">
               <span>{props.progress.completedRequired} of {props.progress.totalRequired} required</span>
-              <span class="font-semibold text-ink">{props.progress.percent}%</span>
+              <span class="font-semibold tabular-nums text-ink">{props.progress.percent}%</span>
             </div>
             <ProgressBar value={props.progress.percent ?? 0} label="Guide completion" />
           </Show>
         </div>
         <nav aria-label="Guide steps" class="p-3">
-          <GuideOutline guideId={props.guideId} nodes={props.nodes} currentNodeId={props.node.id} />
+          <GuideOutline searchable guideId={props.guideId} nodes={props.nodes} currentNodeId={props.node.id} />
         </nav>
       </aside>
       <div class="study-reader">
@@ -100,7 +110,7 @@ export function StudyShell(props: StudyShellProps) {
           <footer class="space-y-4 border-t border-line pt-6">
             <Show when={props.error}><p class="text-sm text-danger" role="alert">{props.error}</p></Show>
             <Show when={manual()}>
-              <div class="flex flex-wrap items-center justify-between gap-3 rounded-panel bg-surface-muted p-4">
+              <div class="study-completion flex flex-wrap items-center justify-between gap-3 rounded-panel bg-surface-muted p-4" data-completed={props.node.completed ? "true" : "false"}>
                 <div class="min-w-0">
                   <p class="font-semibold">{props.node.completed ? "Step completed" : "Finished this step?"}</p>
                   <p class="mt-1 text-sm text-muted">Update your progress when you're ready.</p>
