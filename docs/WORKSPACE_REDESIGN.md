@@ -35,3 +35,13 @@ Do not mark the shell or overview complete until these checks pass. No runtime v
 - Do not infer per-question correctness, explanations, best score, or timer state from the aggregate attempt response. The learner API does not currently return those fields.
 - Assessment authoring is still pending. The backend provides create/list/get/append-question/publish endpoints, but not question update/delete/reorder endpoints. Review the strict-object intersection in the add-question controller schema (question payload and operationId) and exercise it in an integration test before building an authoring flow against it.
 - New assessment component tests are committed but not executed. Browser inspection, server integration, accessibility and all accumulated redesign regression checks remain release blockers.
+
+
+## Import and portability implementation pass
+
+- Source entry supports pasted text and local Markdown/JSON/text files. JSON syntax is checked locally before server validation.
+- Review is bound to the exact source and format, expires with the server preview, shows the returned curriculum hierarchy and warnings, and blocks malformed or empty previews. Unchanged previews are reused.
+- Confirmation uses a stable operation ID. A failed commit response is treated as uncertain: the user is directed to check the library before starting another import.
+- Guide overview exposes duplication and named JSON/Markdown downloads, with explicit portability warnings.
+- Backend limitations remain: two active previews per owner with one-hour TTL and no cancellation endpoint; Markdown import discards body content and may interpret headings inside fenced code; portable v1 excludes assessment blocks; Markdown is not a lossless round trip; replay after a consumed import preview may return 404. These are functional work items, not solved by the UI redesign.
+- Unit tests cover exact preview matching, expiry and hierarchy validation; execution and browser/integration verification remain pending.
