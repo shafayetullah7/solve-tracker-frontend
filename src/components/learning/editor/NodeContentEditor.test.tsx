@@ -77,6 +77,34 @@ describe("NodeContentEditor", () => {
     ], "1"));
   });
 
+  test("creates, previews and saves a native warning callout", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ callout" }));
+    await flush();
+    fireEvent.change(screen.getByRole("combobox", { name: "Callout type" }), { target: { value: "warning" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Callout heading" }), {
+      target: { value: "Borrowing caution" },
+    });
+    fireEvent.input(screen.getByRole("textbox", { name: "Callout body" }), {
+      target: { value: "Avoid **dangling references** in Option<T>." },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
+    await flush();
+    expect(screen.getByRole("region", { name: "Warning callout" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Borrowing caution" })).toBeInTheDocument();
+    expect(screen.getByText("dangling references", { selector: "strong" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith([
+      { type: "callout", payload: {
+        tone: "warning", title: "Borrowing caution",
+        body: "Avoid **dangling references** in Option<T>.",
+      } },
+    ], "1"));
+  });
+
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
