@@ -207,9 +207,9 @@ export default function LearningGuideOverviewPage() {
                             )}
                           </Show>
                           <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}>Edit guide</a>
-                          <details class="relative">
+                          <details class="guide-portability-disclosure relative max-w-full">
                             <summary class="ui-button list-none cursor-pointer" data-variant="ghost">{exportPending() ? "Exporting…" : "Export & copy"}</summary>
-                            <div class="absolute left-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] sm:left-auto sm:right-0 space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
+                            <div class="guide-portability-links mt-2 w-64 max-w-full space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
                               <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => void downloadExport("json")}>{exportPending() === "json" ? "Exporting JSON…" : "Export JSON"}</Button>
                               <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => void downloadExport("markdown")}>{exportPending() === "markdown" ? "Exporting Markdown…" : "Export Markdown"}</Button>
                               <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => setCopyOpen(true)}>Duplicate guide</Button>
