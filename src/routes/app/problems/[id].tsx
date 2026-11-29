@@ -151,10 +151,11 @@ export default function ProblemDetail() {
   return (
     <>
       <Title>Problem — Practice</Title>
-      <header class="mb-8 flex flex-wrap items-start justify-between gap-4">
+      <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div class="max-w-2xl">
-          <h1 class="text-page font-semibold tracking-tight">Problem details</h1>
-          <p class="mt-2 text-muted">Review saved fields and open the original link when you practice.</p>
+          <p class="text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
+          <h1 class="text-3xl font-semibold tracking-tight">Problem details</h1>
+          <p class="mt-2 text-muted">Review your notes, practice the problem and track your progress.</p>
         </div>
         <a
           class="text-sm text-brand underline-offset-4 hover:underline"
@@ -215,7 +216,7 @@ export default function ProblemDetail() {
                         </a>
                         <button
                           type="button"
-                          class="block w-full rounded-control px-3 py-2 text-left text-sm hover:bg-surface-muted"
+                          class="block w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft"
                           onClick={() => setDeleteOpen(true)}
                         >
                           Delete
@@ -225,7 +226,17 @@ export default function ProblemDetail() {
                   </div>
                 }
               >
-                <dl class="grid max-w-2xl gap-4 text-sm">
+                <div class="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
+                <section aria-labelledby="problem-notes-heading" class="min-w-0 space-y-4">
+                  <h3 id="problem-notes-heading" class="text-section font-semibold">Your notes</h3>
+                  <Show when={p.notes} fallback={<p class="text-muted">No notes yet. Save your approach, insights or mistakes to review later.</p>}>
+                    <div class="whitespace-pre-wrap break-words text-body leading-relaxed">{p.notes}</div>
+                  </Show>
+                  <a href={problemEditPath(p.id)} class="ui-button" data-variant="secondary">Edit notes</a>
+                </section>
+                <section aria-labelledby="problem-metadata-heading" class="min-w-0 rounded-panel border border-line bg-canvas p-4 sm:p-5">
+                <h3 id="problem-metadata-heading" class="mb-4 font-semibold">Problem information</h3>
+                <dl class="grid gap-4 text-sm">
                   <div>
                     <dt class="text-muted">Status</dt>
                     <dd class="text-body">
@@ -279,12 +290,6 @@ export default function ProblemDetail() {
                       <dd class="tabular-nums text-body">{p.rating}</dd>
                     </div>
                   </Show>
-                  <Show when={p.notes}>
-                    <div>
-                      <dt class="text-muted">Notes</dt>
-                      <dd class="whitespace-pre-wrap text-body">{p.notes}</dd>
-                    </div>
-                  </Show>
                   <div>
                     <dt class="text-muted">Topics</dt>
                     <dd class="text-body">
@@ -302,6 +307,8 @@ export default function ProblemDetail() {
                     <dd class="text-body">{formatWhen(p.updatedAt)}</dd>
                   </div>
                 </dl>
+                </section>
+                </div>
                 <Show when={isDiscoverFullEnabled()}>
                   <div class="mt-6">
                     <DiscoverCommunityPanel problemId={p.id} />
