@@ -1,9 +1,10 @@
-import { createEffect, createSignal, For, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import { DiscoverOnboardingSheet } from "../../../components/discover/DiscoverOnboardingSheet";
 import { DiscoverRail } from "../../../components/discover/DiscoverRail";
 import { DiscoverStarterLists } from "../../../components/discover/DiscoverStarterLists";
 import { DiscoverTopicChip } from "../../../components/discover/DiscoverTopicChip";
 import { DiscoverPatternCard } from "../../../components/discover/DiscoverPatternCard";
+import { Button } from "../../../components/ui/Button";
 import { FormAlert } from "../../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../lib/auth/context";
@@ -32,14 +33,19 @@ export default function DiscoverForYouPage() {
     () => [auth.status(), reloadSeed()] as const,
     () => {
       if (auth.status() !== "authenticated") return;
+      let active = true;
+      onCleanup(() => { active = false; });
       setStatus("loading");
-      void Promise.all([api.forYou(), profileApi.getProfile()])
+      setError(undefined);
+      void Promise.all([api.forYou(), profileApi.getProfile().catch(() => undefined)])
         .then(([res, profile]) => {
+          if (!active) return;
           setData(res);
-          setViewerGoal(Boolean(profile.practiceGoal));
+          setViewerGoal(Boolean(profile?.practiceGoal));
           setStatus("ready");
         })
         .catch((err: unknown) => {
+          if (!active) return;
           setError(err instanceof Error ? err.message : "Could not load Discover.");
           setStatus("error");
         });
@@ -72,9 +78,10 @@ export default function DiscoverForYouPage() {
           <LoadingPlaceholder lines={6} />
         </Match>
         <Match when={status() === "error"}>
-          <FormAlert variant="error">{error()}</FormAlert>
+          <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setReloadSeed((n) => n + 1)}>Try again</Button></div>
         </Match>
         <Match when={status() === "ready"}>
+          <Show when={sections().length === 0}><section class="rounded-panel border border-dashed border-line bg-surface p-8 text-center"><h2 class="font-semibold">Nothing to explore yet</h2><p class="mt-2 text-sm text-muted">Try searching for a topic or person using the search above.</p></section></Show>
           <For each={sections()}>
             {(section) => (
               <Switch>
