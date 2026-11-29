@@ -149,7 +149,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   );
 
   function addBlock(type: DraftBlock["type"]) {
-    if (props.disabled || type === "assessment") return;
+    if (props.disabled || type === "assessment" || blocks().length >= 200) return;
     setKeys((current) => [...current, nextKey++]);
     if (type === "text") {
       setBlocks((current) => [...current, { type: "text", payload: { body: "" } }]);
@@ -254,6 +254,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     );
   }
 
+  const saveTone = () => saving() || props.savePending ? "busy" : dirty() ? props.saveState === "error" ? "error" : "dirty" : "saved";
   const saveLabel = () => saving() || props.savePending ? "Saving…" : dirty() ? props.saveState === "error" ? "Save failed — changes retained" : "Unsaved changes" : "All changes saved";
 
   return (
@@ -262,7 +263,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <p class="text-xs font-semibold uppercase tracking-widest text-muted">Content editor</p>
         <h1 class="study-title">{props.nodeTitle}</h1>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="mr-auto text-xs text-muted" role="status">{saveLabel()}</span>
+          <span class="author-save-status mr-auto text-xs text-muted" data-state={saveTone()} role="status">{saveLabel()}</span>
           <Button variant="secondary" onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
           <Button disabled={busy() || !dirty()} onClick={() => void save()}>Save now</Button>
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
@@ -271,9 +272,9 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       <Show when={props.error}>{(message) => <div class="space-y-2"><FormAlert variant="error">{message()}</FormAlert><Button variant="secondary" onClick={() => void copyDraft()}>Copy draft</Button><p class="text-xs text-muted" role="status">{copyStatus()}</p></div>}</Show>
       <Show when={preview()} fallback={
         <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled}>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="author-insert flex flex-wrap items-center gap-2">
             <span class="mr-1 text-xs font-medium text-muted">Insert</span>
-            <For each={["text", "code", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+            <For each={["text", "code", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
           </div>
           <Show when={blocks().length === 0}><p class="rounded-panel border border-dashed border-line p-8 text-center text-muted">Start by inserting a content block.</p></Show>
       <For each={keys()}>
@@ -282,7 +283,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           return (
           <section class="author-block space-y-3 rounded-panel border border-line bg-surface p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs font-semibold uppercase tracking-wide text-muted">{block().type} block</p>
+              <p class="text-xs font-semibold uppercase tracking-wide text-muted"><span class="mr-2 tabular-nums">{String(index() + 1).padStart(2, "0")}</span>{block().type} block</p>
               <div class="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -308,7 +309,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             <Show when={(() => { const value = block(); return value.type === "text" ? value : false; })()}>
               {(textBlock) => (
                 <textarea
-                  class="min-h-[8rem] w-full resize-y rounded-control border border-line bg-surface px-3 py-2 text-base leading-relaxed"
+                  class="ui-field author-reading-input min-h-[8rem] w-full resize-y" maxlength={64000}
                   aria-label="Reading text"
                   value={textBlock().payload.body}
                   onInput={(event) => updateText(index(), event.currentTarget.value)}
@@ -319,14 +320,14 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
               {(codeBlock) => (
                 <>
                   <input
-                    class="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm"
-                    aria-label="Code language"
+                    class="ui-field w-full"
+                    aria-label="Code language" maxlength={64}
                     placeholder="Language (optional)"
                     value={codeBlock().payload.language ?? ""}
                     onInput={(event) => updateCode(index(), "language", event.currentTarget.value)}
                   />
                   <textarea
-                    class="min-h-[8rem] w-full rounded-control border border-line bg-surface px-3 py-2 font-mono text-sm"
+                    class="ui-field author-code-input min-h-[8rem] w-full resize-y font-mono" maxlength={64000}
                     aria-label="Code body"
                     value={codeBlock().payload.body}
                     onInput={(event) => updateCode(index(), "body", event.currentTarget.value)}
@@ -338,7 +339,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
               {(linkBlock) => (
                 <div class="space-y-2">
                   <input
-                    class="w-full rounded-control border border-line px-3 py-2 text-sm"
+                    class="ui-field w-full"
                     aria-label="Resource label"
                     placeholder="Label"
                     value={linkBlock().payload.label}
@@ -353,8 +354,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                     }
                   />
                   <input
-                    class="w-full rounded-control border border-line px-3 py-2 text-sm"
-                    aria-label="Resource URL"
+                    class="ui-field w-full"
+                    aria-label="Resource URL" maxlength={2048}
                     placeholder="https://example.com"
                     value={linkBlock().payload.url}
                     onInput={(event) =>
@@ -374,7 +375,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
               {(problemBlock) => (
                 <div class="space-y-2">
                   <input
-                    class="w-full rounded-control border border-line px-3 py-2 text-sm"
+                    class="ui-field w-full"
                     aria-label="Resource label"
                     placeholder="Label"
                     value={problemBlock().payload.label ?? ""}
@@ -389,8 +390,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                     }
                   />
                   <input
-                    class="w-full rounded-control border border-line px-3 py-2 text-sm"
-                    aria-label="Problem URL"
+                    class="ui-field w-full"
+                    aria-label="Problem URL" maxlength={2048}
                     placeholder="https://leetcode.com/problems/..."
                     value={problemBlock().payload.url}
                     onInput={(event) =>
@@ -410,8 +411,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
               {(assessmentBlock) => (
                 <p class="text-sm text-muted">
                   Assessment block linked to{" "}
-                  <span class="font-mono text-ink">{assessmentBlock().payload.assessmentId}</span>. Edit
-                  assessments from the guide workspace; this editor preserves the link on save.
+                  <span class="font-mono text-ink">{assessmentBlock().payload.assessmentId}</span>. Full
+                  assessment authoring is not available in this editor; the existing link is preserved on save.
                 </p>
               )}
             </Show>
@@ -421,8 +422,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
               <For each={listBlock().payload.items}>
                 {(item, itemIndex) => (
                   <input
-                    class="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm"
-                    aria-label={`Checklist item ${itemIndex() + 1}`}
+                    class="ui-field w-full"
+                    aria-label={`Checklist item ${itemIndex() + 1}`} maxlength={500}
                     value={item.label}
                     onInput={(event) =>
                       updateChecklistLabel(index(), itemIndex(), event.currentTarget.value)
@@ -430,7 +431,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                   />
                 )}
               </For>
-              <Button type="button" variant="secondary" onClick={() => addChecklistItem(index())}>
+              <Button type="button" variant="secondary" disabled={listBlock().payload.items.length >= 100} onClick={() => addChecklistItem(index())}>
                 Add item
               </Button>
                 </>
@@ -442,7 +443,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       </For>
       </fieldset>
       }>
-        <div class="study-content">
+        <div class="study-content author-preview">
           <p class="text-xs text-muted">Draft preview · Includes unsaved edits</p>
           <For each={blocks()}>{(block) => (
             <div class="min-w-0">
