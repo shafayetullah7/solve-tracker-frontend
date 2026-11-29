@@ -64,6 +64,8 @@ function renderShell() {
 afterEach(cleanup);
 
 beforeEach(() => {
+  localStorage.removeItem("practice.workspace.sidebar");
+  localStorage.removeItem("practice.workspace.appearance");
   setPathname("/app/problems");
   navigate.mockReset();
   logout.mockReset();
@@ -94,18 +96,38 @@ describe("AppShell", () => {
     const problems = screen.getByRole("link", { name: "Problems" });
     expect(problems).not.toHaveAttribute("aria-current");
     expect(problems.className).toContain("bg-brand-soft");
-    const add = screen.getAllByRole("link", { name: /^Add problem$/i })[0]!;
+    const add = screen.getAllByRole("link", { name: /^Add problem$/i }).find((link) => link.hasAttribute("data-active"))!;
     expect(add).toHaveAttribute("aria-current", "page");
     expect(add).toHaveAttribute("data-active");
   });
 
-  test("exposes Create menu with problem and topic entries", () => {
-    renderShell();
-    expect(screen.getAllByText("Create").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("menuitem", { name: "Add problem" }).length).toBeGreaterThan(
-      0,
-    );
-    expect(screen.getAllByRole("menuitem", { name: "New topic" }).length).toBeGreaterThan(0);
+  test("exposes Create disclosure with navigable problem and topic links", async () => {
+    const view = renderShell();
+    const disclosure = view.container.querySelector<HTMLDetailsElement>(".workspace-create")!;
+    disclosure.open = true;
+    await flush();
+    expect(within(disclosure).getByRole("link", { name: "Add problem" })).toBeInTheDocument();
+    expect(within(disclosure).getByRole("link", { name: "New topic" })).toBeInTheDocument();
+    fireEvent.keyDown(disclosure, { key: "Escape" });
+    await flush();
+    expect(disclosure.open).toBe(false);
+  });
+
+  test("focused routes do not overwrite the normal sidebar preference", async () => {
+    const view = renderShell();
+    const shell = view.container.querySelector(".workspace-shell")!;
+    await flush();
+    setPathname("/app/learning/guide/study/step");
+    await flush();
+    expect(shell).toHaveAttribute("data-sidebar", "collapsed");
+    expect(within(view.container.querySelector(".workspace-header") as HTMLElement).getByText("Study")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    await flush();
+    expect(shell).toHaveAttribute("data-sidebar", "expanded");
+    expect(localStorage.getItem("practice.workspace.sidebar")).toBeNull();
+    setPathname("/app/problems");
+    await flush();
+    expect(shell).toHaveAttribute("data-sidebar", "expanded");
   });
 
   test("traps Tab focus inside open drawer", async () => {
