@@ -332,14 +332,15 @@ export default function TopicsIndex() {
     <>
       <Title>Topics — Practice</Title>
       <header class="mb-8">
-        <h1 class="text-page font-semibold tracking-tight">Your topics</h1>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Your topics</h1>
         <p class="mt-2 text-muted">
-          Organize problems by topic. Names are unique per account (trimmed, case-insensitive).
+          Build collections of problems and follow your progress in each subject.
         </p>
       </header>
 
-      <div class="flex flex-col gap-6">
-        <div class="max-w-2xl">
+      <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:items-start">
+        <div class="min-w-0 space-y-4">
           <Panel title="Add a topic" description="Create a label for future problems.">
             <form class="space-y-4" novalidate onSubmit={onCreate}>
               <FormField
@@ -372,7 +373,6 @@ export default function TopicsIndex() {
               </Button>
             </form>
           </Panel>
-        </div>
 
         <Show when={!isDiscoverOff() && practiceVisibility() !== "topics"}>
           <div class="mb-4 rounded-panel border border-line bg-surface-muted/40 px-4 py-3">
@@ -387,6 +387,7 @@ export default function TopicsIndex() {
             </Button>
           </div>
         </Show>
+        </div>
         <Panel
           title="Topics"
           description={listPanelDescription()}
@@ -518,7 +519,7 @@ export default function TopicsIndex() {
           Saved problems stay in your library; only their links to this topic are removed.
         </p>
         <div class="mt-6 flex flex-wrap gap-3">
-          <Button disabled={deletePending()} onClick={() => void confirmDelete()}>
+          <Button variant="danger" disabled={deletePending()} onClick={() => void confirmDelete()}>
             {deletePending() ? "Deleting…" : "Delete topic"}
           </Button>
           <Button variant="secondary" disabled={deletePending()} onClick={closeDelete}>
