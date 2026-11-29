@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-li
 import { flush } from "solid-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { NodeContentEditor } from "./NodeContentEditor";
+import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
 
 vi.mock("@solidjs/router", () => ({ useBeforeLeave: vi.fn() }));
 afterEach(cleanup);
@@ -51,4 +52,31 @@ describe("NodeContentEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save now" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   });
+  test("locks unsupported blocks instead of replacing them with empty text", async () => {
+    const save = vi.fn().mockResolvedValue(true);
+    const future = {
+      id: "11111111-1111-4111-8111-111111111111",
+      type: "image",
+      position: 0,
+      schemaVersion: 2,
+      payload: { mediaId: "future-media", alt: "Hardware diagram" },
+    } as unknown as ContentBlock;
+    render(() => <NodeContentEditor
+      guideId={guideId}
+      nodeId={nodeId}
+      nodeTitle="Hardware diagrams"
+      initialBlocks={[future]}
+      contentRevision="3"
+      savePending={false}
+      saveState="idle"
+      onSave={save}
+    />);
+    await flush();
+    expect(screen.getByText(/unrecognized or malformed content blocks/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save now" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Preview draft" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Copy original blocks" })).toBeEnabled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
 });
