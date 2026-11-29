@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack }
 import { useBeforeLeave } from "@solidjs/router";
 import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
+import { unreadableContentBlocks } from "../../../lib/learning/content-editor-safety";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 
@@ -71,7 +72,7 @@ function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
         : [{ id: crypto.randomUUID().slice(0, 8), label: "Item" }];
       return { type: "checklist" as const, payload: { items } };
     }
-    return { type: "text" as const, payload: { body: "" } };
+    throw new Error("Unsupported content block. Refusing to rewrite unknown data.");
   });
 }
 
@@ -90,7 +91,9 @@ export type NodeContentEditorProps = {
 };
 
 export function NodeContentEditor(props: NodeContentEditorProps) {
-  const initialDraft = untrack(() => fromContent(props.initialBlocks));
+  const unreadable = untrack(() => unreadableContentBlocks(props.initialBlocks));
+  const originalBlocks = untrack(() => props.initialBlocks);
+  const initialDraft = untrack(() => unreadable.length ? [] : fromContent(props.initialBlocks));
   const [blocks, setBlocks] = createSignal<DraftBlock[]>(initialDraft);
   const [keys, setKeys] = createSignal(initialDraft.map((_, index) => index));
   let nextKey = initialDraft.length;
@@ -101,17 +104,17 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const [copyStatus, setCopyStatus] = createSignal("");
   async function copyDraft() {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(blocks(), null, 2));
-      setCopyStatus("Draft copied as JSON.");
+      await navigator.clipboard.writeText(JSON.stringify(unreadable.length ? originalBlocks : blocks(), null, 2));
+      setCopyStatus(unreadable.length ? "Original blocks copied as JSON." : "Draft copied as JSON.");
     } catch {
       setCopyStatus("Clipboard unavailable. Keep this editor open and copy the affected content manually.");
     }
   }
   const snapshot = createMemo(() => JSON.stringify(blocks()));
   const dirty = () => snapshot() !== savedSnapshot();
-  const busy = () => saving() || props.savePending || Boolean(props.disabled);
+  const busy = () => saving() || props.savePending || Boolean(props.disabled) || unreadable.length > 0;
 
-  createEffect(() => dirty() || saving(), (value) => { props.onDirtyChange?.(value); });
+  createEffect(() => dirty() || saving(), (value) => { props.onDirtyChange?.(value || unreadable.length > 0); });
   useBeforeLeave((event) => {
     if (!dirty() && !saving()) return;
     event.preventDefault();
@@ -255,8 +258,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     );
   }
 
-  const saveTone = () => saving() || props.savePending ? "busy" : dirty() ? props.saveState === "error" ? "error" : "dirty" : "saved";
-  const saveLabel = () => saving() || props.savePending ? "Saving…" : dirty() ? props.saveState === "error" ? "Save failed — changes retained" : "Unsaved changes" : "All changes saved";
+  const saveTone = () => unreadable.length ? "error" : saving() || props.savePending ? "busy" : dirty() ? props.saveState === "error" ? "error" : "dirty" : "saved";
+  const saveLabel = () => unreadable.length ? "Editing blocked — unrecognized content" : saving() || props.savePending ? "Saving…" : dirty() ? props.saveState === "error" ? "Save failed — changes retained" : "Unsaved changes" : "All changes saved";
 
   return (
     <div class="author-document space-y-6">
@@ -265,14 +268,21 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <h1 class="study-title">{props.nodeTitle}</h1>
         <div class="flex flex-wrap items-center gap-2">
           <span class="author-save-status mr-auto text-xs text-muted" data-state={saveTone()} role="status">{saveLabel()}</span>
-          <Button variant="secondary" onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
+          <Button variant="secondary" disabled={unreadable.length > 0} onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
           <Button disabled={busy() || !dirty()} onClick={() => void save()}>Save now</Button>
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
       </header>
+      <Show when={unreadable.length > 0}>
+        <div class="space-y-2">
+          <FormAlert variant="error">This step contains unrecognized or malformed content blocks. Editing and saving are disabled so the original blocks cannot be overwritten. The server still retains them.</FormAlert>
+          <Button variant="secondary" onClick={() => void copyDraft()}>Copy original blocks</Button>
+          <p class="text-xs text-muted" role="status">{copyStatus()}</p>
+        </div>
+      </Show>
       <Show when={props.error}>{(message) => <div class="space-y-2"><FormAlert variant="error">{message()}</FormAlert><Button variant="secondary" onClick={() => void copyDraft()}>Copy draft</Button><p class="text-xs text-muted" role="status">{copyStatus()}</p></div>}</Show>
       <Show when={preview()} fallback={
-        <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled}>
+        <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled || unreadable.length > 0}>
           <div class="author-insert flex flex-wrap items-center gap-2">
             <span class="mr-1 text-xs font-medium text-muted">Insert</span>
             <For each={["text", "code", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
