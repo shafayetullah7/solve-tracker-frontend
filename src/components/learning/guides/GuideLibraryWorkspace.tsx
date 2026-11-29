@@ -253,14 +253,14 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
               />
             }
           >
-            <ul class="grid min-w-0 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+            <ul class="grid min-w-0 gap-4 workspace-guide-grid">
               <For each={items()}>
                 {(row) => (
                   <li class="flex min-w-0 flex-col gap-4 rounded-panel border border-line bg-surface p-5 transition-colors hover:border-brand/40">
                     <div class="flex items-start gap-3">
                       <div class="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"><IconGuides class="h-6 w-6" /></div>
                       <div class="min-w-0 flex-1">
-                        <a class="block break-words text-lg font-semibold tracking-tight hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
+                        <a class="block break-words [overflow-wrap:anywhere] text-lg font-semibold tracking-tight hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
                         <Show when={row.guide.description}><p class="mt-1 line-clamp-3 break-words text-sm text-muted">{row.guide.description}</p></Show>
                       </div>
                     </div>
