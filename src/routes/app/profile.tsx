@@ -47,6 +47,7 @@ import {
   peopleProfilePath,
 } from "../../lib/people/paths";
 import { copyTextToClipboard } from "../../lib/people/copy-link";
+import { Button } from "../../components/ui/Button";
 import { FormAlert } from "../../components/ui/FormAlert";
 
 type ProfileEntryRemoveTarget =
@@ -431,7 +432,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <AppPageContainer>
+    <AppPageContainer layout="wide">
       <Title>Profile — Practice</Title>
       <Show when={loadPending()}>
         <ProfilePageSkeleton />
@@ -443,9 +444,18 @@ export default function ProfilePage() {
         <FormAlert class="mt-6" variant="error">
           {loadError()}
         </FormAlert>
+        <Button class="mt-3" variant="secondary" onClick={() => void refreshProfile()}>Try again</Button>
       </Show>
       <Show when={!loadPending() && !loadError()}>
-        <div class="mt-8 space-y-8">
+        <div class="mt-8 grid min-w-0 gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start">
+          <nav aria-label="Profile sections" class="settings-nav">
+            <a href="#profile-identity">Identity</a>
+            <Show when={!isDiscoverOff()}><a href="#profile-privacy">Privacy &amp; sharing</a></Show>
+            <a href="#profile-background">Background</a>
+            <a href="#profile-security">Account &amp; security</a>
+          </nav>
+          <div class="min-w-0 space-y-8">
+          <section id="profile-identity" class="settings-group" aria-label="Identity">
           <ProfileAboutSection
             displayName={about().displayName}
             handle={about().handle || auth.user()?.handle || ""}
@@ -457,7 +467,9 @@ export default function ProfilePage() {
             onEditHandle={() => setEditorTarget({ kind: "handle-edit" })}
             onEditPhoto={() => setEditorTarget({ kind: "avatar-edit" })}
           />
+          </section>
           <Show when={!isDiscoverOff()}>
+            <section id="profile-privacy" class="settings-group" aria-label="Privacy and sharing">
             <ProfilePracticeVisibilityPanel
               handle={about().handle || auth.user()?.handle || ""}
               practiceVisibility={practiceVisibility()}
@@ -474,11 +486,14 @@ export default function ProfilePage() {
               }}
               onCopyLink={copyProfileLink}
             />
+            </section>
           </Show>
           <Show when={entryRemoveError()}>
             <FormAlert variant="error">{entryRemoveError()}</FormAlert>
           </Show>
-          <div class="grid gap-8 lg:grid-cols-2">
+          <section id="profile-background" class="settings-group space-y-3" aria-labelledby="background-heading">
+          <h2 id="background-heading" class="text-xl font-semibold tracking-tight">Background</h2>
+          <div class="grid min-w-0 gap-4 xl:grid-cols-2">
             <ProfileWorkSection
               work={work()}
               onAdd={() => setEditorTarget({ kind: "work-add" })}
@@ -498,6 +513,9 @@ export default function ProfilePage() {
               onDelete={requestRemoveEducation}
             />
           </div>
+          </section>
+          <section id="profile-security" class="settings-group space-y-4" aria-labelledby="account-security-heading">
+          <h2 id="account-security-heading" class="text-xl font-semibold tracking-tight">Account &amp; security</h2>
           <ProfileConnectedAccountsPanel
             account={auth.account}
             unlinkPending={unlinkPending()}
@@ -520,6 +538,8 @@ export default function ProfilePage() {
               auth.account()?.hasPassword ? () => setDeleteAccountOpen(true) : undefined
             }
           />
+          </section>
+          </div>
         </div>
       </Show>
       <ProfileAvatarEditorDialog
