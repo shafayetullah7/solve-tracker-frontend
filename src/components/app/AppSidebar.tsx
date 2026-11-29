@@ -18,6 +18,7 @@ import { CreateMenu } from "./CreateMenu";
 export type AppSidebarProps = {
   variant: "rail" | "drawer";
   drawerId?: string;
+  collapsed?: boolean;
   onClose?: () => void;
 };
 
@@ -26,6 +27,7 @@ type SidebarNavLinkProps = {
   label: string;
   active: boolean;
   current?: boolean;
+  collapsed?: boolean;
   icon: ReturnType<typeof buildNavItems>[number]["icon"];
   onNavigate?: () => void;
 };
@@ -34,15 +36,17 @@ function SidebarNavLink(props: SidebarNavLinkProps) {
   return (
     <a
       class={[
-        "flex min-h-11 items-center gap-3 rounded-control px-3 text-label font-medium text-ink hover:bg-surface-muted",
+        "workspace-nav-link flex min-h-11 items-center rounded-control text-label font-medium text-ink hover:bg-surface-muted",
+        props.collapsed ? "justify-center px-1" : "gap-3 px-3",
         props.active && "bg-brand-soft text-brand",
       ]}
       href={props.href}
       aria-current={props.current ? "page" : undefined}
+      title={props.collapsed ? props.label : undefined}
       onClick={() => props.onNavigate?.()}
     >
       {props.icon({ class: "h-5 w-5 shrink-0" })}
-      <span>{props.label}</span>
+      <span class={props.collapsed ? "sr-only" : undefined}>{props.label}</span>
     </a>
   );
 }
@@ -63,6 +67,14 @@ export function AppSidebar(props: AppSidebarProps) {
     );
 
   const active = () => resolveSidebarActive(location.pathname);
+  const compact = () => props.variant === "rail" && props.collapsed === true;
+  const groups = () => [
+    { label: "", items: navItems().filter((item) => item.key === "dashboard") },
+    { label: "Learning", items: navItems().filter((item) => item.key === "learning") },
+    { label: "Coding practice", items: navItems().filter((item) => item.key === "library" || item.key === "topics") },
+    { label: "Explore", items: navItems().filter((item) => item.key === "discover") },
+    { label: "Account", items: navItems().filter((item) => item.key === "profile") },
+  ].filter((group) => group.items.length > 0);
 
   async function onLogout() {
     if (logoutPending()) return;
@@ -82,14 +94,15 @@ export function AppSidebar(props: AppSidebarProps) {
     <div
       id={props.drawerId}
       class={[
-        "flex min-h-0 flex-1 flex-col gap-4 p-4",
+        "flex min-h-0 flex-1 flex-col gap-4",
+        compact() ? "p-2" : "p-3",
         props.variant === "rail" && "h-full w-full",
         props.variant === "drawer" && "h-full",
       ]}
     >
       {props.variant === "rail" ? (
-        <div class="border-b border-line pb-3">
-          <PracticeBrandLink href={appHome()} size="sidebar" />
+        <div class={compact() ? "flex justify-center pb-2" : "px-2 pb-2"}>
+          <PracticeBrandLink href={appHome()} size="sidebar" wordmark={!compact()} />
         </div>
       ) : null}
 
@@ -107,25 +120,33 @@ export function AppSidebar(props: AppSidebarProps) {
         </div>
       ) : null}
 
-      <nav aria-label="Product" class="flex flex-col gap-1">
-        <For each={navItems()}>
-          {(item) => (
-            <SidebarNavLink
-              href={item.href}
-              label={item.label}
-              icon={item.icon}
-              active={active().section === item.key}
-              current={
-                active().section === item.key &&
-                !(item.key === "library" && active().addProblem)
-              }
-              onNavigate={onNavigate}
-            />
+      <nav aria-label="Product" class="flex flex-col gap-4">
+        <For each={groups()}>
+          {(group) => (
+            <div class="flex flex-col gap-1">
+              <Show when={group.label && !compact()}>
+                <p class="px-3 pb-1 text-xs font-medium text-muted">{group.label}</p>
+              </Show>
+              <For each={group.items}>
+                {(item) => (
+                  <SidebarNavLink
+                    href={item.href}
+                    label={item.label}
+                    icon={item.icon}
+                    collapsed={compact()}
+                    active={active().section === item.key}
+                    current={active().section === item.key && !(item.key === "library" && active().addProblem)}
+                    onNavigate={onNavigate}
+                  />
+                )}
+              </For>
+            </div>
           )}
         </For>
       </nav>
 
-      <div class="mt-auto flex flex-col gap-4 border-t border-line pt-4">
+      <div class="mt-auto flex flex-col gap-3 border-t border-line pt-3">
+        <Show when={!compact()}>
         <Show when={auth.user()}>
           {(user) => (
             <div class="min-w-0 px-1 text-left" aria-label="Signed in as">
@@ -152,9 +173,10 @@ export function AppSidebar(props: AppSidebarProps) {
           Add problem
         </a>
 
+        </Show>
         <Button
           variant="ghost"
-          class="min-h-11 w-full justify-start gap-3 px-3"
+          class={compact() ? "min-h-11 w-full justify-center px-1" : "min-h-11 w-full justify-start gap-3 px-3"}
           disabled={logoutPending()}
           aria-busy={logoutPending()}
           onClick={() => void onLogout()}
