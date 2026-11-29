@@ -4,18 +4,20 @@ import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "soli
 import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
 import { NodeContentEditor } from "../../../../../components/learning/editor/NodeContentEditor";
+import { GuideOutline } from "../../../../../components/learning/outline/GuideOutline";
+import { GuideStructureWorkspace, type StructureApi } from "../../../../../components/learning/structure/GuideStructureWorkspace";
 import { FormAlert } from "../../../../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../../../../components/ui/LoadingPlaceholder";
+import { Button } from "../../../../../components/ui/Button";
 import { useAuth } from "../../../../../lib/auth/context";
 import { ApiError } from "../../../../../lib/api/errors";
 import {
   createLearningGuidesApi,
   type GuideResponse,
   type NodeContentResponse,
-  type NodeResponse,
   type TreeResponse,
 } from "../../../../../lib/api/modules/learning-guides.api";
-import { learningStudyPath } from "../../../../../lib/learning/paths";
+import { learningEditPath, learningGuidePath, learningStructurePath } from "../../../../../lib/learning/paths";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
 
@@ -26,134 +28,173 @@ export default function LearningNodeEditPage() {
   const api = createLearningGuidesApi(auth.productClient);
 
   const [status, setStatus] = createSignal<LoadStatus>("idle");
-  const [guide, setGuide] = createSignal<GuideResponse | undefined>();
-  const [tree, setTree] = createSignal<TreeResponse | undefined>();
-  const [node, setNode] = createSignal<NodeResponse | undefined>();
-  const [content, setContent] = createSignal<NodeContentResponse | undefined>();
-  const [error, setError] = createSignal<string | undefined>();
+  const [guide, setGuide] = createSignal<GuideResponse>();
+  const [tree, setTree] = createSignal<TreeResponse>();
+  const [content, setContent] = createSignal<NodeContentResponse>();
+  const [recoverable, setRecoverable] = createSignal<{ id: string; title: string }[]>([]);
+  const [error, setError] = createSignal<string>();
+  const [structureError, setStructureError] = createSignal<string>();
   const [savePending, setSavePending] = createSignal(false);
+  const [structurePending, setStructurePending] = createSignal(false);
+  const [dirty, setDirty] = createSignal(false);
   const [saveState, setSaveState] = createSignal<"idle" | "saving" | "saved" | "error">("idle");
-  let saveQueue: Promise<void> = Promise.resolve();
+  const [retry, setRetry] = createSignal(0);
+  const [outlineOpen, setOutlineOpen] = createSignal(true);
+  const [inspectorOpen, setInspectorOpen] = createSignal(false);
+  const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
+  const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
+  let generation = 0;
 
-  async function loadWorkspace(signal: AbortSignal) {
-    const guideId = params.guideId;
-    const nodeId = params.nodeId;
-    const [guideRow, treeRow, contentRow] = await Promise.all([
-      api.get(guideId, signal),
-      api.tree(guideId, signal),
-      api.nodeContent(guideId, nodeId, signal),
-    ]);
-    const current = treeRow.nodes.find((item) => item.id === nodeId);
-    if (!current) throw new Error("Step was not found in this guide.");
-    setGuide(guideRow);
-    setTree(treeRow);
-    setNode(current);
-    setContent(contentRow);
-    setStatus("ready");
+  function current(g: string, n: string, version: number) {
+    return generation === version && params.guideId === g && params.nodeId === n;
   }
 
   createEffect(
-    () => [auth.status(), params.guideId, params.nodeId] as const,
-    ([authStatus, guideId, nodeId]) => {
-      if (authStatus !== "authenticated" || !guideId || !nodeId) return;
+    () => [auth.status(), params.guideId, params.nodeId, retry()] as const,
+    ([authStatus, g, n]) => {
+      if (authStatus !== "authenticated" || !g || !n) return;
+      const version = ++generation;
       const controller = new AbortController();
       setStatus("loading");
+      setDirty(false);
+      setSavePending(false);
+      setStructurePending(false);
+      setSaveState("idle");
       setError(undefined);
-      void loadWorkspace(controller.signal).catch((cause: unknown) => {
-        if (controller.signal.aborted) return;
+      setStructureError(undefined);
+      setMobileOutlineOpen(false);
+      void Promise.all([
+        api.get(g, controller.signal),
+        api.tree(g, controller.signal),
+        api.nodeContent(g, n, controller.signal),
+        api.recoverable(g, {}, controller.signal).catch(() => undefined),
+      ]).then(([guideRow, treeRow, contentRow, recovery]) => {
+        if (controller.signal.aborted || !current(g, n, version)) return;
+        if (!treeRow.nodes.some((item) => item.id === n)) throw new Error("Step was not found in this guide.");
+        setGuide(guideRow);
+        setTree(treeRow);
+        setContent(contentRow);
+        setRecoverable(recovery?.items.map(({ id, title }) => ({ id, title })) ?? []);
+        setStatus("ready");
+      }).catch((cause: unknown) => {
+        if (controller.signal.aborted || !current(g, n, version)) return;
         setError(cause instanceof Error ? cause.message : "Could not open editor.");
         setStatus("error");
       });
-      onCleanup(() => controller.abort());
+      onCleanup(() => { controller.abort(); generation++; });
     },
   );
 
   async function persistContent(
     blocks: Parameters<typeof api.replaceNodeContent>[2]["blocks"],
     expectedContentRevision: string,
-    navigateAfter: boolean,
-  ) {
-    const guideId = params.guideId;
-    const nodeId = params.nodeId;
-    const revision = content()?.contentRevision ?? expectedContentRevision;
+  ): Promise<boolean> {
+    const g = params.guideId;
+    const n = params.nodeId;
+    const version = generation;
+    if (savePending() || structurePending()) return false;
+    setSavePending(true);
     setSaveState("saving");
-  setSavePending(true);
     setError(undefined);
     try {
-      await api.replaceNodeContent(guideId, nodeId, {
-        blocks,
-        expectedContentRevision: revision,
-        operationId: crypto.randomUUID(),
-      });
-      await loadWorkspace(new AbortController().signal);
+      await api.replaceNodeContent(g, n, { blocks, expectedContentRevision, operationId: crypto.randomUUID() });
+      const updated = await api.nodeContent(g, n);
+      if (!current(g, n, version)) return false;
+      // Only accept the revision returned for the content we submitted. Do not adopt
+      // an unrelated concurrent revision and silently overwrite another author.
+      const canonical = (value: unknown): string => {
+        if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+        if (value && typeof value === "object") {
+          const record = value as Record<string, unknown>;
+          return "{" + Object.keys(record).filter((key) => record[key] !== undefined).sort().map((key) => JSON.stringify(key) + ":" + canonical(record[key])).join(",") + "}";
+        }
+        return JSON.stringify(value) ?? "null";
+      };
+      const persisted = updated.blocks.map(({ type, payload }) => ({ type, payload }));
+      if (canonical(persisted) !== canonical(blocks)) throw new Error("Saved content could not be verified against the latest server revision. Your draft is retained.");
+      setContent(updated);
       setSaveState("saved");
-      if (navigateAfter) navigate(learningStudyPath(guideId, nodeId));
+      return true;
     } catch (cause: unknown) {
+      if (!current(g, n, version)) return false;
       setSaveState("error");
-      if (cause instanceof ApiError && cause.kind === "http" && cause.status === 409) {
-        setError("Content was updated elsewhere. Reloaded latest revision.");
-        await loadWorkspace(new AbortController().signal);
-      } else {
-        setError(cause instanceof Error ? cause.message : "Could not save content.");
-      }
+      setError(cause instanceof ApiError && cause.status === 409
+        ? "This step changed elsewhere. Your draft is still here. Copy your changes before reloading the latest revision."
+        : cause instanceof Error ? cause.message : "Could not save content.");
+      return false;
     } finally {
-      setSavePending(false);
+      if (current(g, n, version)) setSavePending(false);
     }
   }
 
-  function enqueueSave(
-    blocks: Parameters<typeof api.replaceNodeContent>[2]["blocks"],
-    expectedContentRevision: string,
-    navigateAfter: boolean,
-  ) {
-    saveQueue = saveQueue
-      .then(() => persistContent(blocks, expectedContentRevision, navigateAfter))
-      .catch(() => undefined);
-    return saveQueue;
+  async function reloadStructure() {
+    const g = params.guideId;
+    const n = params.nodeId;
+    const version = generation;
+    const [latest, recovery] = await Promise.all([api.tree(g), api.recoverable(g, {}).catch(() => undefined)]);
+    if (!current(g, n, version)) return;
+    setTree(latest);
+    if (recovery) setRecoverable(recovery.items.map(({ id, title }) => ({ id, title })));
+    if (!latest.nodes.some((item) => item.id === n)) navigate(learningStructurePath(g), { replace: true });
+  }
+
+  function structureApi(): StructureApi {
+    const g = params.guideId;
+    async function mutation(task: () => Promise<unknown>) {
+      if (dirty() || savePending() || structurePending()) throw new Error("Save content changes before editing structure.");
+      setStructurePending(true);
+      try {
+        const result = await task();
+        await reloadStructure();
+        return result;
+      } finally {
+        setStructurePending(false);
+      }
+    }
+    return {
+      moveNode: (id, input) => mutation(() => api.moveNode(g, id, input)),
+      patchNode: (id, input) => mutation(() => api.patchNode(g, id, input)),
+      createNode: (input) => mutation(() => api.createNode(g, input)),
+      deleteNode: (id, revision) => mutation(() => api.deleteNode(g, id, { expectedStructureRevision: revision, operationId: crypto.randomUUID() })),
+      restoreNode: (id, input) => mutation(() => api.restoreNode(g, id, input)),
+    };
   }
 
   return (
     <LearningFeatureGate>
-      <Show when={node()?.title}>
-        {(title) => <Title>Edit {title()}</Title>}
-      </Show>
+      <Show when={node()?.title}>{(title) => <Title>Edit {title()}</Title>}</Show>
       <Meta name="robots" content="noindex" />
-      <AppPageContainer>
-        <Switch>
-          <Match when={status() === "loading" || status() === "idle"}>
-            <LoadingPlaceholder variant="block" />
-          </Match>
-          <Match when={status() === "error"}>
-            <FormAlert variant="error">{error()}</FormAlert>
-          </Match>
-          <Match when={status() === "ready" && guide() && tree() && node() && content()}>
-            <Show when={node()} keyed>
-              {(current) => (
-                <Show when={content()}>
-                  {(row) => (
-                    <NodeContentEditor
-                      guideId={params.guideId}
-                      nodeId={current.id}
-                      nodeTitle={current.title}
-                      contentRevision={row().contentRevision}
-                      initialBlocks={row().blocks}
-                      savePending={savePending()}
-                      saveState={saveState()}
-                      error={error()}
-                      onAutosave={(blocks, revision) => {
-                        void enqueueSave(blocks, revision, false);
-                      }}
-                      onSave={(blocks, revision) => {
-                        void enqueueSave(blocks, revision, true);
-                      }}
-                    />
-                  )}
-                </Show>
-              )}
-            </Show>
-          </Match>
-        </Switch>
-      </AppPageContainer>
+      <Switch>
+        <Match when={status() === "loading" || status() === "idle"}><AppPageContainer layout="reading"><LoadingPlaceholder variant="block" /></AppPageContainer></Match>
+        <Match when={status() === "error"}><AppPageContainer layout="reading"><FormAlert variant="error">{error()}</FormAlert><Button class="mt-4" variant="secondary" onClick={() => setRetry((v) => v + 1)}>Try again</Button></AppPageContainer></Match>
+        <Match when={status() === "ready" && guide() && tree() && node() && content()}>
+          <div class="author-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"} data-inspector={inspectorOpen() ? "expanded" : "collapsed"}>
+            <header class="author-context">
+              <a class="min-w-0 break-words font-semibold hover:text-brand" href={learningGuidePath(params.guideId)}>{guide()!.title}</a>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="ui-button author-desktop-outline-toggle" data-variant="ghost" aria-controls="author-outline" aria-expanded={outlineOpen()} onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
+                <button type="button" class="ui-button author-mobile-outline-toggle" data-variant="secondary" aria-controls="author-outline" aria-expanded={mobileOutlineOpen()} onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Outline</button>
+                <button type="button" class="ui-button" data-variant="secondary" aria-controls="author-inspector" aria-expanded={inspectorOpen()} onClick={() => setInspectorOpen(!inspectorOpen())}>Step settings</button>
+                <a class="ui-button" data-variant="ghost" href={learningStructurePath(params.guideId, params.nodeId)}>Manage all steps</a>
+              </div>
+            </header>
+            <aside id="author-outline" class="author-outline" aria-label="Curriculum">
+              <h2 class="mb-3 font-semibold">Curriculum</h2>
+              <GuideOutline guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
+            </aside>
+            <main class="author-editor">
+              <Show when={params.nodeId} keyed>
+                {(_id) => <NodeContentEditor guideId={params.guideId} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} disabled={structurePending()} />}
+              </Show>
+            </main>
+            <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
+              <h2 class="mb-3 font-semibold">Step settings</h2>
+              <Show when={dirty()}><p class="mb-3 text-xs text-muted">Save your content edits before changing the curriculum.</p></Show>
+              <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={async () => {}} api={structureApi()} />
+            </aside>
+          </div>
+        </Match>
+      </Switch>
     </LearningFeatureGate>
   );
 }
