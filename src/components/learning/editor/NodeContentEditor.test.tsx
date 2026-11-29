@@ -1,0 +1,54 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { flush } from "solid-js";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { NodeContentEditor } from "./NodeContentEditor";
+
+vi.mock("@solidjs/router", () => ({ useBeforeLeave: vi.fn() }));
+afterEach(cleanup);
+
+const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const nodeId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+function setup(onSave = vi.fn().mockResolvedValue(true)) {
+  render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId} nodeTitle="Interrupts" initialBlocks={[]} contentRevision="1" savePending={false} saveState="idle" onSave={onSave} />);
+  return onSave;
+}
+
+describe("NodeContentEditor", () => {
+  test("includes resource edits in the saved snapshot", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ link" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Resource URL" }), { target: { value: "https://example.org/" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Resource label" }), { target: { value: "Reference" } });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith([{ type: "link", payload: { url: "https://example.org/", label: "Reference" } }], "1"));
+    await waitFor(() => expect(screen.getByText("All changes saved")).toBeInTheDocument());
+  });
+
+  test("shows unsaved content in the draft preview", async () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), { target: { value: "Interrupt handlers run when an event occurs." } });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
+    await flush();
+    expect(screen.getByText("Interrupt handlers run when an event occurs.")).toBeInTheDocument();
+  });
+
+  test("retains a failed save for explicit retry", async () => {
+    const save = setup(vi.fn().mockResolvedValue(false));
+    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), { target: { value: "Keep this draft" } });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save now" })).toBeEnabled());
+    expect(screen.getByRole("textbox", { name: "Reading text" })).toHaveValue("Keep this draft");
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  });
+});
