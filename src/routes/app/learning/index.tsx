@@ -18,14 +18,16 @@ export default function LearningLibraryPage() {
     <LearningFeatureGate>
       <Title>{LEARNING_LIBRARY_PAGE_TITLE}</Title>
       <Meta name="robots" content="noindex" />
-      <AppPageContainer>
-        <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <AppPageContainer layout="wide">
+        <header class="mb-8 flex flex-wrap items-end justify-between gap-5">
           <div>
-            <h1 class="text-page font-semibold tracking-tight text-ink">
+            <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Learning workspace</p>
+            <h1 class="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
               {LEARNING_LIBRARY_PAGE_TITLE}
             </h1>
-            <p class="mt-1 text-body text-muted">{LIBRARY_PAGE_SUBTITLE}</p>
+            <p class="mt-2 max-w-xl text-muted">{LIBRARY_PAGE_SUBTITLE}</p>
           </div>
+          <div class="flex flex-wrap gap-2">
           <a
             class="ui-button inline-flex items-center min-h-11"
             data-variant="secondary"
@@ -40,6 +42,7 @@ export default function LearningLibraryPage() {
           >
             New guide
           </a>
+          </div>
         </header>
         <GuideLibraryWorkspace api={api} authStatus={() => auth.status()} />
       </AppPageContainer>
