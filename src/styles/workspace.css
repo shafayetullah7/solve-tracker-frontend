@@ -533,3 +533,25 @@
     .guide-portability-links { width: 100%; }
   }
 }
+
+
+@layer components {
+  .workspace-skip-link {
+    position: fixed; z-index: 100; top: .75rem; left: .75rem;
+    padding: .75rem 1rem; border-radius: var(--radius-control);
+    color: var(--color-on-brand); background: var(--color-brand);
+    font-weight: 600; transform: translateY(calc(-100% - 2rem));
+  }
+  .workspace-skip-link:focus { transform: none; outline: 2px solid var(--workspace-focus); outline-offset: 3px; }
+  .workspace-main:focus-visible { outline: 2px solid var(--workspace-focus); outline-offset: -2px; }
+  .discover-search-option[aria-selected="true"] { background: var(--color-brand-soft); color: var(--color-brand); box-shadow: inset 3px 0 var(--color-brand); }
+  .workspace-shell summary:focus-visible, .workspace-shell .assessment-number:focus-visible {
+    outline: 2px solid var(--workspace-focus); outline-offset: 2px;
+  }
+  .workspace-shell :is(button, a, summary) { scroll-margin-block: .75rem; }
+  @media (forced-colors: active) {
+    .workspace-shell :is(.workspace-nav-link[data-selected="true"], .outline-row[data-current="true"], .assessment-number[aria-current="step"], .discover-search-option[aria-selected="true"]) { outline: 2px solid Highlight; outline-offset: -2px; }
+    .workspace-shell .ui-progress-fill { background: Highlight; forced-color-adjust: none; }
+    .workspace-shell .ui-progress-track { border: 1px solid CanvasText; }
+  }
+}
