@@ -24,6 +24,7 @@ export function DiscoverSearch() {
   const [retry, setRetry] = createSignal(0);
   let generation = 0;
   let focused = false;
+  let inputRef: HTMLInputElement | undefined;
   const listVisible = () => open() && status() === "ready" && results().length > 0;
   const optionId = (i: number) => `${LIST_ID}-${i}`;
 
@@ -84,6 +85,7 @@ export function DiscoverSearch() {
         {discoverCopy("search.placeholder")}
       </label>
       <input
+        ref={inputRef}
         id="discover-search"
         type="search"
         role="combobox"
@@ -94,7 +96,7 @@ export function DiscoverSearch() {
         class="ui-field w-full"
         placeholder={discoverCopy("search.placeholder")}
         value={query()}
-        onInput={(e) => setQuery(e.currentTarget.value)}
+        onInput={(e) => { focused = true; setQuery(e.currentTarget.value); }}
         onFocus={() => { focused = true; if (status() === "ready") setOpen(true); }}
         onBlur={() => { focused = false; close(); }}
         onKeyDown={(e) => {
@@ -122,7 +124,7 @@ export function DiscoverSearch() {
         {status() === "loading" ? "Searching…" : status() === "ready" ? results().length === 0 ? discoverCopy("empty.noSearchMatch") : `${results().length} results available` : ""}
       </div>
       <Show when={status() === "error"}>
-        <p class="mt-1 text-sm text-danger" role="alert">Search unavailable. <button type="button" class="font-medium underline" onClick={() => setRetry((v) => v + 1)}>Try again</button></p>
+        <p class="mt-1 text-sm text-danger" role="alert">Search unavailable. <button type="button" class="font-medium underline" onClick={() => { inputRef?.focus(); setRetry((v) => v + 1); }}>Try again</button></p>
       </Show>
       <Show when={listVisible()}>
         <ul id={LIST_ID} class="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-panel border border-line bg-surface shadow-md" role="listbox" aria-label="Matching people">
