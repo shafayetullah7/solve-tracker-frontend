@@ -19,6 +19,11 @@ export type AssessmentWorkspaceProps = {
 type Question = AttemptResponse["questions"][number];
 type Answer = { selectedOptionId: string } | { selectedOptionIds: string[] } | { value: boolean } | { valueScaled: number } | null;
 
+function questionStem(question: Question): string {
+  const stem: unknown = question.prompt.stem;
+  return typeof stem === "string" ? stem : "Question";
+}
+
 function options(question: Question): { id: string; label: string }[] {
   return Array.isArray(question.prompt.options) ? question.prompt.options.filter((item): item is { id: string; label: string } => Boolean(item && typeof item.id === "string" && typeof item.label === "string")) : [];
 }
@@ -234,12 +239,12 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
                   <p class="mt-4 text-xs text-muted">Answered questions are marked with a check. Changing questions saves your current answer.</p>
                 </aside>
                 <div class="min-w-0 space-y-5">
-                  <button type="button" class="ui-button assessment-mobile-toggle" data-variant="secondary" aria-controls="assessment-questions" aria-expanded={mobileNavigator()} onClick={() => setMobileNavigator(!mobileNavigator())}>Questions · {savedCount()}/{questions().length}</button>
+                  <button type="button" class="ui-button assessment-mobile-toggle" data-variant="secondary" aria-controls="assessment-questions" aria-expanded={mobileNavigator() ? "true" : "false"} onClick={() => setMobileNavigator(!mobileNavigator())}>Questions · {savedCount()}/{questions().length}</button>
                   <Show when={active()} fallback={<p class="text-muted">No questions are available.</p>}>
                     {(question) => (
                       <section class="assessment-question" aria-label="Current question">
                         <div class="flex flex-wrap justify-between gap-2 text-xs font-medium text-muted"><span>Question {activeIndex() + 1} of {questions().length}</span><span>{question().points} point{question().points === 1 ? "" : "s"}</span></div>
-                        <h2 class="mt-4 whitespace-pre-wrap break-words text-2xl font-semibold leading-snug tracking-tight">{typeof question().prompt.stem === "string" ? question().prompt.stem : "Question"}</h2>
+                        <h2 class="mt-4 whitespace-pre-wrap break-words text-2xl font-semibold leading-snug tracking-tight">{questionStem(question())}</h2>
                         <p class="mt-2 text-sm text-muted">{kindLabels[question().kind]}</p>
                         <fieldset class="mt-6 min-w-0 space-y-3 border-0 p-0" disabled={Boolean(pending())}>
                           <legend class="sr-only">Answer</legend>
