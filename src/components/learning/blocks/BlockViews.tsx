@@ -2,6 +2,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
 import { learningAssessmentPath } from "../../../lib/learning/paths";
 import { ProblemBlockPanel } from "./ProblemBlockPanel";
+import { ReadingMarkup } from "./ReadingMarkup";
 
 function textBody(payload: Record<string, unknown>): string {
   return typeof payload.body === "string" ? payload.body : "";
@@ -76,7 +77,7 @@ export function BlockList(props: {
         {(block) => (
           <div class="min-w-0">
             <Show when={block.type === "text"}>
-              <p class="study-prose break-words [overflow-wrap:anywhere] text-ink">{textBody(block.payload)}</p>
+              <ReadingMarkup body={textBody(block.payload)} />
             </Show>
             <Show when={block.type === "code"}>
               <CodeSnippet payload={block.payload} />
