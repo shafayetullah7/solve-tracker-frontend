@@ -4,6 +4,7 @@ import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "soli
 import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
 import { NodeContentEditor } from "../../../../../components/learning/editor/NodeContentEditor";
+import { ContentRecoveryPanel } from "../../../../../components/learning/editor/ContentRecoveryPanel";
 import { GuideOutline } from "../../../../../components/learning/outline/GuideOutline";
 import { GuideStructureWorkspace, type StructureApi } from "../../../../../components/learning/structure/GuideStructureWorkspace";
 import { FormAlert } from "../../../../../components/ui/FormAlert";
@@ -243,9 +244,7 @@ export default function LearningNodeEditPage() {
       if (dirty() || savePending() || structurePending()) throw new Error("Save content changes before editing structure.");
       setStructurePending(true);
       try {
-        const result = await task();
-        if (current(g, n, version)) await reloadStructure();
-        return result;
+        return await task();
       } finally {
         if (current(g, n, version)) setStructurePending(false);
       }
@@ -286,33 +285,20 @@ export default function LearningNodeEditPage() {
                 {(_id) => <NodeContentEditor guideId={params.guideId} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} disabled={structurePending() || recoveryPending()} />}
               </Show>
               <Show when={saveState() === "error"}>
-                <section class="mt-4 space-y-3 rounded-panel border border-line bg-surface p-4" aria-label="Content recovery">
-                  <h2 class="font-semibold">Recover your work</h2>
-                  <p class="text-sm text-muted">Your unsaved draft remains in this editor. Copy it using the button above before discarding anything. Checking the server does not replace your draft.</p>
-                  <div class="flex flex-wrap gap-2">
-                    <Button variant="secondary" disabled={recoveryPending() || savePending() || structurePending()} onClick={() => void inspectServerCopy()}>
-                      {recoveryPending() ? "Checking…" : "Check server version"}
-                    </Button>
-                    <Button variant="secondary" disabled={recoveryPending() || savePending() || structurePending()} onClick={() => void discardDraftAndReload()}>
-                      Reload server content (discard draft)
-                    </Button>
-                  </div>
-                  <Show when={serverSnapshot()}>{(snapshot) =>
-                    <p class="text-sm text-muted" role="status">
-                      The server has revision {snapshot().revision} with {snapshot().blockCount} blocks.
-                      {snapshot().changedSinceEditorLoad
-                        ? " This is a different revision from the one you started editing."
-                        : " The revision has not changed since you opened this editor."}
-                    </p>
-                  }</Show>
-                  <Show when={recoveryError()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
-                </section>
+                <ContentRecoveryPanel
+                  busy={recoveryPending() || savePending() || structurePending()}
+                  checking={recoveryPending()}
+                  snapshot={serverSnapshot()}
+                  error={recoveryError()}
+                  onCheck={() => void inspectServerCopy()}
+                  onReload={() => void discardDraftAndReload()}
+                />
               </Show>
             </section>
             <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
               <h2 class="mb-3 font-semibold">Step settings</h2>
               <Show when={dirty()}><p class="mb-3 text-xs text-muted">Save your content edits before changing the curriculum.</p></Show>
-              <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={() => Promise.resolve()} api={structureApi()} />
+              <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={reloadStructure} api={structureApi()} />
             </aside>
           </div>
         </Match>
