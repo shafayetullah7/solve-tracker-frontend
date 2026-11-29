@@ -74,3 +74,14 @@ Use `node scripts/verify-workspace-redesign.mjs` locally after nvm use, or inspe
 - Centralize buttons, fields, badges, panel elevation, progress transitions and feedback styling in workspace-primitives.css. Retain existing component APIs, form behavior and live-region semantics. Add dialog description association and coarse-pointer touch sizing.
 - Design lab demonstrates selected, busy, disabled, invalid, empty, error, status and dialog states using actual shared primitives.
 - Node-dependent checks and browser verification are deliberately deferred at the user's request. No claim of full WCAG compliance, successful build, or visual acceptance. Next: Phase 8.2 shell/navigation polish.
+
+
+## Phase 8.2 — Shell and navigation polish
+
+- Consolidate the mobile brand/menu and appearance bars into one contextual header. Route-derived labels distinguish study, authoring, assessment, import and management modes without requiring additional API requests.
+- Group navigation into Workspace, Explore and Account; retain existing feature flags, route links and the quick add-problem action. Move Create near the top and give the account identity a fallback initial rather than assuming an avatar exists.
+- Use native details/summary disclosure for Create and ordinary navigation links rather than menu roles without arrow-key support. The disclosure is in flow to avoid clipping within the scrollable rail; it closes on navigation or Escape.
+- Add selected navigation styling, focusable background isolation while the mobile drawer is open, close-on-desktop-resize behavior, safe-area spacing, and focus traversal that skips closed disclosure contents.
+- Focused learning routes still temporarily compact navigation without changing the saved normal preference.
+- Add regression coverage for context resolution, preference isolation, native disclosure and drawer keyboard traversal. Tests have not been executed. Runtime and browser verification remain deferred; confirm mobile focus behavior, CSS cascade, short-height sidebar scrolling, and actual visual fidelity during final QA.
+- Next: Phase 8.3 product-wide visual consistency.
