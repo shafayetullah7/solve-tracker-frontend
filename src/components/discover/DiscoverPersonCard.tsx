@@ -1,7 +1,6 @@
 import type { DiscoverPersonCard as Card } from "../../lib/api/modules/discover.api";
 import { discoverCopy } from "../../lib/discover/copy";
 import { peopleComparePath, peopleProfilePath } from "../../lib/people/paths";
-import { Button } from "../ui/Button";
 import { DiscoverReasonLine } from "./DiscoverReasonLine";
 
 export type DiscoverPersonCardProps = {
@@ -12,18 +11,18 @@ export type DiscoverPersonCardProps = {
 export function DiscoverPersonCard(props: DiscoverPersonCardProps) {
   const p = () => props.person;
   return (
-    <article class="flex min-w-[240px] snap-start flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-sm">
+    <article class="discover-person-card flex min-w-0 snap-start flex-col gap-3 rounded-panel border border-line bg-surface p-4">
       <div class="flex items-center gap-3">
         {p().avatarUrl ? (
-          <img src={p().avatarUrl} alt="" class="h-10 w-10 rounded-full object-cover" />
+          <img src={p().avatarUrl} alt="" class="h-10 w-10 shrink-0 rounded-full object-cover" />
         ) : (
-          <div class="flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted text-label font-medium">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-label font-medium">
             {p().name.slice(0, 1)}
           </div>
         )}
         <div class="min-w-0">
           <p class="truncate text-label font-medium text-ink">{p().name}</p>
-          <p class="text-caption text-muted">@{p().handle}</p>
+          <p class="break-all text-caption text-muted">@{p().handle}</p>
         </div>
       </div>
       <p class="text-caption text-muted">
@@ -31,19 +30,15 @@ export function DiscoverPersonCard(props: DiscoverPersonCardProps) {
         {p().practiceGoal ? ` · ${p().practiceGoal}` : ""}
       </p>
       <DiscoverReasonLine text={p().reason.text} />
-      <div class="mt-auto flex gap-2">
-        <a href={peopleProfilePath(p().handle)} class="flex-1">
-          <Button type="button" variant="secondary" class="w-full">
-            {discoverCopy("card.view")}
-          </Button>
+      <div class="mt-auto flex flex-wrap gap-2">
+        <a href={peopleProfilePath(p().handle)} class="ui-button flex-1" data-variant="secondary">
+          {discoverCopy("card.view")}
         </a>
         <a
           href={peopleComparePath(p().handle, { focus: props.compareFocus })}
-          class="flex-1"
+          class="ui-button flex-1" data-variant="secondary"
         >
-          <Button type="button" variant="secondary" class="w-full">
-            {discoverCopy("card.compare")}
-          </Button>
+          {discoverCopy("card.compare")}
         </a>
       </div>
     </article>

@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { WorkspacePageHeader } from "../app/WorkspacePageHeader";
 import type { PlatformProgress } from "../../lib/api/modules/progress.api";
 import { dashboardSyncLabel } from "../../lib/dashboard/dashboard-sync-label";
 
@@ -10,13 +11,7 @@ type DashboardPageHeaderProps = {
 export function DashboardPageHeader(props: DashboardPageHeaderProps) {
 
   return (
-    <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div class="space-y-2">
-        <h1 class="text-page font-semibold tracking-tight">Your practice</h1>
-        <p class="max-w-xl text-label text-muted">
-          Algorithmic telemetry, deliberate recall intervals, and active problem sets.
-        </p>
-      </div>
+    <WorkspacePageHeader eyebrow="Personal workspace" title="Your practice" description="Continue your learning, pick up a problem, and see how far you have come." actions={
       <Show when={props.platforms}>
         {(platforms) => (
           <p
@@ -28,6 +23,6 @@ export function DashboardPageHeader(props: DashboardPageHeaderProps) {
           </p>
         )}
       </Show>
-    </header>
+    } />
   );
 }

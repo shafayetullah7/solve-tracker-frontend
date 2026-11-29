@@ -1,0 +1,462 @@
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import { useBeforeLeave } from "@solidjs/router";
+import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/modules/learning-guides.api";
+import { learningStudyPath } from "../../../lib/learning/paths";
+import { Button } from "../../ui/Button";
+import { FormAlert } from "../../ui/FormAlert";
+
+type DraftBlock = ReplaceNodeContentInput["blocks"][number];
+
+function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
+  return blocks.map((block) => {
+    if (block.type === "text") {
+      return {
+        type: "text" as const,
+        payload: { body: typeof block.payload.body === "string" ? block.payload.body : "" },
+      };
+    }
+    if (block.type === "code") {
+      return {
+        type: "code" as const,
+        payload: {
+          language:
+            typeof block.payload.language === "string" ? block.payload.language : undefined,
+          body: typeof block.payload.body === "string" ? block.payload.body : "",
+        },
+      };
+    }
+    if (block.type === "link") {
+      return {
+        type: "link" as const,
+        payload: {
+          url: typeof block.payload.url === "string" ? block.payload.url : "https://",
+          label: typeof block.payload.label === "string" ? block.payload.label : "Resource",
+        },
+      };
+    }
+    if (block.type === "problem") {
+      return {
+        type: "problem" as const,
+        payload: {
+          url: typeof block.payload.url === "string" ? block.payload.url : "https://",
+          label:
+            typeof block.payload.label === "string" && block.payload.label.trim().length > 0
+              ? block.payload.label
+              : "Practice problem",
+        },
+      };
+    }
+    if (block.type === "assessment") {
+      return {
+        type: "assessment" as const,
+        payload: {
+          assessmentId:
+            typeof block.payload.assessmentId === "string" ? block.payload.assessmentId : "",
+          label:
+            typeof block.payload.label === "string" && block.payload.label.trim().length > 0
+              ? block.payload.label
+              : undefined,
+        },
+      };
+    }
+    if (block.type === "checklist") {
+      const items = Array.isArray(block.payload.items)
+        ? block.payload.items.filter(
+            (item): item is { id: string; label: string } =>
+              typeof item === "object" &&
+              item !== null &&
+              typeof (item as { id?: string }).id === "string" &&
+              typeof (item as { label?: string }).label === "string",
+          )
+        : [{ id: crypto.randomUUID().slice(0, 8), label: "Item" }];
+      return { type: "checklist" as const, payload: { items } };
+    }
+    return { type: "text" as const, payload: { body: "" } };
+  });
+}
+
+export type NodeContentEditorProps = {
+  guideId: string;
+  nodeId: string;
+  nodeTitle: string;
+  contentRevision: string;
+  initialBlocks: readonly ContentBlock[];
+  savePending: boolean;
+  saveState: "idle" | "saving" | "saved" | "error";
+  error?: string;
+  onSave: (blocks: DraftBlock[], expectedContentRevision: string) => Promise<boolean>;
+  onDirtyChange?: (dirty: boolean) => void;
+  disabled?: boolean;
+};
+
+export function NodeContentEditor(props: NodeContentEditorProps) {
+  const initialDraft = untrack(() => fromContent(props.initialBlocks));
+  const [blocks, setBlocks] = createSignal<DraftBlock[]>(initialDraft);
+  const [keys, setKeys] = createSignal(initialDraft.map((_, index) => index));
+  let nextKey = initialDraft.length;
+  const [savedSnapshot, setSavedSnapshot] = createSignal(JSON.stringify(initialDraft));
+  const [attemptedSnapshot, setAttemptedSnapshot] = createSignal("");
+  const [saving, setSaving] = createSignal(false);
+  const [preview, setPreview] = createSignal(false);
+  const [copyStatus, setCopyStatus] = createSignal("");
+  async function copyDraft() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(blocks(), null, 2));
+      setCopyStatus("Draft copied as JSON.");
+    } catch {
+      setCopyStatus("Clipboard unavailable. Keep this editor open and copy the affected content manually.");
+    }
+  }
+  const snapshot = createMemo(() => JSON.stringify(blocks()));
+  const dirty = () => snapshot() !== savedSnapshot();
+  const busy = () => saving() || props.savePending || Boolean(props.disabled);
+
+  createEffect(() => dirty() || saving(), (value) => { props.onDirtyChange?.(value); });
+  useBeforeLeave((event) => {
+    if (!dirty() && !saving()) return;
+    event.preventDefault();
+    if (!saving() && window.confirm("Leave without saving your latest edits?")) event.retry(true);
+  });
+  onSettled(() => {
+    const guard = (event: BeforeUnloadEvent) => {
+      if (!dirty() && !saving()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  });
+
+  async function save() {
+    if (busy() || !dirty()) return;
+    const draft = blocks();
+    const submitted = JSON.stringify(draft);
+    setAttemptedSnapshot(submitted);
+    setSaving(true);
+    try {
+      if (await props.onSave(draft, props.contentRevision)) setSavedSnapshot(submitted);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  createEffect(
+    () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot()] as const,
+    ([value, pending, saved, attempted]) => {
+      if (pending || value === saved || value === attempted) return;
+      const timer = setTimeout(() => void save(), 1500);
+      return () => clearTimeout(timer);
+    },
+  );
+
+  function addBlock(type: DraftBlock["type"]) {
+    if (props.disabled || type === "assessment" || blocks().length >= 200) return;
+    setKeys((current) => [...current, nextKey++]);
+    if (type === "text") {
+      setBlocks((current) => [...current, { type: "text", payload: { body: "" } }]);
+      return;
+    }
+    if (type === "code") {
+      setBlocks((current) => [...current, { type: "code", payload: { body: "" } }]);
+      return;
+    }
+    if (type === "link") {
+      setBlocks((current) => [
+        ...current,
+        { type: "link", payload: { url: "https://", label: "Resource" } },
+      ]);
+      return;
+    }
+    if (type === "problem") {
+      setBlocks((current) => [
+        ...current,
+        { type: "problem", payload: { url: "https://", label: "Practice problem" } },
+      ]);
+      return;
+    }
+    setBlocks((current) => [
+      ...current,
+      {
+        type: "checklist",
+        payload: { items: [{ id: crypto.randomUUID().slice(0, 8), label: "Item" }] },
+      },
+    ]);
+  }
+
+  function removeAt(index: number) {
+    setKeys((current) => current.filter((_, i) => i !== index));
+    setBlocks((current) => current.filter((_, i) => i !== index));
+  }
+
+  function move(index: number, delta: number) {
+    if (index + delta < 0 || index + delta >= keys().length) return;
+    setKeys((current) => { const next = current.slice(); const [key] = next.splice(index, 1); next.splice(index + delta, 0, key!); return next; });
+    setBlocks((current) => {
+      const next = current.slice();
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return current;
+      const [row] = next.splice(index, 1);
+      if (!row) return current;
+      next.splice(target, 0, row);
+      return next;
+    });
+  }
+
+  function updateText(index: number, body: string) {
+    setBlocks((current) =>
+      current.map((block, i) =>
+        i === index && block.type === "text" ? { ...block, payload: { body } } : block,
+      ),
+    );
+  }
+
+  function updateCode(index: number, field: "language" | "body", value: string) {
+    setBlocks((current) =>
+      current.map((block, i) => {
+        if (i !== index || block.type !== "code") return block;
+        if (field === "language") {
+          return { ...block, payload: { ...block.payload, language: value || undefined, body: block.payload.body } };
+        }
+        return { ...block, payload: { ...block.payload, body: value } };
+      }),
+    );
+  }
+
+  function updateChecklistLabel(blockIndex: number, itemIndex: number, label: string) {
+    setBlocks((current) =>
+      current.map((block, i) => {
+        if (i !== blockIndex || block.type !== "checklist") return block;
+        return {
+          ...block,
+          payload: {
+            items: block.payload.items.map((item, j) =>
+              j === itemIndex ? { ...item, label } : item,
+            ),
+          },
+        };
+      }),
+    );
+  }
+
+  function addChecklistItem(blockIndex: number) {
+    setBlocks((current) =>
+      current.map((block, i) => {
+        if (i !== blockIndex || block.type !== "checklist") return block;
+        return {
+          ...block,
+          payload: {
+            items: [
+              ...block.payload.items,
+              { id: crypto.randomUUID().slice(0, 8), label: "Item" },
+            ],
+          },
+        };
+      }),
+    );
+  }
+
+  const saveTone = () => saving() || props.savePending ? "busy" : dirty() ? props.saveState === "error" ? "error" : "dirty" : "saved";
+  const saveLabel = () => saving() || props.savePending ? "Saving…" : dirty() ? props.saveState === "error" ? "Save failed — changes retained" : "Unsaved changes" : "All changes saved";
+
+  return (
+    <div class="author-document space-y-6">
+      <header class="space-y-4 border-b border-line pb-5">
+        <p class="text-xs font-semibold uppercase tracking-widest text-muted">Content editor</p>
+        <h1 class="study-title">{props.nodeTitle}</h1>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="author-save-status mr-auto text-xs text-muted" data-state={saveTone()} role="status">{saveLabel()}</span>
+          <Button variant="secondary" onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
+          <Button disabled={busy() || !dirty()} onClick={() => void save()}>Save now</Button>
+          <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
+        </div>
+      </header>
+      <Show when={props.error}>{(message) => <div class="space-y-2"><FormAlert variant="error">{message()}</FormAlert><Button variant="secondary" onClick={() => void copyDraft()}>Copy draft</Button><p class="text-xs text-muted" role="status">{copyStatus()}</p></div>}</Show>
+      <Show when={preview()} fallback={
+        <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled}>
+          <div class="author-insert flex flex-wrap items-center gap-2">
+            <span class="mr-1 text-xs font-medium text-muted">Insert</span>
+            <For each={["text", "code", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+          </div>
+          <Show when={blocks().length === 0}><p class="rounded-panel border border-dashed border-line p-8 text-center text-muted">Start by inserting a content block.</p></Show>
+      <For each={keys()}>
+        {(_key, index) => {
+          const block = () => blocks()[index()]!;
+          return (
+          <section class="author-block space-y-3 rounded-panel border border-line bg-surface p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-semibold uppercase tracking-wide text-muted"><span class="mr-2 tabular-nums">{String(index() + 1).padStart(2, "0")}</span>{block().type} block</p>
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={index() === 0}
+                  onClick={() => move(index(), -1)}
+                >
+                  Up
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={index() === blocks().length - 1}
+                  onClick={() => move(index(), 1)}
+                >
+                  Down
+                </Button>
+                <Button type="button" variant="ghost" class="text-danger" onClick={() => removeAt(index())}>
+                  Remove
+                </Button>
+              </div>
+            </div>
+            <Show when={(() => { const value = block(); return value.type === "text" ? value : false; })()}>
+              {(textBlock) => (
+                <textarea
+                  class="ui-field author-reading-input min-h-[8rem] w-full resize-y" maxlength={64000}
+                  aria-label="Reading text"
+                  value={textBlock().payload.body}
+                  onInput={(event) => updateText(index(), event.currentTarget.value)}
+                />
+              )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "code" ? value : false; })()}>
+              {(codeBlock) => (
+                <>
+                  <input
+                    class="ui-field w-full"
+                    aria-label="Code language" maxlength={64}
+                    placeholder="Language (optional)"
+                    value={codeBlock().payload.language ?? ""}
+                    onInput={(event) => updateCode(index(), "language", event.currentTarget.value)}
+                  />
+                  <textarea
+                    class="ui-field author-code-input min-h-[8rem] w-full resize-y font-mono" maxlength={64000}
+                    aria-label="Code body"
+                    value={codeBlock().payload.body}
+                    onInput={(event) => updateCode(index(), "body", event.currentTarget.value)}
+                  />
+                </>
+              )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "link" ? value : false; })()}>
+              {(linkBlock) => (
+                <div class="space-y-2">
+                  <input
+                    class="ui-field w-full"
+                    aria-label="Resource label"
+                    placeholder="Label"
+                    value={linkBlock().payload.label}
+                    onInput={(event) =>
+                      setBlocks((current) =>
+                        current.map((row, i) =>
+                          i === index() && row.type === "link"
+                            ? { ...row, payload: { ...row.payload, label: event.currentTarget.value } }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                  <input
+                    class="ui-field w-full"
+                    aria-label="Resource URL" maxlength={2048}
+                    placeholder="https://example.com"
+                    value={linkBlock().payload.url}
+                    onInput={(event) =>
+                      setBlocks((current) =>
+                        current.map((row, i) =>
+                          i === index() && row.type === "link"
+                            ? { ...row, payload: { ...row.payload, url: event.currentTarget.value } }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+              )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "problem" ? value : false; })()}>
+              {(problemBlock) => (
+                <div class="space-y-2">
+                  <input
+                    class="ui-field w-full"
+                    aria-label="Resource label"
+                    placeholder="Label"
+                    value={problemBlock().payload.label ?? ""}
+                    onInput={(event) =>
+                      setBlocks((current) =>
+                        current.map((row, i) =>
+                          i === index() && row.type === "problem"
+                            ? { ...row, payload: { ...row.payload, label: event.currentTarget.value } }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                  <input
+                    class="ui-field w-full"
+                    aria-label="Problem URL" maxlength={2048}
+                    placeholder="https://leetcode.com/problems/..."
+                    value={problemBlock().payload.url}
+                    onInput={(event) =>
+                      setBlocks((current) =>
+                        current.map((row, i) =>
+                          i === index() && row.type === "problem"
+                            ? { ...row, payload: { ...row.payload, url: event.currentTarget.value } }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+              )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "assessment" ? value : false; })()}>
+              {(assessmentBlock) => (
+                <p class="text-sm text-muted">
+                  Assessment block linked to{" "}
+                  <span class="font-mono text-ink">{assessmentBlock().payload.assessmentId}</span>. Full
+                  assessment authoring is not available in this editor; the existing link is preserved on save.
+                </p>
+              )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "checklist" ? value : false; })()}>
+              {(listBlock) => (
+                <>
+              <For each={listBlock().payload.items}>
+                {(item, itemIndex) => (
+                  <input
+                    class="ui-field w-full"
+                    aria-label={`Checklist item ${itemIndex() + 1}`} maxlength={500}
+                    value={item.label}
+                    onInput={(event) =>
+                      updateChecklistLabel(index(), itemIndex(), event.currentTarget.value)
+                    }
+                  />
+                )}
+              </For>
+              <Button type="button" variant="secondary" disabled={listBlock().payload.items.length >= 100} onClick={() => addChecklistItem(index())}>
+                Add item
+              </Button>
+                </>
+              )}
+            </Show>
+          </section>
+          );
+        }}
+      </For>
+      </fieldset>
+      }>
+        <div class="study-content author-preview">
+          <p class="text-xs text-muted">Draft preview · Includes unsaved edits</p>
+          <For each={blocks()}>{(block) => (
+            <div class="min-w-0">
+              <Show when={block.type === "text" ? block : false}>{(row) => <p class="study-prose">{row().payload.body}</p>}</Show>
+              <Show when={block.type === "code" ? block : false}>{(row) => <div class="study-code"><p class="border-b border-line px-4 py-2 text-xs text-muted">{row().payload.language || "Code"}</p><pre><code>{row().payload.body}</code></pre></div>}</Show>
+              <Show when={block.type === "checklist" ? block : false}>{(row) => <section class="study-activity"><h2 class="font-semibold">Checklist</h2><ul class="mt-2 list-disc space-y-2 pl-5"><For each={row().payload.items}>{(item) => <li>{item.label}</li>}</For></ul></section>}</Show>
+              <Show when={block.type === "link" || block.type === "problem" ? block : false}>{(row) => <div class="study-resource"><p class="text-xs uppercase text-muted">{row().type}</p><p class="font-medium">{row().payload.label}</p><p class="break-all text-sm text-muted">{row().payload.url}</p></div>}</Show>
+              <Show when={block.type === "assessment" ? block : false}>{(row) => <div class="study-activity"><p class="text-xs text-muted">Knowledge check</p><p class="font-medium">{row().payload.label || "Assessment"}</p></div>}</Show>
+            </div>
+          )}</For>
+        </div>
+      </Show>
+    </div>
+  );
+}

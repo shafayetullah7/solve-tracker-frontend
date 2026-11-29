@@ -1,4 +1,6 @@
 import { Title } from "@solidjs/meta";
+import { WorkspacePageHeader } from "../../../components/app/WorkspacePageHeader";
+import { WorkspaceContentState } from "../../../components/app/WorkspaceContentState";
 import {
   createEffect,
   createMemo,
@@ -331,15 +333,10 @@ export default function TopicsIndex() {
   return (
     <>
       <Title>Topics — Practice</Title>
-      <header class="mb-8">
-        <h1 class="text-page font-semibold tracking-tight">Your topics</h1>
-        <p class="mt-2 text-muted">
-          Organize problems by topic. Names are unique per account (trimmed, case-insensitive).
-        </p>
-      </header>
+      <WorkspacePageHeader class="mb-8" eyebrow="Coding practice" title="Your topics" description="Build collections of problems and follow your progress in each subject." />
 
-      <div class="flex flex-col gap-6">
-        <div class="max-w-2xl">
+      <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:items-start">
+        <div class="min-w-0 space-y-4">
           <Panel title="Add a topic" description="Create a label for future problems.">
             <form class="space-y-4" novalidate onSubmit={onCreate}>
               <FormField
@@ -372,7 +369,6 @@ export default function TopicsIndex() {
               </Button>
             </form>
           </Panel>
-        </div>
 
         <Show when={!isDiscoverOff() && practiceVisibility() !== "topics"}>
           <div class="mb-4 rounded-panel border border-line bg-surface-muted/40 px-4 py-3">
@@ -387,6 +383,7 @@ export default function TopicsIndex() {
             </Button>
           </div>
         </Show>
+        </div>
         <Panel
           title="Topics"
           description={listPanelDescription()}
@@ -406,15 +403,10 @@ export default function TopicsIndex() {
               <TopicsListSkeleton />
             </Match>
             <Match when={listStatus() === "unavailable"}>
-              <p class="text-muted">{listMessage()}</p>
-              <Button class="mt-4" variant="secondary" onClick={() => void loadList()}>
-                Try again
-              </Button>
+              <WorkspaceContentState inset kind="error" title="Could not load topics" description={listMessage()} actions={<Button variant="secondary" onClick={() => void loadList()}>Try again</Button>} />
             </Match>
             <Match when={listStatus() === "ready" && items().length === 0}>
-              <p class="text-muted">
-                No topics yet. Add one above to start organizing your practice.
-              </p>
+              <WorkspaceContentState inset title="No topics yet." description="Create a topic to start organizing your practice." actions={<a class="ui-button" data-variant="secondary" href="#topic-create-name">Add a topic</a>} />
             </Match>
             <Match when={listStatus() === "ready" && items().length > 0}>
               <Show when={truncatedTotal()}>
@@ -456,30 +448,39 @@ export default function TopicsIndex() {
                 rowFooter={
                   isDiscoverFullEnabled()
                     ? (topic) => {
-                        const hint = topicHints().get(topic.id);
-                        const stats = shareStatsByTopic().get(topic.id);
-                        const statsLine =
-                          topic.isPublic && stats && stats.views + stats.copies > 0 ? (
-                            <p class="text-caption text-muted">
-                              {discoverCopy("topics.shareStatsRow", {
-                                views: stats.views,
-                                copies: stats.copies,
-                              })}
-                            </p>
-                          ) : null;
-                        if (!hint && !statsLine) return <></>;
+                        const hint = createMemo(() => topicHints().get(topic.id));
+                        const stats = createMemo(() => shareStatsByTopic().get(topic.id));
+                        const visibleStats = createMemo(() => {
+                          const value = stats();
+                          return topic.isPublic && value && value.views + value.copies > 0
+                            ? value
+                            : undefined;
+                        });
                         return (
-                          <div class="space-y-1">
-                            {statsLine}
-                            <Show when={hint}>
-                              <TopicCommunityHint
-                                topicName={hint!.topicName}
-                                topicKey={hint!.topicKey}
-                                practicerCount={hint!.practicerCount}
-                                publicListCount={hint!.publicListCount}
-                              />
-                            </Show>
-                          </div>
+                          <Show when={hint() || visibleStats()}>
+                            <div class="space-y-1">
+                              <Show when={visibleStats()}>
+                                {(value) => (
+                                  <p class="text-caption text-muted">
+                                    {discoverCopy("topics.shareStatsRow", {
+                                      views: value().views,
+                                      copies: value().copies,
+                                    })}
+                                  </p>
+                                )}
+                              </Show>
+                              <Show when={hint()}>
+                                {(value) => (
+                                  <TopicCommunityHint
+                                    topicName={value().topicName}
+                                    topicKey={value().topicKey}
+                                    practicerCount={value().practicerCount}
+                                    publicListCount={value().publicListCount}
+                                  />
+                                )}
+                              </Show>
+                            </div>
+                          </Show>
                         );
                       }
                     : undefined
@@ -509,7 +510,7 @@ export default function TopicsIndex() {
           Saved problems stay in your library; only their links to this topic are removed.
         </p>
         <div class="mt-6 flex flex-wrap gap-3">
-          <Button disabled={deletePending()} onClick={() => void confirmDelete()}>
+          <Button variant="danger" disabled={deletePending()} onClick={() => void confirmDelete()}>
             {deletePending() ? "Deleting…" : "Delete topic"}
           </Button>
           <Button variant="secondary" disabled={deletePending()} onClick={closeDelete}>

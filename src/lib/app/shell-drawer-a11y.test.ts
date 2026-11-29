@@ -25,6 +25,16 @@ describe("shell-drawer-a11y", () => {
     expect(getFocusableElements(root)).toHaveLength(3);
   });
 
+  test("skips descendants of closed disclosures and inert containers", () => {
+    root.insertAdjacentHTML("afterbegin", '<details><summary>Create</summary><a href="/new">New guide</a></details><div inert><button>Outside</button></div>');
+    const items = getFocusableElements(root);
+    expect(items.some((item) => item.textContent === "Create")).toBe(true);
+    expect(items.some((item) => item.textContent === "New guide")).toBe(false);
+    expect(items.some((item) => item.textContent === "Outside")).toBe(false);
+    root.querySelector("details")!.open = true;
+    expect(getFocusableElements(root).some((item) => item.textContent === "New guide")).toBe(true);
+  });
+
   test("handleDrawerTabKeydown wraps from last to first", () => {
     const last = root.querySelector<HTMLElement>("#last")!;
     last.focus();

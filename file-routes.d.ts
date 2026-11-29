@@ -95,6 +95,54 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/app/learning/:guideId/assessments/:assessmentId";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/assessments/[assessmentId]"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/assessments/[assessmentId]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/learning/:guideId/edit/:nodeId";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/edit/[nodeId]"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/edit/[nodeId]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/learning/:guideId/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/index"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/learning/:guideId/structure";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/structure"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/structure")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/learning/:guideId/study/:nodeId";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/study/[nodeId]"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/study/[nodeId]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/learning/import";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/import"), Extract<"default", keyof typeof import("./src/routes/app/learning/import")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/learning/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/index"), Extract<"default", keyof typeof import("./src/routes/app/learning/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/learning/new";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/new"), Extract<"default", keyof typeof import("./src/routes/app/learning/new")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/app/problems";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems"), Extract<"default", keyof typeof import("./src/routes/app/problems")>>>;
@@ -347,6 +395,14 @@ declare module "virtual:file-routes" {
           ];
         },
         {
+          path: "/learning/";
+          id: "/learning/";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/index"), Extract<"default", keyof typeof import("./src/routes/app/learning/index")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
           path: "/u/:handle";
           id: "/u/:handle";
           page: true;
@@ -370,6 +426,62 @@ declare module "virtual:file-routes" {
               children?: undefined;
             }
           ];
+        },
+        {
+          path: "/learning/new";
+          id: "/learning/new";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/new"), Extract<"default", keyof typeof import("./src/routes/app/learning/new")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/learning/import";
+          id: "/learning/import";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/import"), Extract<"default", keyof typeof import("./src/routes/app/learning/import")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/learning/:guideId/";
+          id: "/learning/:guideId/";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/index"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/index")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/learning/:guideId/structure";
+          id: "/learning/:guideId/structure";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/structure"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/structure")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/learning/:guideId/edit/:nodeId";
+          id: "/learning/:guideId/edit/:nodeId";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/edit/[nodeId]"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/edit/[nodeId]")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/learning/:guideId/study/:nodeId";
+          id: "/learning/:guideId/study/:nodeId";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/study/[nodeId]"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/study/[nodeId]")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/learning/:guideId/assessments/:assessmentId";
+          id: "/learning/:guideId/assessments/:assessmentId";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/assessments/[assessmentId]"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/assessments/[assessmentId]")>>>;
+          $$route?: undefined;
+          children?: undefined;
         }
       ];
     },

@@ -1,7 +1,7 @@
 import { Title, Meta } from "@solidjs/meta";
 import { useLocation, useNavigate } from "@solidjs/router";
-import { createEffect, createSignal, Match, onCleanup, Switch } from "solid-js";
-import { AppPageContainer } from "../../../components/app/AppPageContainer";
+import { createEffect, createSignal, For, Match, onCleanup, Switch } from "solid-js";
+import { Button } from "../../../components/ui/Button";
 import { ComparePage } from "../../../components/compare/ComparePage";
 import type { CompareFocus } from "../../../components/compare/compare-section-order";
 import { FormAlert } from "../../../components/ui/FormAlert";
@@ -61,7 +61,7 @@ export default function DiscoverPeersCompareRoute() {
     } catch {
       if (controller.signal.aborted) return;
       setStatus("error");
-      setError("Not enough people to compare yet.");
+      setError("Could not load peer comparison. There may not be enough eligible participants, or the request may have failed.");
     }
   }
 
@@ -81,12 +81,12 @@ export default function DiscoverPeersCompareRoute() {
   }
 
   return (
-    <AppPageContainer>
+    <section class="min-w-0 space-y-5" aria-label="Peer comparison">
       <Title>{discoverCopy("compare.vsPeers")}</Title>
       <Meta name="robots" content="noindex" />
 
       <header class="mb-6 space-y-3">
-        <h1 class="text-page font-semibold">{discoverCopy("compare.vsPeers")}</h1>
+        <h2 class="text-2xl font-semibold tracking-tight">{discoverCopy("compare.vsPeers")}</h2>
         <div class="flex flex-wrap items-center gap-3 text-sm">
           <a
             class="rounded-full border border-line px-3 py-1 hover:border-brand"
@@ -103,13 +103,13 @@ export default function DiscoverPeersCompareRoute() {
           <label class="ml-auto">
             {discoverCopy("compare.window", { weeks: weeks() })}
             <select
-              class="ml-2 rounded-control border border-line px-2 py-1"
+              class="ml-2 min-h-11 rounded-control border border-line bg-surface px-3 text-ink"
               value={weeks()}
               onChange={(e) => setWeeks(Number(e.currentTarget.value))}
             >
-              {WEEK_OPTIONS.map((w) => (
+              <For each={WEEK_OPTIONS}>{(w) => (
                 <option value={w}>{w}</option>
-              ))}
+              )}</For>
             </select>
           </label>
         </div>
@@ -120,7 +120,7 @@ export default function DiscoverPeersCompareRoute() {
           <LoadingPlaceholder variant="block" />
         </Match>
         <Match when={status() === "error"}>
-          <FormAlert variant="error">{error()}</FormAlert>
+          <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => void load()}>Try again</Button></div>
         </Match>
         <Match when={status() === "ready" && data()}>
           {(payload) => (
@@ -132,6 +132,6 @@ export default function DiscoverPeersCompareRoute() {
           )}
         </Match>
       </Switch>
-    </AppPageContainer>
+    </section>
   );
 }

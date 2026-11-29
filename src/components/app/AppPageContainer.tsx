@@ -1,9 +1,14 @@
 import type { ParentProps } from "solid-js";
 
-/** Shared width/padding for signed-in workspace pages (`max-w-6xl`). */
-export function AppPageContainer(props: ParentProps) {
+export type WorkspaceLayout = "standard" | "wide" | "reading" | "full";
+
+/** Select a layout according to the task, not the route depth. */
+export function AppPageContainer(props: ParentProps<{ layout?: WorkspaceLayout; class?: string }>) {
   return (
-    <div class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <div
+      class={["workspace-page min-w-0", props.class]}
+      data-layout={props.layout ?? "standard"}
+    >
       {props.children}
     </div>
   );

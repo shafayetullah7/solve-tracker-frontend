@@ -63,9 +63,10 @@ export function PlatformIcon(props: PlatformIconProps) {
     >
       {path() ? (
         <svg
-          class="h-full w-full"
+          class="platform-icon-svg h-full w-full"
           viewBox="0 0 24 24"
           aria-hidden="true"
+          style={{ "--platform-icon-color": props.brandColor && slug() && platformIconHex(slug()!) ? `#${platformIconHex(slug()!)}` : "currentColor" }}
           fill={
             props.brandColor && slug() && platformIconHex(slug()!)
               ? `#${platformIconHex(slug()!)}`

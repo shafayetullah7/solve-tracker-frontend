@@ -14,6 +14,7 @@ const TOPIC_CHIP_MAX = 4;
 type ProblemLibraryRowProps = {
   problem: ProblemResponse;
   statusPending: boolean;
+  actionsDisabled?: boolean;
   statusErrorMessage?: string;
   onToggleCompletion: () => void;
   onDelete: () => void;
@@ -25,12 +26,12 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
     Math.max(0, props.problem.topics.length - TOPIC_CHIP_MAX);
 
   return (
-    <li class="border-b border-line pb-4 last:border-0">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0 flex-1 space-y-2">
+    <li class="problem-library-row group px-4 py-3 transition-colors hover:bg-surface-muted/35 sm:px-5">
+      <div class="problem-row-layout">
+        <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <a
-              class="text-body font-medium text-brand underline-offset-4 hover:underline"
+              class="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-base font-semibold tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline"
               href={problemDetailPath(props.problem.id)}
             >
               {props.problem.title}
@@ -41,17 +42,22 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
               {props.problem.status === "solved" ? "Solved" : "Unsolved"}
             </Badge>
           </div>
-          <PlatformMark
-            slug={props.problem.platformSlug}
-            url={props.problem.url}
-          />
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            <PlatformMark slug={props.problem.platformSlug} url={props.problem.url} />
+            <Show when={props.problem.difficulty}>
+              <span>{props.problem.difficulty}</span>
+            </Show>
+            <Show when={props.problem.rating != null}>
+              <span class="tabular-nums">Rating {props.problem.rating}</span>
+            </Show>
+          </div>
           <Show
             when={props.problem.topics.length > 0}
             fallback={<p class="text-sm text-muted">No topics</p>}
           >
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-1.5">
               <For each={visibleTopics()}>
-                {(topic) => <Badge tone="brand">{topic.name}</Badge>}
+                {(topic) => <Badge tone="neutral">{topic.name}</Badge>}
               </For>
               <Show when={overflowTopicCount() > 0}>
                 <Badge tone="neutral">+{overflowTopicCount()} more</Badge>
@@ -65,44 +71,48 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
           </Show>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="problem-row-actions flex min-w-0 flex-wrap items-center gap-2">
           <a
             class="ui-button"
-            data-variant="secondary"
+            data-variant="ghost"
             href={props.problem.url}
+            aria-label={`Open ${props.problem.title} (opens in a new tab)`}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open
+            Open<span class="sr-only"> {props.problem.title} (opens in a new tab)</span>
           </a>
           <Button
             variant={completionButtonVariant(props.problem.status)}
-            disabled={props.statusPending}
+            disabled={props.statusPending || props.actionsDisabled}
             aria-busy={props.statusPending}
+            aria-label={`${completionButtonLabel(props.problem.status, props.statusPending)}: ${props.problem.title}`}
             onClick={() => props.onToggleCompletion()}
           >
             {completionButtonLabel(props.problem.status, props.statusPending)}
           </Button>
-          <details class="relative">
+          <details class="problem-row-more relative">
             <summary
               class="ui-button cursor-pointer list-none [&::-webkit-details-marker]:hidden"
-              aria-label="More actions"
+              aria-label={`More actions for ${props.problem.title}`}
             >
               More
             </summary>
-            <div class="absolute right-0 z-20 mt-2 min-w-36 rounded-control border border-line bg-surface p-2 shadow-panel">
+            <div class="problem-more-links rounded-control border border-line bg-surface p-2 shadow-panel">
               <a
                 class="block rounded-control px-3 py-2 text-sm hover:bg-surface-muted"
                 href={problemEditPath(props.problem.id)}
+                aria-label={`Edit ${props.problem.title}`}
               >
-                Edit
+                Edit<span class="sr-only"> {props.problem.title}</span>
               </a>
               <button
                 type="button"
-                class="block w-full rounded-control px-3 py-2 text-left text-sm hover:bg-surface-muted"
+                aria-label={`Delete ${props.problem.title}`}
+                class="block w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft"
                 onClick={() => props.onDelete()}
               >
-                Delete
+                Delete<span class="sr-only"> {props.problem.title}</span>
               </button>
             </div>
           </details>

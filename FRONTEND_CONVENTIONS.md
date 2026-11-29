@@ -1,5 +1,7 @@
 # Frontend conventions
 
+**Rendering policy:** Read [RENDERING_CONVENTIONS.md](./RENDERING_CONVENTIONS.md) before route, SEO, caching, authentication-rendering or deployment changes. Static-first, CSR for private/share-only pages, and request-time SSR only with explicit justification. [Rendering audit](./docs/RENDERING_AUDIT.md) records the migration baseline. Existing SSR deployment and auth instructions describe current behavior until the migration is implemented and verified.
+
 This document defines the UI scheme and implementation patterns for this repository. Examples target the installed packages below, verified on 2026-11-10. They are not React, Next.js, Solid 1.x, or a separate SolidStart 2 application. Follow the [product requirements](../solve-tracker-backend/REQUIREMENTS.md) when building features. Guest marketing copy for `/` lives in [`src/components/landing/`](src/components/landing/) (`LandingPage`); authenticated product UI lives under `/app`.
 
 ## 1. Actual framework and version boundary
@@ -13,7 +15,7 @@ This document defines the UI scheme and implementation patterns for this reposit
 | `tailwindcss` and `@tailwindcss/vite` | `4.3.5` |
 | `vite` | `8.3.5` |
 
-**There is no `@solidjs/start` dependency in this project.** Start behavior comes from `@solidjs/vite-plugin` with `start` + `ssr: true` in `vite.config.ts`. Production: **Node ≥ 22.12**, `pnpm build` then `pnpm start` (`dist/server/node.js`, default port 3001); deploy runbook [docs/DEPLOY.md](docs/DEPLOY.md), smoke `pnpm verify:deploy`. Same-origin `/api` is proxied via `config/start-middleware.ts` using `API_PROXY_TARGET`. Logged-in SSR uses a per-request session probe (Track B) in the `authGate` middleware (`config/auth-gate.ts`); SSR renders the auth-aware shell only and refresh stays client-only — see `AUTH_CONVENTIONS.md`. Do not add a separate Start package as part of routine UI work.
+**There is no `@solidjs/start` dependency in this project.** Start behavior comes from `@solidjs/vite-plugin` with `start` + `ssr: true` in `vite.config.ts`. Production: **Node 26.13.1 (26.x)**, `pnpm build` then `pnpm start` (`dist/server/node.js`, default port 3001); deploy runbook [docs/DEPLOY.md](docs/DEPLOY.md), smoke `node scripts/verify-deploy.mjs` ([scripts/README.md](scripts/README.md)). Same-origin `/api` is proxied via `config/start-middleware.ts` using `API_PROXY_TARGET`. Logged-in SSR uses a per-request session probe (Track B) in the `authGate` middleware (`config/auth-gate.ts`); SSR renders the auth-aware shell only and refresh stays client-only — see `AUTH_CONVENTIONS.md`. Do not add a separate Start package as part of routine UI work.
 
 `src/App.tsx` owns the router/layout; `src/Document.tsx` owns the HTML shell. `src/router.ts` composes generated file routes. Use its generated `paths` helpers for internal links, as existing routes do. There are no Next.js `app/`, `pages/`, `layout.tsx`, `next/link`, `next/navigation`, server actions, or `use client` directives here.
 
@@ -276,6 +278,18 @@ Phased plan: [docs/FORM_VALIDATION_PHASED_PLAN.md](docs/FORM_VALIDATION_PHASED_P
 **Profile:** [`/app/profile`](src/routes/app/profile.tsx) uses `max-w-6xl` (dashboard width). Data from [`profile.api.ts`](src/lib/api/modules/profile.api.ts) and avatar upload from [`media.api.ts`](src/lib/api/modules/media.api.ts) (`uploadMultipart`). **About**, **work**, and **education** edit through separate centered modals on [`ProfileEditorDialog`](src/components/profile/ProfileEditorDialog.tsx). **Pessimistic saves:** modals set `pending`, call async handlers, update page state only after APIs resolve; no optimistic list/card updates. Errors: [`applyProfileApiError`](src/lib/forms/apply-profile-api-error.ts). Close while saving is blocked (`closeBlocked`); About cancel prompts when dirty. Account ([`ProfileAccountPanel`](src/components/profile/ProfileAccountPanel.tsx)) holds sign-out and change-password. Open state: [`ProfileEditorTarget`](src/lib/profile/profile-editor-target.ts). [`profile-mock.client.ts`](src/lib/profile/profile-mock.client.ts) remains for unit tests only.
 
 **Media and avatars:** All permanent images use the backend **`media`** model and [`MEDIA_CONVENTIONS.md`](../solve-tracker-backend/MEDIA_CONVENTIONS.md). **Upload** (`POST /media`) creates `usage_count = 0`; **link** on save (profile avatar, gallery commit) bumps slots in one server transaction. Gallery lists only `usage_count > 0`. Profile photo UI ([`ProfileAvatarEditorDialog`](src/components/profile/ProfileAvatarEditorDialog.tsx), [`ProfileAvatarUploadField`](src/components/profile/ProfileAvatarUploadField.tsx)): upload in modal, commit `mediaId` on save; abandoning the modal must not increase server usage. Do not store long-lived blobs in page state once APIs exist—use returned `avatarUrl` from profile/media APIs. Client file rules: [`profile-avatar-upload.ts`](src/lib/profile/profile-avatar-upload.ts).
+
+## 8.1 Learning domain value mirrors
+
+PostgreSQL enums live in the backend schema; the SPA does not import them. For learning features, mirror backend value objects under [`src/lib/learning/`](src/lib/learning/):
+
+| Backend value object | Frontend module |
+| --- | --- |
+| `learningNodeCompletionMode` | [`completion-modes.ts`](src/lib/learning/completion-modes.ts) |
+| `learningBlockType` | [`block-types.ts`](src/lib/learning/block-types.ts) |
+| `learningImportSourceKind` (writable formats) | [`import-formats.ts`](src/lib/learning/import-formats.ts) |
+
+Use `completionMode.Manual`, `blockType.Text`, and similar exports in components and routes instead of string literals. Keep keys and string values aligned with the backend `*.enum.ts` files when enums change.
 
 ## 9. Accessibility and interaction
 

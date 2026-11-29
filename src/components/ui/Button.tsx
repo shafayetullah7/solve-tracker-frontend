@@ -5,6 +5,9 @@ export type ButtonProps = ParentProps<{
   disabled?: boolean;
   onClick?: () => void;
   class?: string;
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+  autofocus?: boolean;
   "aria-pressed"?: boolean;
   "aria-busy"?: boolean;
 }>;
@@ -19,6 +22,9 @@ export function Button(props: ButtonProps) {
       data-variant={props.variant ?? "primary"}
       type={props.type ?? "button"}
       disabled={props.disabled}
+      aria-label={props["aria-label"]}
+      aria-describedby={props["aria-describedby"]}
+      autofocus={props.autofocus}
       onClick={() => props.onClick?.()}
       aria-pressed={
         props["aria-pressed"] === undefined

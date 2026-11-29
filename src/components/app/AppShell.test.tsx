@@ -31,11 +31,9 @@ vi.mock("@solidjs/router", async (importOriginal) => {
 const user = { id: "u1", name: "Test", email: "t@example.test", handle: "test_user" };
 
 function authValue(): AuthContextValue {
-  const [status] = createSignal<"authenticated">("authenticated");
-  const [userSignal] = createSignal(user);
   return {
-    status,
-    user: userSignal,
+    status: () => "authenticated",
+    user: () => user,
     account: () => undefined,
     productClient: { request: vi.fn() } as AuthContextValue["productClient"],
     authApi: {} as AuthContextValue["authApi"],
@@ -66,6 +64,8 @@ function renderShell() {
 afterEach(cleanup);
 
 beforeEach(() => {
+  localStorage.removeItem("practice.workspace.sidebar");
+  localStorage.removeItem("practice.workspace.appearance");
   setPathname("/app/problems");
   navigate.mockReset();
   logout.mockReset();
@@ -77,28 +77,59 @@ describe("AppShell", () => {
     const view = renderShell();
     const main = view.container.querySelector("#main-content");
     expect(main).toBeTruthy();
+    fireEvent.click(view.getByRole("link", { name: "Skip to main content" }));
+    expect(main).toHaveFocus();
     expect(view.getByText("Outlet content")).toBeInTheDocument();
   });
 
-  test("marks Library as current on /app/problems", () => {
+  test("marks Problems as current on /app/problems", () => {
     setPathname("/app/problems");
     renderShell();
-    const library = screen.getByRole("link", { name: "Library" });
-    expect(library).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute(
+    const problems = screen.getByRole("link", { name: "Problems" });
+    expect(problems).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute(
       "aria-current",
     );
   });
 
-  test("highlights Library and marks Add problem current on /app/problems/new", () => {
+  test("highlights Problems and marks Add problem current on /app/problems/new", () => {
     setPathname("/app/problems/new");
     renderShell();
-    const library = screen.getByRole("link", { name: "Library" });
-    expect(library).not.toHaveAttribute("aria-current");
-    expect(library.className).toContain("bg-brand-soft");
-    const add = screen.getByRole("link", { name: /Add problem/i });
+    const problems = screen.getByRole("link", { name: "Problems" });
+    expect(problems).not.toHaveAttribute("aria-current");
+    expect(problems.className).toContain("bg-brand-soft");
+    const add = screen.getAllByRole("link", { name: /^Add problem$/i }).find((link) => link.hasAttribute("data-active"))!;
     expect(add).toHaveAttribute("aria-current", "page");
     expect(add).toHaveAttribute("data-active");
+  });
+
+  test("exposes Create disclosure with navigable problem and topic links", async () => {
+    const view = renderShell();
+    const disclosure = view.container.querySelector<HTMLDetailsElement>(".workspace-create")!;
+    disclosure.open = true;
+    await flush();
+    expect(within(disclosure).getByRole("link", { name: "Add problem" })).toBeInTheDocument();
+    expect(within(disclosure).getByRole("link", { name: "New topic" })).toBeInTheDocument();
+    fireEvent.keyDown(disclosure, { key: "Escape" });
+    await flush();
+    expect(disclosure.open).toBe(false);
+  });
+
+  test("focused routes do not overwrite the normal sidebar preference", async () => {
+    const view = renderShell();
+    const shell = view.container.querySelector(".workspace-shell")!;
+    await flush();
+    setPathname("/app/learning/guide/study/step");
+    await flush();
+    expect(shell).toHaveAttribute("data-sidebar", "collapsed");
+    expect(within(view.container.querySelector(".workspace-header") as HTMLElement).getByText("Study")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    await flush();
+    expect(shell).toHaveAttribute("data-sidebar", "expanded");
+    expect(localStorage.getItem("practice.workspace.sidebar")).toBeNull();
+    setPathname("/app/problems");
+    await flush();
+    expect(shell).toHaveAttribute("data-sidebar", "expanded");
   });
 
   test("traps Tab focus inside open drawer", async () => {

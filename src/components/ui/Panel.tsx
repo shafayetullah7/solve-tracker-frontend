@@ -12,13 +12,13 @@ export function Panel(
   const showHeader = () => Boolean(props.title || props.description || props.actions);
 
   return (
-    <section class="rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-6">
+    <section class="ui-panel rounded-panel border border-line bg-surface p-5 sm:p-6">
       <Show when={showHeader()}>
-        <header class="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <header class="ui-panel-header flex flex-wrap items-start justify-between gap-3">
           <Show when={props.title || props.description}>
-            <div>
+            <div class="min-w-0">
               <Show when={props.title}>
-                <h2 class="text-section font-semibold tracking-tight">{props.title}</h2>
+                <h2 class="ui-panel-title text-section font-semibold tracking-tight">{props.title}</h2>
               </Show>
               <Show when={props.description}>
                 <p class="mt-1 text-label text-muted">{props.description}</p>

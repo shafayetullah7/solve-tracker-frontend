@@ -31,9 +31,9 @@ export function FormAlert(props: FormAlertProps) {
 
   return (
     <p
-      class={[classForVariant(variant(), prominent()), props.class]
-        .filter(Boolean)
-        .join(" ")}
+      class={["ui-alert", classForVariant(variant(), prominent()), props.class]}
+      data-variant={variant()}
+      data-prominent={prominent() ? "true" : "false"}
       role={roleForVariant(variant())}
     >
       {props.children}

@@ -1,21 +1,11 @@
 import { useLocation, useNavigate } from "@solidjs/router";
-import type { JSX } from "@solidjs/web";
-import { createSignal, For, Show, type ParentProps } from "solid-js";
-import type { IconProps } from "../../icons/icon-props";
-import {
-  IconClose,
-  IconDashboard,
-  IconLibrary,
-  IconLogOut,
-  IconPlus,
-  IconDiscover,
-  IconTopics,
-  IconUser,
-} from "../../icons";
+import { createSignal, For, Show } from "solid-js";
+import { IconClose, IconLogOut, IconPlus } from "../../icons";
 import { isDiscoverFullEnabled } from "../../lib/discover/flag";
-import { discoverForYouPath } from "../../lib/discover/paths";
+import { isLearningGuidesEnabled } from "../../lib/learning/flag";
 import { discoverCopy } from "../../lib/discover/copy";
-import { resolveSidebarActive, type SidebarSectionKey } from "../../lib/app/nav-active";
+import { resolveSidebarActive } from "../../lib/app/nav-active";
+import { buildNavItems } from "../../lib/app/app-sidebar-nav";
 import { formatHandleLabel } from "../../lib/auth/user-handle";
 import { useAuth } from "../../lib/auth/context";
 import { problemNewPath } from "../../lib/problems/paths";
@@ -23,68 +13,41 @@ import { paths } from "../../router";
 import { PracticeBrandLink } from "../brand/PracticeBrandLink";
 import { appHome } from "../../lib/app/product-routes";
 import { Button } from "../ui/Button";
+import { CreateMenu } from "./CreateMenu";
 
 export type AppSidebarProps = {
   variant: "rail" | "drawer";
   drawerId?: string;
+  collapsed?: boolean;
   onClose?: () => void;
 };
 
-type NavItem = {
-  key: SidebarSectionKey;
-  label: string;
-  href: string;
-  icon: (props: IconProps) => JSX.Element;
-};
-
-const BASE_NAV_ITEMS: NavItem[] = [
-  {
-    key: "dashboard",
-    label: "Dashboard",
-    href: paths.app(),
-    icon: IconDashboard,
-  },
-  {
-    key: "library",
-    label: "Library",
-    href: paths.app.problems(),
-    icon: IconLibrary,
-  },
-  {
-    key: "topics",
-    label: "Topics",
-    href: paths.app.topics(),
-    icon: IconTopics,
-  },
-  {
-    key: "profile",
-    label: "Profile",
-    href: paths.app.profile(),
-    icon: IconUser,
-  },
-];
-
-type SidebarNavLinkProps = ParentProps<{
+type SidebarNavLinkProps = {
   href: string;
   label: string;
   active: boolean;
   current?: boolean;
+  collapsed?: boolean;
+  icon: ReturnType<typeof buildNavItems>[number]["icon"];
   onNavigate?: () => void;
-}>;
+};
 
 function SidebarNavLink(props: SidebarNavLinkProps) {
   return (
     <a
       class={[
-        "flex min-h-11 items-center gap-3 rounded-control px-3 text-label font-medium text-ink hover:bg-surface-muted",
+        "workspace-nav-link flex min-h-11 items-center rounded-control text-label font-medium text-ink hover:bg-surface-muted",
+        props.collapsed ? "justify-center px-1" : "gap-3 px-3",
         props.active && "bg-brand-soft text-brand",
       ]}
       href={props.href}
+      data-selected={props.active ? "true" : undefined}
       aria-current={props.current ? "page" : undefined}
+      title={props.collapsed ? props.label : undefined}
       onClick={() => props.onNavigate?.()}
     >
-      {props.children}
-      <span>{props.label}</span>
+      {props.icon({ class: "h-5 w-5 shrink-0" })}
+      <span class={props.collapsed ? "sr-only" : undefined}>{props.label}</span>
     </a>
   );
 }
@@ -95,21 +58,22 @@ export function AppSidebar(props: AppSidebarProps) {
   const auth = useAuth();
   const [logoutPending, setLogoutPending] = createSignal(false);
 
-  const navItems = (): NavItem[] => {
-    const items = [...BASE_NAV_ITEMS];
-    if (isDiscoverFullEnabled()) {
-      const profileIdx = items.findIndex((i) => i.key === "profile");
-      items.splice(profileIdx, 0, {
-        key: "discover",
-        label: discoverCopy("nav.discover"),
-        href: discoverForYouPath(),
-        icon: IconDiscover,
-      });
-    }
-    return items;
-  };
+  const navItems = () =>
+    buildNavItems(
+      {
+        learningEnabled: isLearningGuidesEnabled(),
+        discoverFullEnabled: isDiscoverFullEnabled(),
+      },
+      discoverCopy("nav.discover"),
+    );
 
   const active = () => resolveSidebarActive(location.pathname);
+  const compact = () => props.variant === "rail" && props.collapsed === true;
+  const groups = () => [
+    { label: "Workspace", items: navItems().filter((item) => item.key === "dashboard" || item.key === "learning" || item.key === "library" || item.key === "topics") },
+    { label: "Explore", items: navItems().filter((item) => item.key === "discover") },
+    { label: "Account", items: navItems().filter((item) => item.key === "profile") },
+  ].filter((group) => group.items.length > 0);
 
   async function onLogout() {
     if (logoutPending()) return;
@@ -129,14 +93,15 @@ export function AppSidebar(props: AppSidebarProps) {
     <div
       id={props.drawerId}
       class={[
-        "flex min-h-0 flex-1 flex-col gap-4 p-4",
+        "workspace-sidebar-inner flex min-h-0 flex-1 flex-col gap-4",
+        compact() ? "p-2" : "p-3",
         props.variant === "rail" && "h-full w-full",
         props.variant === "drawer" && "h-full",
       ]}
     >
       {props.variant === "rail" ? (
-        <div class="border-b border-line pb-3">
-          <PracticeBrandLink href={appHome()} size="sidebar" />
+        <div class={compact() ? "flex justify-center pb-2" : "px-2 pb-2"}>
+          <PracticeBrandLink href={appHome()} size="sidebar" wordmark={!compact()} />
         </div>
       ) : null}
 
@@ -154,39 +119,47 @@ export function AppSidebar(props: AppSidebarProps) {
         </div>
       ) : null}
 
-      <nav aria-label="Product" class="flex flex-col gap-1">
-        <For each={navItems()}>
-          {(item) => (
-            <SidebarNavLink
-              href={item.href}
-              label={item.label}
-              active={active().section === item.key}
-              current={
-                active().section === item.key &&
-                !(item.key === "library" && active().addProblem)
-              }
-              onNavigate={onNavigate}
-            >
-              {item.icon({ class: "h-5 w-5 shrink-0" })}
-            </SidebarNavLink>
+      <Show when={!compact()}>
+        <CreateMenu learningEnabled={isLearningGuidesEnabled()} onNavigate={onNavigate} />
+      </Show>
+      <nav aria-label="Product" class="workspace-nav flex flex-col gap-4">
+        <For each={groups()}>
+          {(group) => (
+            <div class="flex flex-col gap-1">
+              <Show when={group.label && !compact()}>
+                <p class="workspace-nav-group-label px-3 pb-1 text-xs font-medium text-muted">{group.label}</p>
+              </Show>
+              <For each={group.items}>
+                {(item) => (
+                  <SidebarNavLink
+                    href={item.href}
+                    label={item.label}
+                    icon={item.icon}
+                    collapsed={compact()}
+                    active={active().section === item.key}
+                    current={active().section === item.key && !(item.key === "library" && active().addProblem)}
+                    onNavigate={onNavigate}
+                  />
+                )}
+              </For>
+            </div>
           )}
         </For>
       </nav>
 
-      <div class="mt-auto flex flex-col gap-4 border-t border-line pt-4">
+      <div class="workspace-sidebar-footer mt-auto flex flex-col gap-2 border-t border-line pt-3">
+        <Show when={!compact()}>
         <Show when={auth.user()}>
           {(user) => (
-            <div class="min-w-0 px-1 text-left" aria-label="Signed in as">
-              <p class="truncate text-sm font-medium text-ink">{user().name}</p>
-              <p class="truncate text-xs text-muted tabular-nums">
-                {formatHandleLabel(user().handle)}
-              </p>
+            <div class="workspace-account flex min-w-0 items-center gap-2.5 px-1 py-2" aria-label="Signed in as">
+              <span aria-hidden="true" class="workspace-account-mark flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft font-semibold text-brand">{Array.from(user().name.trim())[0]?.toUpperCase() || "P"}</span>
+              <div class="min-w-0"><p class="truncate text-sm font-semibold text-ink">{user().name}</p><p class="truncate text-xs text-muted">{formatHandleLabel(user().handle)}</p></div>
             </div>
           )}
         </Show>
         <a
           class="ui-button inline-flex w-full items-center justify-center gap-2"
-          data-variant="primary"
+          data-variant="ghost"
           data-active={active().addProblem ? "" : undefined}
           href={problemNewPath()}
           aria-current={active().addProblem ? "page" : undefined}
@@ -196,15 +169,29 @@ export function AppSidebar(props: AppSidebarProps) {
           Add problem
         </a>
 
+        </Show>
+        <Show when={compact()}>
+          <a
+            class="workspace-icon-button w-full"
+            data-selected={active().addProblem ? "true" : undefined}
+            href={problemNewPath()}
+            aria-label="Add problem"
+            title="Add problem"
+            aria-current={active().addProblem ? "page" : undefined}
+            onClick={onNavigate}
+          >
+            <IconPlus class="h-5 w-5 shrink-0" />
+          </a>
+        </Show>
         <Button
           variant="ghost"
-          class="min-h-11 w-full justify-start gap-3 px-3"
+          class={compact() ? "min-h-11 w-full justify-center px-1" : "min-h-11 w-full justify-start gap-3 px-3"}
           disabled={logoutPending()}
           aria-busy={logoutPending()}
           onClick={() => void onLogout()}
         >
           <IconLogOut class="h-5 w-5 shrink-0" />
-          {logoutPending() ? "Signing out…" : "Sign out"}
+          <span class={compact() ? "sr-only" : undefined}>{logoutPending() ? "Signing out…" : "Sign out"}</span>
         </Button>
       </div>
     </div>

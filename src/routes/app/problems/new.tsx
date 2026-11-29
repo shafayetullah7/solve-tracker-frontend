@@ -12,10 +12,14 @@ import { focusFirstInvalid } from "../../../lib/forms/focus-first-invalid";
 import { validateProblemDraft } from "../../../lib/forms/validate-problem";
 import {
   buildCreateInput,
+  nextFromSearch,
+  titleFromSearch,
   topicIdFromSearch,
   toggleTopicId,
+  urlFromSearch,
 } from "../../../lib/problems/form-state";
 import { problemDetailPath } from "../../../lib/problems/paths";
+import { safeReturnPath } from "../../../lib/auth/forms";
 import { paths } from "../../../router";
 
 const FORM_ID = "problem-create";
@@ -66,6 +70,16 @@ export default function ProblemNew() {
     },
   );
 
+  createEffect(
+    () => location.search,
+    (search) => {
+      const prefilledUrl = urlFromSearch(search);
+      if (prefilledUrl) setUrl(prefilledUrl);
+      const prefilledTitle = titleFromSearch(search);
+      if (prefilledTitle) setTitle(prefilledTitle);
+    },
+  );
+
   async function onSubmit(event: Event) {
     event.preventDefault();
     if (form.pending()) return;
@@ -98,7 +112,8 @@ export default function ProblemNew() {
           alreadySolved: alreadySolved(),
         }),
       );
-      navigate(problemDetailPath(created.id));
+      const returnTo = safeReturnPath(nextFromSearch(location.search));
+      navigate(returnTo ?? problemDetailPath(created.id));
     } catch (error) {
       form.applyApiError(error);
       focusFirstInvalid(formEl);
@@ -108,17 +123,23 @@ export default function ProblemNew() {
   }
 
   const preselectTopic = createMemo(() => topicIdFromSearch(location.search));
+  const studyReturn = createMemo(() => {
+    const next = safeReturnPath(nextFromSearch(location.search));
+    if (!next?.includes("/app/learning/") || !next.includes("/study/")) return undefined;
+    return next;
+  });
 
   return (
-    <>
+    <div class="workspace-form">
       <Title>Add problem — Practice</Title>
       <header class="mb-8 max-w-2xl">
-        <h1 class="text-page font-semibold tracking-tight">Add a problem</h1>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Add a problem</h1>
         <p class="mt-2 text-muted">Save a practice problem link and organize it with your topics.</p>
       </header>
 
       <Panel title="Problem details" description="Required fields are title and URL.">
-        <form class="max-w-2xl space-y-4" novalidate onSubmit={onSubmit}>
+        <form class="space-y-5" novalidate onSubmit={onSubmit}>
           <ProblemFormFields
             mode="create"
             formId={FORM_ID}
@@ -159,11 +180,11 @@ export default function ProblemNew() {
                 : undefined
             }
           />
-          <div class="flex flex-wrap gap-3">
+          <div class="workspace-form-actions">
             <Button type="submit" disabled={form.pending()}>
               {form.pending() ? "Saving…" : "Save problem"}
             </Button>
-            <a class="ui-button" data-variant="secondary" href={paths.app.problems()}>
+            <a class="ui-button" data-variant="secondary" href={studyReturn() ?? paths.app.problems()}>
               Cancel
             </a>
           </div>
@@ -175,6 +196,11 @@ export default function ProblemNew() {
           Started from a topic filter — the matching topic is pre-selected when available.
         </p>
       </Show>
-    </>
+      <Show when={studyReturn()}>
+        <p class="mt-4 text-sm text-muted">
+          You&apos;ll return to your guide step after saving.
+        </p>
+      </Show>
+    </div>
   );
 }

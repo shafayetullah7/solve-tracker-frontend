@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router";
-import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import {
   createDiscoverApi,
   type DiscoverPersonCard,
@@ -10,6 +10,7 @@ import { useAuth } from "../../lib/auth/context";
 import { trackDiscoverEvent } from "../../lib/discover/track";
 
 const DEBOUNCE_MS = 250;
+const LIST_ID = "discover-search-results";
 
 export function DiscoverSearch() {
   const auth = useAuth();
@@ -19,108 +20,128 @@ export function DiscoverSearch() {
   const [results, setResults] = createSignal<DiscoverPersonCard[]>([]);
   const [open, setOpen] = createSignal(false);
   const [activeIndex, setActiveIndex] = createSignal(-1);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const [status, setStatus] = createSignal<"idle" | "loading" | "ready" | "error">("idle");
+  const [retry, setRetry] = createSignal(0);
+  let generation = 0;
+  let focused = false;
+  let inputRef: HTMLInputElement | undefined;
+  const listVisible = () => open() && status() === "ready" && results().length > 0;
+  const optionId = (i: number) => `${LIST_ID}-${i}`;
+
+  function close() {
+    setOpen(false);
+    setActiveIndex(-1);
+  }
 
   createEffect(
-    () => query(),
-    (q) => {
+    () => [query(), retry()] as const,
+    ([q]) => {
+      const version = ++generation;
       const trimmed = q.trim();
-      if (timer) clearTimeout(timer);
+      setResults([]);
+      setActiveIndex(-1);
+      setOpen(false);
       if (trimmed.length < 2) {
-        setResults([]);
+        setStatus("idle");
         return;
       }
-      timer = setTimeout(async () => {
+      setStatus("loading");
+      const timer = setTimeout(async () => {
         try {
           const res = await api.search(trimmed);
+          if (version !== generation) return;
           setResults(res.items);
-          setOpen(true);
+          setStatus("ready");
+          setOpen(focused);
           trackDiscoverEvent("discover_search", "discover");
         } catch {
-          setResults([]);
+          if (version !== generation) return;
+          setStatus("error");
         }
       }, DEBOUNCE_MS);
-      onCleanup(() => {
-        if (timer) clearTimeout(timer);
-      });
+      return () => { clearTimeout(timer); generation++; };
     },
   );
 
-  function openFirst() {
-    const first = results()[0];
-    if (first) navigate(peopleProfilePath(first.handle));
+  function select(person: DiscoverPersonCard) {
+    close();
+    setQuery("");
+    navigate(peopleProfilePath(person.handle));
+  }
+
+  function move(delta: number) {
+    if (status() !== "ready" || results().length === 0) return;
+    setOpen(true);
+    const next = activeIndex() < 0
+      ? delta > 0 ? 0 : results().length - 1
+      : (activeIndex() + delta + results().length) % results().length;
+    setActiveIndex(next);
+    queueMicrotask(() => document.getElementById(optionId(next))?.scrollIntoView?.({ block: "nearest" }));
   }
 
   return (
-    <div class="relative w-full max-w-md">
+    <div class="relative min-w-0 w-full max-w-md">
       <label class="sr-only" for="discover-search">
         {discoverCopy("search.placeholder")}
       </label>
       <input
+        ref={inputRef}
         id="discover-search"
         type="search"
         role="combobox"
-        aria-expanded={open() && results().length > 0 ? "true" : "false"}
+        aria-expanded={listVisible() ? "true" : "false"}
+        aria-controls={listVisible() ? LIST_ID : undefined}
         aria-autocomplete="list"
-        aria-activedescendant={
-          activeIndex() >= 0 ? `discover-search-option-${activeIndex()}` : undefined
-        }
-        class="w-full min-h-11 rounded-control border border-line bg-surface px-3 text-body"
+        aria-activedescendant={listVisible() && activeIndex() >= 0 ? optionId(activeIndex()) : undefined}
+        class="ui-field w-full"
         placeholder={discoverCopy("search.placeholder")}
         value={query()}
-        onInput={(e) => setQuery(e.currentTarget.value)}
+        onInput={(e) => { focused = true; setQuery(e.currentTarget.value); }}
+        onFocus={() => { focused = true; if (status() === "ready") setOpen(true); }}
+        onBlur={() => { focused = false; close(); }}
         onKeyDown={(e) => {
+          if (e.isComposing) return;
           if (e.key === "Escape") {
-            setQuery("");
-            setOpen(false);
+            if (open() || status() === "loading") {
+              e.preventDefault();
+              focused = false;
+              close();
+            }
             return;
           }
-          if (e.key === "ArrowDown") {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            if (!results().length) return;
             e.preventDefault();
-            setActiveIndex((i) => Math.min(i + 1, results().length - 1));
-          }
-          if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setActiveIndex((i) => Math.max(i - 1, 0));
-          }
-          if (e.key === "Enter") {
-            e.preventDefault();
-            const idx = activeIndex();
-            if (idx >= 0 && results()[idx]) {
-              navigate(peopleProfilePath(results()[idx]!.handle));
-            } else {
-              openFirst();
-            }
+            focused = true;
+            move(e.key === "ArrowDown" ? 1 : -1);
+          } else if (e.key === "Enter" && listVisible() && activeIndex() >= 0) {
+            const person = results()[activeIndex()];
+            if (person) { e.preventDefault(); select(person); }
           }
         }}
       />
-      <Show when={open() && query().trim().length >= 2}>
-        <ul
-          class="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-card border border-line bg-surface shadow-md"
-          role="listbox"
-        >
-          <Show
-            when={results().length > 0}
-            fallback={
-              <li class="px-3 py-2 text-caption text-muted">
-                {discoverCopy("empty.noSearchMatch")}
+      <div class="mt-1 text-xs text-muted" role="status">
+        {status() === "loading" ? "Searching…" : status() === "ready" ? results().length === 0 ? discoverCopy("empty.noSearchMatch") : `${results().length} results available` : ""}
+      </div>
+      <Show when={status() === "error"}>
+        <p class="mt-1 text-sm text-danger" role="alert">Search unavailable. <button type="button" class="font-medium underline" onClick={() => { inputRef?.focus(); setRetry((v) => v + 1); }}>Try again</button></p>
+      </Show>
+      <Show when={listVisible()}>
+        <ul id={LIST_ID} class="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-panel border border-line bg-surface shadow-md" role="listbox" aria-label="Matching people">
+          <For each={results()}>
+            {(item, i) => (
+              <li
+                id={optionId(i())}
+                role="option"
+                aria-selected={activeIndex() === i() ? "true" : "false"}
+                class="discover-search-option min-w-0 cursor-pointer break-words px-3 py-3 hover:bg-surface-muted"
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => select(item)}
+              >
+                {item.name} · @{item.handle}
               </li>
-            }
-          >
-            <For each={results()}>
-              {(item, i) => (
-                <li
-                  id={`discover-search-option-${i()}`}
-                  role="option"
-                  aria-selected={activeIndex() === i() ? "true" : "false"}
-                  class="cursor-pointer px-3 py-2 hover:bg-surface-muted"
-                  onMouseDown={() => navigate(peopleProfilePath(item.handle))}
-                >
-                  {item.name} · @{item.handle}
-                </li>
-              )}
-            </For>
-          </Show>
+            )}
+          </For>
         </ul>
       </Show>
     </div>

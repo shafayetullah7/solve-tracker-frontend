@@ -18,12 +18,12 @@ export function ProfileSectionShell(props: ProfileSectionShellProps) {
   const titleId = () => props.titleId ?? `profile-section-${props.title.replace(/\s+/g, "-").toLowerCase()}`;
   return (
     <section
-      class="rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-6"
+      class="min-w-0 rounded-panel border border-line bg-surface p-5 sm:p-6"
       aria-labelledby={titleId()}
     >
       <header class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0 space-y-1">
-          <h2 id={titleId()} class="text-section font-semibold tracking-tight">
+          <h2 id={titleId()} class="text-lg font-semibold tracking-tight">
             {props.title}
           </h2>
           <Show when={props.description}>

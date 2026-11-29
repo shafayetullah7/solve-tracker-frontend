@@ -1,6 +1,7 @@
 import { Title } from "@solidjs/meta";
 import { useNavigate, useLocation } from "@solidjs/router";
 import { createEffect, createSignal, onCleanup, Show, type ParentProps } from "solid-js";
+import { WorkspacePageHeader } from "../../components/app/WorkspacePageHeader";
 import { AppPageContainer } from "../../components/app/AppPageContainer";
 import { DiscoverOptInBanner } from "../../components/discover/DiscoverOptInBanner";
 import { DiscoverSearch } from "../../components/discover/DiscoverSearch";
@@ -55,18 +56,12 @@ export default function DiscoverLayout(props: ParentProps) {
   );
 
   return (
-    <AppPageContainer>
+    <AppPageContainer layout="wide">
       <Title>{discoverCopy("discover.pageTitle")}</Title>
-      <header class="mb-6 flex flex-col gap-4">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 class="text-display text-ink">{discoverCopy("discover.pageTitle")}</h1>
-            <p class="text-body text-muted">{discoverCopy("discover.pageSubtitle")}</p>
-          </div>
-          <DiscoverSearch />
-        </div>
-        <DiscoverSubNav />
-      </header>
+      <div class="mb-8 flex flex-col gap-5">
+        <WorkspacePageHeader eyebrow="Explore" title={discoverCopy("discover.pageTitle")} description={discoverCopy("discover.pageSubtitle")} actions={<DiscoverSearch />} />
+        <div class="border-b border-line pb-3"><DiscoverSubNav /></div>
+      </div>
       <Show when={privateViewer()}>
         <div class="mb-6">
           <DiscoverOptInBanner />
