@@ -22,7 +22,7 @@ export function ProgressBar(props: ProgressBarProps) {
       aria-label={props.label}
     >
       <div
-        class="ui-progress-fill h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
+        class="ui-progress-fill h-full rounded-full bg-brand"
         style={{ width: `${percent()}%` }}
       />
     </div>
