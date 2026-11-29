@@ -202,7 +202,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
   return (
     <form
       id={formId}
-      class="space-y-2"
+      class="problem-browse-form space-y-2"
       onSubmit={onSearchSubmit}
       aria-describedby={
         advancedOpen() ? `${formId}-hint` : undefined
@@ -210,10 +210,10 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
     >
       <fieldset class="min-w-0 border-0 p-0">
         <FieldLegend>Filter problems</FieldLegend>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-12 md:items-end">
+        <div class="problem-filter-grid">
           <input
             id={`${formId}-q`}
-            class={`${FIELD} sm:col-span-2 md:col-span-4`}
+            class={`${FIELD} problem-filter-search`}
             type="search"
             value={q()}
             aria-label="Search title or platform problem id"
@@ -223,7 +223,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
 
           <select
             id={`${formId}-status`}
-            class={`${FIELD} md:col-span-3`}
+            class={`${FIELD} problem-filter-select`}
             value={status()}
             aria-label="Status"
             onChange={(event) => {
@@ -238,7 +238,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
 
           <select
             id={`${formId}-platform`}
-            class={`${FIELD} md:col-span-3`}
+            class={`${FIELD} problem-filter-select`}
             value={platform()}
             aria-label="Platform"
             title="Filters by stored platform on each problem"
@@ -265,7 +265,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
 
           <button
             type="button"
-            class={`${ADVANCED_TOGGLE} sm:col-span-2 md:col-span-2`}
+            class={`${ADVANCED_TOGGLE} problem-filter-toggle`}
             data-variant="secondary"
             aria-expanded={advancedOpen() ? "true" : "false"}
             aria-controls={advancedPanelId}
@@ -320,10 +320,10 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
 
       <fieldset class="min-w-0 border-0 p-0">
         <FieldLegend>Sort &amp; display</FieldLegend>
-        <div class="grid grid-cols-2 gap-2 md:grid-cols-12 md:items-center">
+        <div class="problem-sort-grid">
           <select
             id={`${formId}-sort`}
-            class={`${FIELD} col-span-1 md:col-span-4`}
+            class={`${FIELD} problem-sort-select`}
             value={sort()}
             aria-label="Sort by"
             onChange={(event) => {
@@ -342,7 +342,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
 
           <select
             id={`${formId}-order`}
-            class={`${FIELD} col-span-1 md:col-span-4`}
+            class={`${FIELD} problem-sort-select`}
             value={order()}
             aria-label="Sort order"
             onChange={(event) => {
@@ -360,7 +360,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
 
           <select
             id={`${formId}-pageSize`}
-            class={`${FIELD} col-span-2 md:col-span-2`}
+            class={`${FIELD} problem-page-size`}
             value={String(pageSize())}
             aria-label="Per page"
             onChange={(event) => {
@@ -373,7 +373,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
             <option value="100">100 / page</option>
           </select>
 
-          <div class="col-span-2 flex flex-wrap items-center justify-start md:col-span-2 md:justify-end">
+          <div class="problem-filter-clear flex flex-wrap items-center">
             <a
               class="ui-button min-h-10 shrink-0 px-3 text-label"
               data-variant="ghost"
