@@ -140,7 +140,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   );
 
   function addBlock(type: DraftBlock["type"]) {
-    if (busy() || type === "assessment") return;
+    if (props.disabled || type === "assessment") return;
     setKeys((current) => [...current, nextKey++]);
     if (type === "text") {
       setBlocks((current) => [...current, { type: "text", payload: { body: "" } }]);
@@ -264,7 +264,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled}>
           <div class="flex flex-wrap items-center gap-2">
             <span class="mr-1 text-xs font-medium text-muted">Insert</span>
-            <For each={["text", "code", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={busy()} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+            <For each={["text", "code", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
           </div>
           <Show when={blocks().length === 0}><p class="rounded-panel border border-dashed border-line p-8 text-center text-muted">Start by inserting a content block.</p></Show>
       <For each={keys()}>
@@ -296,7 +296,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </Button>
               </div>
             </div>
-            <Show when={block().type === "text" ? block() : false}>
+            <Show when={(() => { const value = block(); return value.type === "text" ? value : false; })()}>
               {(textBlock) => (
                 <textarea
                   class="min-h-[8rem] w-full resize-y rounded-control border border-line bg-surface px-3 py-2 text-base leading-relaxed"
@@ -306,7 +306,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 />
               )}
             </Show>
-            <Show when={block().type === "code" ? block() : false}>
+            <Show when={(() => { const value = block(); return value.type === "code" ? value : false; })()}>
               {(codeBlock) => (
                 <>
                   <input
@@ -325,7 +325,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </>
               )}
             </Show>
-            <Show when={block().type === "link" ? block() : false}>
+            <Show when={(() => { const value = block(); return value.type === "link" ? value : false; })()}>
               {(linkBlock) => (
                 <div class="space-y-2">
                   <input
@@ -361,7 +361,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </div>
               )}
             </Show>
-            <Show when={block().type === "problem" ? block() : false}>
+            <Show when={(() => { const value = block(); return value.type === "problem" ? value : false; })()}>
               {(problemBlock) => (
                 <div class="space-y-2">
                   <input
@@ -397,7 +397,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </div>
               )}
             </Show>
-            <Show when={block().type === "assessment" ? block() : false}>
+            <Show when={(() => { const value = block(); return value.type === "assessment" ? value : false; })()}>
               {(assessmentBlock) => (
                 <p class="text-sm text-muted">
                   Assessment block linked to{" "}
@@ -406,7 +406,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                 </p>
               )}
             </Show>
-            <Show when={block().type === "checklist" ? block() : false}>
+            <Show when={(() => { const value = block(); return value.type === "checklist" ? value : false; })()}>
               {(listBlock) => (
                 <>
               <For each={listBlock().payload.items}>
@@ -434,7 +434,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       </fieldset>
       }>
         <div class="study-content">
-          <p class="text-xs text-muted">Draft preview · Not yet published</p>
+          <p class="text-xs text-muted">Draft preview · Includes unsaved edits</p>
           <For each={blocks()}>{(block) => (
             <div class="min-w-0">
               <Show when={block.type === "text" ? block : false}>{(row) => <p class="study-prose">{row().payload.body}</p>}</Show>
