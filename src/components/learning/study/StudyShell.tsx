@@ -53,8 +53,8 @@ export function StudyShell(props: StudyShellProps) {
       <div class="study-context">
         <a class="learning-context-title min-w-0 break-words text-sm font-semibold text-ink hover:text-brand" href={learningGuidePath(props.guideId)}>{props.guideTitle}</a>
         <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
-          <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen()} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
-          <button type="button" class="ui-button study-mobile-outline-toggle" data-variant="secondary" aria-expanded={mobileOutlineOpen()} aria-controls="study-curriculum" onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Curriculum</button>
+          <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
+          <button type="button" class="ui-button study-mobile-outline-toggle" data-variant="secondary" aria-expanded={mobileOutlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Curriculum</button>
           <label class="flex items-center gap-2 text-xs text-muted"><span class="sr-only">Reading text size</span><select class="learning-reading-size rounded-control border border-line bg-surface px-2 text-sm text-ink" value={readingSize()} onChange={(event) => changeReadingSize(event.currentTarget.value)}><option value="standard">Standard text</option><option value="large">Large text</option></select></label>
           <a class="ui-button" data-variant="ghost" href={learningEditPath(props.guideId, props.node.id)}>Edit content</a>
         </div>
