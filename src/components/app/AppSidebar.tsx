@@ -174,6 +174,18 @@ export function AppSidebar(props: AppSidebarProps) {
         </a>
 
         </Show>
+        <Show when={compact()}>
+          <a
+            class="workspace-icon-button w-full"
+            href={problemNewPath()}
+            aria-label="Add problem"
+            title="Add problem"
+            aria-current={active().addProblem ? "page" : undefined}
+            onClick={onNavigate}
+          >
+            <IconPlus class="h-5 w-5 shrink-0" />
+          </a>
+        </Show>
         <Button
           variant="ghost"
           class={compact() ? "min-h-11 w-full justify-center px-1" : "min-h-11 w-full justify-start gap-3 px-3"}
@@ -182,7 +194,7 @@ export function AppSidebar(props: AppSidebarProps) {
           onClick={() => void onLogout()}
         >
           <IconLogOut class="h-5 w-5 shrink-0" />
-          {logoutPending() ? "Signing out…" : "Sign out"}
+          <span class={compact() ? "sr-only" : undefined}>{logoutPending() ? "Signing out…" : "Sign out"}</span>
         </Button>
       </div>
     </div>
