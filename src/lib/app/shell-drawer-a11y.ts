@@ -2,6 +2,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 function isVisibleFocusable(el: HTMLElement): boolean {
+  if (el.matches(":disabled, input[type=hidden]")) return false;
   if (el.closest('[aria-hidden="true"], [hidden], [inert]')) return false;
   if (el.tabIndex < 0 && el.tagName !== "SUMMARY") return false;
   for (let parent = el.parentElement; parent; parent = parent.parentElement) {
@@ -24,7 +25,7 @@ export function handleDrawerTabKeydown(
 ): void {
   if (event.key !== "Tab") return;
   const items = getFocusableElements(root);
-  if (items.length === 0) return;
+  if (items.length === 0) { event.preventDefault(); root.focus(); return; }
   const first = items[0]!;
   const last = items[items.length - 1]!;
   const active = document.activeElement;
