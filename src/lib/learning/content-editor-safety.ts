@@ -8,6 +8,10 @@ function optionalString(value: unknown): boolean {
   return value === undefined || typeof value === "string";
 }
 
+function onlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).every((key) => allowed.includes(key));
+}
+
 /**
  * Never allow a read-modify-write editor to rewrite a block it cannot decode.
  * The server's six current block types are supported; future/invalid payloads
@@ -16,29 +20,36 @@ function optionalString(value: unknown): boolean {
 export function unreadableContentBlocks(blocks: readonly ContentBlock[]): number[] {
   const indices: number[] = [];
   for (const [index, block] of blocks.entries()) {
+    if (!isRecord(block) || block.schemaVersion !== 1) { indices.push(index); continue; }
     const payload = block.payload;
     if (!isRecord(payload)) { indices.push(index); continue; }
     let supported = false;
     switch (block.type) {
       case "text":
-        supported = typeof payload.body === "string";
+        supported = typeof payload.body === "string" && onlyKeys(payload, ["body"]);
         break;
       case "code":
-        supported = typeof payload.body === "string" && optionalString(payload.language);
+        supported = typeof payload.body === "string" && optionalString(payload.language) &&
+          onlyKeys(payload, ["body", "language"]);
         break;
       case "link":
-        supported = typeof payload.url === "string" && typeof payload.label === "string";
+        supported = typeof payload.url === "string" && typeof payload.label === "string" &&
+          onlyKeys(payload, ["url", "label"]);
         break;
       case "problem":
-        supported = typeof payload.url === "string" && optionalString(payload.label);
+        supported = typeof payload.url === "string" && optionalString(payload.label) &&
+          onlyKeys(payload, ["url", "normalizedUrl", "label"]);
         break;
       case "assessment":
-        supported = typeof payload.assessmentId === "string" && optionalString(payload.label);
+        supported = typeof payload.assessmentId === "string" && optionalString(payload.label) &&
+          onlyKeys(payload, ["assessmentId", "label"]);
         break;
       case "checklist":
         supported = Array.isArray(payload.items) &&
           payload.items.every((item: unknown) =>
-            isRecord(item) && typeof item.id === "string" && typeof item.label === "string");
+            isRecord(item) && typeof item.id === "string" && typeof item.label === "string" &&
+            onlyKeys(item, ["id", "label"])) &&
+          onlyKeys(payload, ["items"]);
         break;
       default:
         supported = false;
