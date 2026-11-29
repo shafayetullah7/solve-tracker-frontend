@@ -53,7 +53,7 @@ function CodeSnippet(props: { payload: Record<string, unknown> }) {
         <span class="text-xs font-semibold uppercase tracking-wider text-muted">{snippet().language || "Code"}</span>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs text-muted" role="status">{copyStatus()}</span>
-          <button type="button" class="ui-button" data-variant="ghost" aria-pressed={wrap()} onClick={() => setWrap(!wrap())}>Wrap lines</button>
+          <button type="button" class="ui-button" data-variant="ghost" aria-pressed={wrap() ? "true" : "false"} onClick={() => setWrap(!wrap())}>Wrap lines</button>
           <button type="button" class="ui-button" data-variant="ghost" onClick={() => void copy()}>Copy code</button>
         </div>
       </div>
