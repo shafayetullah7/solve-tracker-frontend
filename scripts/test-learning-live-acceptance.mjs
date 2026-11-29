@@ -168,7 +168,7 @@ async function run() {
   const body = {
     expectedContentRevision: node.contentRevision, operationId,
     blocks: [
-      { type: "text", payload: { body: "Ownership and borrowing protect memory safety." } },
+      { type: "text", payload: { body: "Ownership and borrowing protect memory safety. Use Option<T> and Vec<&str>. <script>literal markup</script>" } },
       { type: "code", payload: { language: "rust", body: "fn main() {}" } },
     ],
   };
@@ -178,7 +178,7 @@ async function run() {
   const read = await call(url, { cookie: userA.cookie });
   expectStatus(read, 200, "reload persisted lesson content");
   check(read.data.blocks.length === 2 && read.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
-    "lesson text and code survive save/reload");
+    "lesson source, Rust generics and literal angle-bracket markup survive save/reload");
 
   const retry = await call(url, { method: "PUT", cookie: userA.cookie, body });
   expectStatus(retry, 200, "retry identical operation after simulated response loss");
