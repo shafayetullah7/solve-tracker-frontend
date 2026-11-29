@@ -8,6 +8,7 @@ import {
   learningNewGuidePath,
 } from "../../lib/learning/paths";
 import { Button } from "../ui/Button";
+import { ProgressBar } from "../ui/ProgressBar";
 import { LoadingPlaceholder } from "../ui/LoadingPlaceholder";
 
 type DashboardContinueLearningSectionProps = {
@@ -88,13 +89,13 @@ export function DashboardContinueLearningSection(
               </p>
             }
           >
-            <ul class="mt-4 divide-y divide-line rounded-panel border border-line bg-surface shadow-panel">
+            <ul class="mt-4 grid gap-3 xl:grid-cols-2">
               <For each={props.items}>
                 {(row) => (
-                  <li class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <li class="flex min-w-0 flex-col gap-4 rounded-panel border border-line bg-surface p-5">
                     <div class="min-w-0 space-y-1">
                       <a
-                        class="font-medium text-ink underline-offset-4 hover:text-brand hover:underline"
+                        class="break-words text-lg font-semibold tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline"
                         href={learningGuidePath(row.guide.id)}
                       >
                         {row.guide.title}
@@ -118,8 +119,11 @@ export function DashboardContinueLearningSection(
                         )}
                       </Show>
                     </div>
+                    <Show when={row.progress && row.progress.totalRequired > 0 && row.progress.percent !== null}>
+                      <ProgressBar value={row.progress?.percent ?? 0} label="Required guide steps completed" />
+                    </Show>
                     <a
-                      class="ui-button inline-flex shrink-0"
+                      class="ui-button inline-flex self-start shrink-0"
                       data-variant="primary"
                       href={row.resumeHref}
                     >
