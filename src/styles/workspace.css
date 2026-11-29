@@ -492,9 +492,12 @@
   @container problem-row (min-width: 46rem) {
     .problem-row-layout { flex-direction: row; align-items: center; justify-content: space-between; }
     .problem-row-actions { flex: 0 0 auto; max-width: 50%; justify-content: flex-end; }
-    .problem-more-links { position: absolute; right: 0; z-index: 20; }
+    .problem-row-more[open] { flex-basis: 100%; }
+    .problem-more-links { width: 100%; }
   }
   .discover-person-card { width: min(17rem, 100%); flex: 0 0 min(17rem, 100%); overflow-wrap: anywhere; }
+  .dashboard-chart-added { background-color: color-mix(in srgb, var(--color-muted) 45%, transparent); }
+  .dashboard-chart-added[data-dark="true"] { background-color: #3a4541; }
   .workspace-shell .dashboard-chart-added { background-color: var(--workspace-chart-added); }
   .workspace-shell .platform-icon-svg { fill: var(--workspace-platform-icon-fill, var(--platform-icon-color)); }
   :root:has(.workspace-shell) dialog {
@@ -513,3 +516,7 @@
     :root:has(.workspace-shell) :is(input, select, textarea).ui-field { font-size: 1rem; }
   }
 }
+
+
+/* Native modal backdrops must not inherit theme-dependent legacy utility colors. */
+:root:has(.workspace-shell) dialog::backdrop { background: rgb(0 0 0 / .58); }
