@@ -520,3 +520,16 @@
 
 /* Native modal backdrops must not inherit theme-dependent legacy utility colors. */
 :root:has(.workspace-shell) dialog::backdrop { background: rgb(0 0 0 / .58); }
+
+
+@layer components {
+  .workspace-guide-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); }
+  .workspace-overview-columns { grid-template-columns: minmax(0, 1fr); }
+  @container workspace-main (min-width: 66rem) {
+    .workspace-overview-columns { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; }
+  }
+  .guide-portability-disclosure[open] { flex-basis: 100%; }
+  @container workspace-main (max-width: 35rem) {
+    .guide-portability-links { width: 100%; }
+  }
+}
