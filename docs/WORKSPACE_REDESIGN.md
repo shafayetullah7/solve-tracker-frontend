@@ -85,3 +85,12 @@ Use `node scripts/verify-workspace-redesign.mjs` locally after nvm use, or inspe
 - Focused learning routes still temporarily compact navigation without changing the saved normal preference.
 - Add regression coverage for context resolution, preference isolation, native disclosure and drawer keyboard traversal. Tests have not been executed. Runtime and browser verification remain deferred; confirm mobile focus behavior, CSS cascade, short-height sidebar scrolling, and actual visual fidelity during final QA.
 - Next: Phase 8.3 product-wide visual consistency.
+
+
+## Phase 8.3 — Product-wide visual consistency
+
+- Introduce WorkspacePageHeader for page-level title, eyebrow, description, metadata and action hierarchy. Adopt it in Overview, Study guides, Problems, Topics, Discovery and Profile.
+- Introduce WorkspaceContentState for empty and failure states with caller-owned recovery actions, optional illustration slot and inset treatment for existing panels. Empty collections are not errors. Adopt it in Problems, Topics, guide library, dashboard learning and Discovery.
+- Standardize collection pagination layout, responsive action wrapping, reading width for descriptions, and restrained semantic hierarchy. Keep focused study, assessment, authoring and detailed form layouts specialized rather than forcing all routes into a generic page template.
+- Add component tests for accessible page headings, ordinary empty states, error announcements and retry interactions. No dependencies or backend changes.
+- This is a source-level consolidation of primary authenticated surfaces, not an exhaustive visual audit of every secondary route. Node-dependent checks and browser inspection remain deferred. Next: Phase 8.4 learning workspace refinement.
