@@ -76,6 +76,7 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
             class="ui-button"
             data-variant="ghost"
             href={props.problem.url}
+            aria-label={`Open ${props.problem.title} (opens in a new tab)`}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -101,11 +102,13 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
               <a
                 class="block rounded-control px-3 py-2 text-sm hover:bg-surface-muted"
                 href={problemEditPath(props.problem.id)}
+                aria-label={`Edit ${props.problem.title}`}
               >
                 Edit<span class="sr-only"> {props.problem.title}</span>
               </a>
               <button
                 type="button"
+                aria-label={`Delete ${props.problem.title}`}
                 class="block w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft"
                 onClick={() => props.onDelete()}
               >
