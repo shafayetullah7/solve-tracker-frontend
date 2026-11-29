@@ -15,14 +15,16 @@ export default function LearningAssessmentPage() {
     <LearningFeatureGate>
       <Title>Assessment</Title>
       <Meta name="robots" content="noindex" />
-      <AppPageContainer>
+      <AppPageContainer layout="wide">
         <Show when={auth.status() === "authenticated"}>
-          <AssessmentWorkspace
+          <Show when={`${params.guideId}/${params.assessmentId}`} keyed>
+          {(_key) => <AssessmentWorkspace
             guideId={params.guideId}
             assessmentId={params.assessmentId}
             returnNodeId={typeof search.step === "string" ? search.step : undefined}
             client={auth.productClient}
-          />
+          />}
+          </Show>
         </Show>
       </AppPageContainer>
     </LearningFeatureGate>
