@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type {
   MoveNodeInput,
   NodeResponse,
@@ -51,6 +51,8 @@ export type StructureApi = {
 export type GuideStructureWorkspaceProps = {
   guideId: string;
   guideTitle: string;
+  embedded?: boolean;
+  disabled?: boolean;
   tree: TreeResponse;
   selectedId: string | undefined;
   onSelect: (nodeId: string) => void;
@@ -65,6 +67,8 @@ export type GuideStructureWorkspaceProps = {
 
 export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
   const [deleteOpen, setDeleteOpen] = createSignal(false);
+  const [mutating, setMutating] = createSignal(false);
+  const busy = () => props.pending || mutating() || Boolean(props.disabled);
   const [titleDraft, setTitleDraft] = createSignal("");
   const selected = createMemo(() =>
     props.tree.nodes.find((n) => n.id === props.selectedId),
@@ -74,9 +78,11 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
     const node = selected();
     if (node) setTitleDraft(node.title);
   };
-  syncTitle();
+  createEffect(() => [selected()?.id, selected()?.title] as const, () => { syncTitle(); });
 
   async function runMutation(task: () => Promise<unknown>) {
+    if (busy()) return;
+    setMutating(true);
     props.onClearError();
     try {
       await task();
@@ -84,6 +90,8 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
       syncTitle();
     } catch (cause: unknown) {
       props.onError(cause instanceof Error ? cause.message : "Structure update failed.");
+    } finally {
+      setMutating(false);
     }
   }
 
@@ -167,7 +175,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
   }
 
   function onTreeKeyDown(event: KeyboardEvent) {
-    if (!props.selectedId) return;
+    if (!props.selectedId || busy()) return;
     if (event.altKey && event.key === "ArrowUp") {
       event.preventDefault();
       void handleSibling("up");
@@ -179,7 +187,8 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
   }
 
   return (
-    <div class="grid gap-8 lg:grid-cols-[minmax(14rem,22rem)_1fr]">
+    <div class={props.embedded ? "min-w-0 space-y-4" : "grid gap-8 lg:grid-cols-[minmax(14rem,22rem)_1fr]"}>
+      <Show when={!props.embedded}>
       <div onKeyDown={onTreeKeyDown} tabindex={0} class="outline-none">
         <p class="mb-2 text-xs text-muted">Alt+↑/↓ reorder. Select a step to edit.</p>
         <GuideOutline
@@ -190,7 +199,9 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
           showActions
         />
       </div>
+      </Show>
       <div class="space-y-4">
+        <Show when={!props.embedded}>
         <header>
           <a href={learningGuidePath(props.guideId)} class="text-sm text-brand hover:underline">
             ← Guide overview
@@ -199,23 +210,26 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
             Structure: {props.guideTitle}
           </h1>
         </header>
+        </Show>
         <Show when={props.error}>
           {(message) => <FormAlert variant="error">{message()}</FormAlert>}
         </Show>
         <Show when={selected()} fallback={<p class="text-muted">Select a step in the tree.</p>}>
           {(node) => (
-            <section class="space-y-4 rounded-panel border border-line bg-surface p-4">
+            <section class={props.embedded ? "space-y-4" : "space-y-4 rounded-panel border border-line bg-surface p-4"}>
+              <label class="block text-xs font-medium text-muted" for="structure-step-title">Step title</label>
               <input
+                id="structure-step-title"
                 class="w-full rounded-control border border-line px-3 py-2 text-lg font-medium"
                 value={titleDraft()}
-                disabled={props.pending}
+                disabled={busy()}
                 onInput={(e) => setTitleDraft(e.currentTarget.value)}
               />
               <div class="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={props.pending}
+                  disabled={busy()}
                   onClick={() => void handleSibling("up")}
                 >
                   Move up
@@ -223,7 +237,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={props.pending}
+                  disabled={busy()}
                   onClick={() => void handleSibling("down")}
                 >
                   Move down
@@ -231,7 +245,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={props.pending}
+                  disabled={busy()}
                   onClick={() => void handleIndent()}
                 >
                   Indent
@@ -239,17 +253,18 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={props.pending}
+                  disabled={busy()}
                   onClick={() => void handleOutdent()}
                 >
                   Outdent
                 </Button>
-                <Button type="button" disabled={props.pending} onClick={() => void addChild()}>
+                <Button type="button" disabled={busy()} onClick={() => void addChild()}>
                   Add child
                 </Button>
-                <Button type="button" disabled={props.pending} onClick={() => void saveMetadata()}>
+                <Button type="button" disabled={busy()} onClick={() => void saveMetadata()}>
                   Save title
                 </Button>
+                <Show when={!props.embedded}>
                 <a
                   class="ui-button inline-flex"
                   data-variant="secondary"
@@ -264,10 +279,11 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 >
                   Edit content
                 </a>
+                </Show>
                 <Button
                   type="button"
                   variant="danger"
-                  disabled={props.pending}
+                  disabled={busy()}
                   onClick={() => setDeleteOpen(true)}
                 >
                   Delete subtree
@@ -287,7 +303,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                     <Button
                       type="button"
                       variant="secondary"
-                      disabled={props.pending}
+                      disabled={busy()}
                       onClick={() =>
                         void runMutation(() =>
                           props.api.restoreNode(item.id, {
@@ -314,6 +330,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
         description="This soft-deletes the subtree. You can restore from recovery within the retention window."
         confirmLabel="Delete"
         confirmTone="danger"
+        pending={busy()}
         onCancel={() => setDeleteOpen(false)}
         onConfirm={() => void confirmDelete()}
       />
