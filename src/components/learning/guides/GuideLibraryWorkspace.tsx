@@ -80,8 +80,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     },
   );
 
-  async function loadList(signal: AbortSignal) {
-    const query = listQuery();
+  async function loadList(signal: AbortSignal, query: ReturnType<typeof parseLibrarySearch>) {
     const body = await props.api.list(query, signal);
     if (signal.aborted) return;
 
@@ -122,7 +121,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
 
   createEffect(
     () => [props.authStatus(), location.search, retryVersion()] as const,
-    ([authStatus]) => {
+    ([authStatus, search]) => {
       if (authStatus !== "authenticated") return;
 
       listAbort?.abort();
@@ -132,7 +131,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
       setLoadStatus("loading");
       setLoadError(undefined);
 
-      void loadList(controller.signal).catch((cause: unknown) => {
+      void loadList(controller.signal, parseLibrarySearch(search)).catch((cause: unknown) => {
         if (controller.signal.aborted) return;
         setLoadStatus("error");
         setLoadError(cause instanceof Error ? cause.message : "Could not load guides.");
@@ -140,7 +139,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         setMeta(undefined);
       });
 
-      onCleanup(() => controller.abort());
+      return () => controller.abort();
     },
   );
 
@@ -171,7 +170,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
       const controller = new AbortController();
       listAbort = controller;
       setLoadStatus("loading");
-      await loadList(controller.signal);
+      await loadList(controller.signal, listQuery());
     } catch (cause: unknown) {
       setRetryVersion((value) => value + 1);
       setActionError(cause instanceof Error ? cause.message : "Could not update guide.");
