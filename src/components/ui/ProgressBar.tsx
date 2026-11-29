@@ -14,7 +14,7 @@ export function ProgressBar(props: ProgressBarProps) {
 
   return (
     <div
-      class={["h-2 w-full overflow-hidden rounded-full bg-surface-muted", props.class]}
+      class={["ui-progress-track h-2 w-full overflow-hidden rounded-full bg-surface-muted", props.class]}
       role="progressbar"
       aria-valuenow={percent()}
       aria-valuemin={0}
@@ -22,7 +22,7 @@ export function ProgressBar(props: ProgressBarProps) {
       aria-label={props.label}
     >
       <div
-        class="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
+        class="ui-progress-fill h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
         style={{ width: `${percent()}%` }}
       />
     </div>
