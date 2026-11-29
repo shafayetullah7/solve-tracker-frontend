@@ -37,6 +37,7 @@ export function ProfileEditorDialog(props: ProfileEditorDialogProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={props.titleId}
+      aria-describedby={props.description ? `${props.titleId}-description` : undefined}
       aria-busy={props.closeBlocked ? "true" : undefined}
       class={["ui-dialog", sizeClass(), "w-full rounded-panel border border-line bg-surface p-6 shadow-panel backdrop:bg-ink/40"]}
       onCancel={(event) => {
@@ -45,14 +46,14 @@ export function ProfileEditorDialog(props: ProfileEditorDialogProps) {
         requestClose();
       }}
       onClose={() => {
-        if (props.closeBlocked) return;
+        if (!props.open || props.closeBlocked) return;
         props.onClose();
       }}
     >
       <h2 id={props.titleId} class="text-section font-semibold tracking-tight">
         {props.title}
       </h2>
-      {props.description ? <p class="mt-2 text-label text-muted">{props.description}</p> : null}
+      {props.description ? <p id={`${props.titleId}-description`} class="ui-dialog-description mt-2 text-label text-muted">{props.description}</p> : null}
       <div class="mt-5">{props.children}</div>
     </dialog>
   );
