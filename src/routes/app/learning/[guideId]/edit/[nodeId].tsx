@@ -17,6 +17,7 @@ import {
   type NodeContentResponse,
   type TreeResponse,
 } from "../../../../../lib/api/modules/learning-guides.api";
+import { verifiesSavedContent } from "../../../../../lib/learning/content-save-verification";
 import { learningEditPath, learningGuidePath, learningStructurePath } from "../../../../../lib/learning/paths";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -102,16 +103,7 @@ export default function LearningNodeEditPage() {
       if (!current(g, n, version)) return false;
       // Only accept the revision returned for the content we submitted. Do not adopt
       // an unrelated concurrent revision and silently overwrite another author.
-      const canonical = (value: unknown): string => {
-        if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
-        if (value && typeof value === "object") {
-          const record = value as Record<string, unknown>;
-          return "{" + Object.keys(record).filter((key) => record[key] !== undefined).sort().map((key) => JSON.stringify(key) + ":" + canonical(record[key])).join(",") + "}";
-        }
-        return JSON.stringify(value) ?? "null";
-      };
-      const persisted = updated.blocks.map(({ type, payload }) => ({ type, payload }));
-      if (canonical(persisted) !== canonical(blocks)) throw new Error("Saved content could not be verified against the latest server revision. Your draft is retained.");
+      if (!verifiesSavedContent(blocks, updated.blocks)) throw new Error("Saved content could not be verified against the latest server revision. Your draft is retained.");
       setContent(updated);
       setSaveState("saved");
       return true;
