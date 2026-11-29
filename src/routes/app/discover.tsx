@@ -55,17 +55,18 @@ export default function DiscoverLayout(props: ParentProps) {
   );
 
   return (
-    <AppPageContainer>
+    <AppPageContainer layout="wide">
       <Title>{discoverCopy("discover.pageTitle")}</Title>
-      <header class="mb-6 flex flex-col gap-4">
+      <header class="mb-8 flex flex-col gap-5">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 class="text-display text-ink">{discoverCopy("discover.pageTitle")}</h1>
+            <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Explore</p>
+            <h1 class="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{discoverCopy("discover.pageTitle")}</h1>
             <p class="text-body text-muted">{discoverCopy("discover.pageSubtitle")}</p>
           </div>
           <DiscoverSearch />
         </div>
-        <DiscoverSubNav />
+        <div class="border-b border-line pb-3"><DiscoverSubNav /></div>
       </header>
       <Show when={privateViewer()}>
         <div class="mb-6">
