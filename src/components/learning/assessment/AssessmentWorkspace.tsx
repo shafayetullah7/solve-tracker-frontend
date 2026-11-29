@@ -52,7 +52,7 @@ const kindLabels: Record<Question["kind"], string> = {
 };
 
 export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
-  const api = createLearningAssessmentsApi(props.client);
+  const api = createMemo(() => createLearningAssessmentsApi(props.client));
   const [attempt, setAttempt] = createSignal<AttemptResponse>();
   const [activeIndex, setActiveIndex] = createSignal(0);
   const [draft, setDraft] = createSignal<Answer>(null);
@@ -98,7 +98,7 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     controller?.abort();
     controller = new AbortController();
     try {
-      const row = await api.startAttempt(props.guideId, props.assessmentId, controller.signal);
+      const row = await api().startAttempt(props.guideId, props.assessmentId, controller.signal);
       if (!alive) return;
       setAttempt(row);
       setReview(false);
@@ -153,7 +153,7 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     setPending("save");
     setError(undefined);
     try {
-      const updated = await api.saveAnswer(props.guideId, props.assessmentId, row.id, { questionId: q.id, response: answer, operationId: answerOperation.id });
+      const updated = await api().saveAnswer(props.guideId, props.assessmentId, row.id, { questionId: q.id, response: answer, operationId: answerOperation.id });
       if (!alive) return false;
       setAttempt(updated);
       loadDraft(updated, activeIndex());
@@ -185,7 +185,7 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     setError(undefined);
     submitOperation ??= crypto.randomUUID();
     try {
-      const updated = await api.submitAttempt(props.guideId, props.assessmentId, row.id, submitOperation);
+      const updated = await api().submitAttempt(props.guideId, props.assessmentId, row.id, submitOperation);
       if (!alive) return;
       setAttempt(updated);
       setConfirmOpen(false);
@@ -193,7 +193,7 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       if (!alive) return;
       // A lost response does not prove submission failed. Recover the server result first.
       try {
-        const latest = await api.getAttempt(props.guideId, props.assessmentId, row.id);
+        const latest = await api().getAttempt(props.guideId, props.assessmentId, row.id);
         if (!alive) return;
         if (latest.status === "finalized") {
           setAttempt(latest);
