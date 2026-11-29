@@ -18,6 +18,7 @@ import {
 } from "../../../../lib/api/modules/learning-guides.api";
 import { completionMode } from "../../../../lib/learning/completion-modes";
 import {
+  learningGuidePath,
   learningLibraryPath,
   learningEditPath,
   learningStructurePath,
@@ -201,7 +202,7 @@ export default function LearningGuideOverviewPage() {
                           <Show when={nextStep()}>
                             {(step) => (
                               <a class="ui-button" data-variant="primary" href={learningStudyPath(row.id, step().id)}>
-                                {nodes.progress.percent === 100 ? "Review guide" : enrollment()?.resumeNodeId ? "Continue studying" : "Start studying"}
+                                {nodes.progress.percent === 100 ? "Review guide" : enrollment()?.resumeNodeId === step().id ? "Continue studying" : "Start studying"}
                               </a>
                             )}
                           </Show>
@@ -210,7 +211,7 @@ export default function LearningGuideOverviewPage() {
                             <summary class="ui-button list-none cursor-pointer" data-variant="ghost">{exportPending() ? "Exporting…" : "Export & copy"}</summary>
                             <div class="absolute left-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] sm:left-auto sm:right-0 space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
                               <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => void downloadExport("json")}>{exportPending() === "json" ? "Exporting JSON…" : "Export JSON"}</Button>
-                              <Button class="w-full justify-start" variant="ghost" disabled={exportPending()} onClick={() => void downloadExport("markdown")}>{exportPending() === "markdown" ? "Exporting Markdown…" : "Export Markdown"}</Button>
+                              <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => void downloadExport("markdown")}>{exportPending() === "markdown" ? "Exporting Markdown…" : "Export Markdown"}</Button>
                               <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => setCopyOpen(true)}>Duplicate guide</Button>
                               <p class="px-2 text-xs text-muted">{GUIDE_EXPORT_SCOPE_HINT}</p>
                             </div>
@@ -224,7 +225,7 @@ export default function LearningGuideOverviewPage() {
                             <h2 id="guide-curriculum-heading" class="text-xl font-semibold tracking-tight">Curriculum</h2>
                             <span class="text-sm text-muted">{nodes.nodes.length} steps</span>
                           </div>
-                          <GuideOutline guideId={row.id} nodes={nodes.nodes} />
+                          <GuideOutline searchable guideId={row.id} nodes={nodes.nodes} currentNodeId={nextStep()?.id} />
                           <details class="mt-5 border-t border-line pt-4" open={nodes.nodes.length === 0}>
                             <summary class="cursor-pointer text-sm font-medium text-brand">Add root step</summary>
                             <form class="mt-3 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void addRootStep(); }}>
@@ -245,7 +246,7 @@ export default function LearningGuideOverviewPage() {
                           <Show when={nextStep()}>
                             {(step) => (
                               <section class="rounded-panel border border-line bg-surface p-5">
-                                <p class="text-xs font-semibold uppercase tracking-widest text-muted">Resume point</p>
+                                <p class="text-xs font-semibold uppercase tracking-widest text-muted">{enrollment()?.resumeNodeId === step().id ? "Resume point" : "Suggested next step"}</p>
                                 <a class="mt-2 block break-words text-lg font-semibold text-brand hover:underline" href={learningStudyPath(row.id, step().id)}>{step().title} →</a>
                                 <Show when={enrollment()?.lastActivityAt}>
                                   <p class="mt-2 text-xs text-muted">Last studied {new Date(enrollment()!.lastActivityAt!).toLocaleDateString()}</p>
