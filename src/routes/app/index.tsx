@@ -183,7 +183,7 @@ export default function DashboardPage() {
   const week = () => latestWeekCounts(activity());
 
   return (
-    <AppPageContainer>
+    <AppPageContainer layout="wide">
       <Title>Dashboard — Practice</Title>
 
       <Show
@@ -194,21 +194,38 @@ export default function DashboardPage() {
           </div>
         }
       >
-        <div class="space-y-6">
+        <div class="space-y-8 lg:space-y-10">
           <DashboardPageHeader
             platforms={summaryStatus() === "ready" ? platforms() : undefined}
           />
 
           <LearningWelcomeBanner authStatus={() => auth.status()} />
 
-          <DashboardContinueLearningSection
+          <div class="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] xl:items-start">
+            <div class="min-w-0">
+              <DashboardContinueLearningSection
             status={learningStatus()}
             items={learningItems()}
             errorMessage={learningError()}
             onRetry={() => void loadContinueLearning()}
           />
+            </div>
+            <div class="min-w-0">
+              <DashboardActivitySection
+                status={activityStatus()}
+                data={activity()}
+                errorMessage={activityError()}
+                onRetry={() => void loadActivity()}
+              />
+            </div>
+          </div>
 
-          <Switch>
+          <section aria-labelledby="overview-coding-progress" class="space-y-4">
+            <header>
+              <h2 id="overview-coding-progress" class="text-xl font-semibold tracking-tight">Coding practice</h2>
+              <p class="mt-1 text-sm text-muted">Your problem-solving progress and next steps.</p>
+            </header>
+            <Switch>
             <Match when={summaryStatus() === "ready" && overall()}>
               {(counts) => (
                 <>
@@ -242,6 +259,7 @@ export default function DashboardPage() {
               </div>
             </Match>
           </Switch>
+          </section>
 
           <Show when={isDiscoverFullEnabled()}>
             <DiscoverLaunchBanner />
@@ -257,21 +275,16 @@ export default function DashboardPage() {
             onRetry={() => void loadPreviews()}
           />
 
-          <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
-            <div class="space-y-6">
+          <section aria-labelledby="overview-breakdown" class="space-y-4">
+            <h2 id="overview-breakdown" class="text-xl font-semibold tracking-tight">Your practice by topic and platform</h2>
+            <div class="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start">
               <DashboardTopicProgressList topics={topics()} />
-              <Show when={isDiscoverFullEnabled()}>
-                <DiscoverPeopleLikeYouCard />
-              </Show>
               <DashboardPlatformGrid platforms={platforms()} />
             </div>
-            <DashboardActivitySection
-              status={activityStatus()}
-              data={activity()}
-              errorMessage={activityError()}
-              onRetry={() => void loadActivity()}
-            />
-          </div>
+            <Show when={isDiscoverFullEnabled()}>
+              <DiscoverPeopleLikeYouCard />
+            </Show>
+          </section>
         </div>
       </Show>
     </AppPageContainer>
