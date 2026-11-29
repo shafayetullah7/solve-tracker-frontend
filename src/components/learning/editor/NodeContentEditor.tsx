@@ -97,6 +97,15 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const [attemptedSnapshot, setAttemptedSnapshot] = createSignal("");
   const [saving, setSaving] = createSignal(false);
   const [preview, setPreview] = createSignal(false);
+  const [copyStatus, setCopyStatus] = createSignal("");
+  async function copyDraft() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(blocks(), null, 2));
+      setCopyStatus("Draft copied as JSON.");
+    } catch {
+      setCopyStatus("Clipboard unavailable. Keep this editor open and copy the affected content manually.");
+    }
+  }
   const snapshot = createMemo(() => JSON.stringify(blocks()));
   const dirty = () => snapshot() !== savedSnapshot();
   const busy = () => saving() || props.savePending || Boolean(props.disabled);
@@ -259,7 +268,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
       </header>
-      <Show when={props.error}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
+      <Show when={props.error}>{(message) => <div class="space-y-2"><FormAlert variant="error">{message()}</FormAlert><Button variant="secondary" onClick={() => void copyDraft()}>Copy draft</Button><p class="text-xs text-muted" role="status">{copyStatus()}</p></div>}</Show>
       <Show when={preview()} fallback={
         <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled}>
           <div class="flex flex-wrap items-center gap-2">
