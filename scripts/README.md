@@ -28,3 +28,18 @@ node scripts/verify-learning-beta-flag-build.mjs
 ```
 
 Asserts learning is always on in the client bundle; wired from `solve-tracker-backend` via `BETA_FLAG_BUILD=1 node scripts/verify-learning-7h.mjs`.
+
+## Workspace redesign QA
+
+On the redesign branch, use the pinned Node and pnpm versions:
+
+```bash
+nvm use
+node scripts/verify-workspace-redesign.mjs
+```
+
+The runner installs the frozen lockfile, typechecks, lints, runs Vitest and creates a production-mode smoke build with a local public origin. It fails at the first unsuccessful gate. It does not deploy or change the lockfile.
+
+For SSR verification, start the built server with your existing local environment, then run `node scripts/verify-deploy.mjs` in another terminal. Authenticated browser verification requires a running compatible backend and a dedicated test account with representative data.
+
+The branch-only Workspace redesign QA workflow runs the same runner on pushes to feature/workspace-redesign. A green run is not evidence of authenticated visual quality.
