@@ -128,11 +128,12 @@ export default function ProblemEdit() {
   }
 
   return (
-    <>
+    <div class="workspace-form">
       <Title>Edit problem — Practice</Title>
       <header class="mb-8 flex flex-wrap items-start justify-between gap-4 max-w-2xl">
         <div>
-          <h1 class="text-page font-semibold tracking-tight">Edit problem</h1>
+          <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
+          <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Edit problem</h1>
           <p class="mt-2 text-muted">Update fields or change which topics apply.</p>
         </div>
         <a
@@ -161,7 +162,7 @@ export default function ProblemEdit() {
         </Match>
         <Match when={loadStatus() === "ready"}>
           <Panel title="Problem details">
-            <form class="max-w-2xl space-y-4" novalidate onSubmit={onSubmit}>
+            <form class="space-y-5" novalidate onSubmit={onSubmit}>
               <ProblemFormFields
                 mode="edit"
                 formId={FORM_ID}
@@ -202,7 +203,7 @@ export default function ProblemEdit() {
                     : undefined
                 }
               />
-              <div class="flex flex-wrap gap-3">
+              <div class="workspace-form-actions">
                 <Button type="submit" disabled={problemForm.pending()}>
                   {problemForm.pending() ? "Saving…" : "Save changes"}
                 </Button>
@@ -218,6 +219,6 @@ export default function ProblemEdit() {
           </Panel>
         </Match>
       </Switch>
-    </>
+    </div>
   );
 }
