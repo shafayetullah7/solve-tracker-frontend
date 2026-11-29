@@ -58,7 +58,7 @@ describe("DashboardContinueLearningSection", () => {
       "href",
       "/app/learning/new",
     );
-    expect(view.getByRole("link", { name: "import" })).toHaveAttribute(
+    expect(view.getByRole("link", { name: /^import$/i })).toHaveAttribute(
       "href",
       "/app/learning/import",
     );
