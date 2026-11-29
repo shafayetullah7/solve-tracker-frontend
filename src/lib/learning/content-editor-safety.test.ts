@@ -28,6 +28,19 @@ describe("unreadableContentBlocks", () => {
     ])).toEqual([0, 1, 2]);
   });
 
+  test("accepts native callouts and refuses unknown tones or future fields", () => {
+    expect(unreadableContentBlocks([
+      block("callout", { tone: "note", title: "Remember", body: "**Ownership**" }),
+      block("callout", { tone: "tip", title: "Practical Rust", body: "" }),
+      block("callout", { tone: "warning", title: "No null dereference", body: "Use Option<T>" }),
+    ])).toEqual([]);
+    expect(unreadableContentBlocks([
+      block("callout", { tone: "danger", title: "Unknown", body: "Text" }),
+      block("callout", { tone: "note", title: "Malformed" }),
+      block("callout", { tone: "note", title: "Unknown field", body: "Text", html: "<script>" }),
+    ])).toEqual([0, 1, 2]);
+  });
+
   test("blocks unsupported types and corrupt payloads before save", () => {
     expect(unreadableContentBlocks([
       block("text", { body: "Valid" }),
