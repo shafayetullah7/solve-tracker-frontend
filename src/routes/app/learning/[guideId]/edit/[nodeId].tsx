@@ -132,6 +132,7 @@ export default function LearningNodeEditPage() {
       const retryableOrConflict =
         !(cause instanceof ApiError) ||
         cause.status === 409 ||
+        (cause.kind === "http" && cause.status !== undefined && cause.status >= 500) ||
         cause.kind === "network" ||
         cause.kind === "timeout" ||
         cause.kind === "contract";
