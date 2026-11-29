@@ -130,15 +130,16 @@ export default function ProblemNew() {
   });
 
   return (
-    <>
+    <div class="workspace-form">
       <Title>Add problem — Practice</Title>
       <header class="mb-8 max-w-2xl">
-        <h1 class="text-page font-semibold tracking-tight">Add a problem</h1>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Add a problem</h1>
         <p class="mt-2 text-muted">Save a practice problem link and organize it with your topics.</p>
       </header>
 
       <Panel title="Problem details" description="Required fields are title and URL.">
-        <form class="max-w-2xl space-y-4" novalidate onSubmit={onSubmit}>
+        <form class="space-y-5" novalidate onSubmit={onSubmit}>
           <ProblemFormFields
             mode="create"
             formId={FORM_ID}
@@ -179,11 +180,11 @@ export default function ProblemNew() {
                 : undefined
             }
           />
-          <div class="flex flex-wrap gap-3">
+          <div class="workspace-form-actions">
             <Button type="submit" disabled={form.pending()}>
               {form.pending() ? "Saving…" : "Save problem"}
             </Button>
-            <a class="ui-button" data-variant="secondary" href={paths.app.problems()}>
+            <a class="ui-button" data-variant="secondary" href={studyReturn() ?? paths.app.problems()}>
               Cancel
             </a>
           </div>
@@ -200,6 +201,6 @@ export default function ProblemNew() {
           You&apos;ll return to your guide step after saving.
         </p>
       </Show>
-    </>
+    </div>
   );
 }
