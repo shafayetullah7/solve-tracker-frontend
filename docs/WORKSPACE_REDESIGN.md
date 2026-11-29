@@ -114,3 +114,17 @@ Use `node scripts/verify-workspace-redesign.mjs` locally after nvm use, or inspe
 - Apply theme-aware platform icon fill inside the authenticated workspace, retaining public brand colors. Use semantic activity-chart fill colors #818b97 (light) and #9ca6b3 (dark). Static contrast against the corresponding surface is 3.46:1 and 6.94:1. Ensure modal backdrops stay neutral black in both themes and cap dialog height/width.
 - No runtime or dependency changes. Container queries require modern browser support. These are source-level changes, not verified rendered layouts. Before release, inspect 320/360/390/768/1024/1280/1440/1920px, short landscape and 200% zoom, both sidebar states and all appearance preferences; verify actual overflow, dialog reachability, keyboard focus, chart contrast and dense curricula. Include public/shared components in the regression pass.
 - Next: Phase 8.6 accessibility and interaction polish. Node-dependent and browser verification remain deferred.
+
+
+## Phase 8.6 — Accessibility and interaction polish
+
+- Add a keyboard-visible skip link to the authenticated main region, focus main after pathname transitions (without overriding hash navigation), and improve drawer focus fallback and disabled-control filtering.
+- Confirmation dialogs use unique generated title IDs where no explicit ID is supplied, describe their content, initially focus the safe cancel action, and avoid duplicate cancellation on controlled close. Profile editor dialogs associate descriptions and avoid the same duplicate-close behavior.
+- Use ordinary links with aria-current for URL-driven guide library filters, and contextual accessible names for repeated problem actions.
+- Discovery search now guards stale asynchronous responses, supports arrow-key navigation, explicit active-option selection, Escape dismissal and pointer selection, and distinguishes searching, empty results and failure with retry. Add visible active-option styling and screen-reader announcements.
+- Add forced-colors indicators and focus styling without changing the approved palette. Update component tests and add Discovery search regression tests.
+- Source-level implementation only: all accumulated changes still need full TypeScript, lint, Vitest, production build and browser verification. In particular, verify unique ID support against the pinned Solid 2 runtime, modal initial/return focus, route transitions, search pointer/touch and keyboard behavior, zoom, forced colors and screen-reader behavior. Do not claim WCAG compliance based on source changes alone.
+
+## Handoff to Phase 9 and 10
+
+All planned Phase 8 implementation passes are committed. The redesign is not ready to merge or release until verification succeeds. Use the existing branch QA workflow or local runner (Node 26.13.1 and pnpm 12.18.0), then test the deployed-mode SSR smoke checks and authenticated screens against a compatible test backend. Fix failures before final visual acceptance. Keep assessment authoring, richer content types and lossless portability as separately scoped functional work.
