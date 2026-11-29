@@ -39,6 +39,21 @@ describe("NodeContentEditor", () => {
     expect(screen.getByText("Interrupt handlers run when an event occurs.")).toBeInTheDocument();
   });
 
+  test("draft preview uses the same safe formatted reading view as study mode", async () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), {
+      target: { value: "## Borrowing\nRust uses **ownership** to prevent unsafe access." },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
+    await flush();
+    expect(screen.getByRole("heading", { level: 3, name: "Borrowing" })).toBeInTheDocument();
+    expect(screen.getByText("ownership", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText(/Draft preview · Includes unsaved edits/)).toBeInTheDocument();
+  });
+
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
