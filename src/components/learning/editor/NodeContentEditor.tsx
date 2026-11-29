@@ -5,6 +5,7 @@ import { learningStudyPath } from "../../../lib/learning/paths";
 import { unreadableContentBlocks } from "../../../lib/learning/content-editor-safety";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
+import { ReadingMarkup } from "../blocks/ReadingMarkup";
 
 type DraftBlock = ReplaceNodeContentInput["blocks"][number];
 
@@ -273,6 +274,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
       </header>
+      <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
       <Show when={unreadable.length > 0}>
         <div class="space-y-2">
           <FormAlert variant="error">This step contains unrecognized or malformed content blocks. Editing and saving are disabled so the original blocks cannot be overwritten. The server still retains them.</FormAlert>
@@ -324,6 +326,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                   aria-label="Reading text"
                   value={textBlock().payload.body}
                   onInput={(event) => updateText(index(), event.currentTarget.value)}
+                  aria-describedby="reading-format-help"
                 />
               )}
             </Show>
@@ -458,7 +461,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <p class="text-xs text-muted">Draft preview · Includes unsaved edits</p>
           <For each={blocks()}>{(block) => (
             <div class="min-w-0">
-              <Show when={block.type === "text" ? block : false}>{(row) => <p class="study-prose">{row().payload.body}</p>}</Show>
+              <Show when={block.type === "text" ? block : false}>{(row) => <ReadingMarkup body={row().payload.body} />}</Show>
               <Show when={block.type === "code" ? block : false}>{(row) => <div class="study-code"><p class="border-b border-line px-4 py-2 text-xs text-muted">{row().payload.language || "Code"}</p><pre><code>{row().payload.body}</code></pre></div>}</Show>
               <Show when={block.type === "checklist" ? block : false}>{(row) => <section class="study-activity"><h2 class="font-semibold">Checklist</h2><ul class="mt-2 list-disc space-y-2 pl-5"><For each={row().payload.items}>{(item) => <li>{item.label}</li>}</For></ul></section>}</Show>
               <Show when={block.type === "link" || block.type === "problem" ? block : false}>{(row) => <div class="study-resource"><p class="text-xs uppercase text-muted">{row().type}</p><p class="font-medium">{row().payload.label}</p><p class="break-all text-sm text-muted">{row().payload.url}</p></div>}</Show>
