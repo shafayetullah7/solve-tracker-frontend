@@ -19,7 +19,7 @@ export const WELCOME_BANNER_BODY =
   "Build study guides or track coding problems — pick a starting point below. You can use both anytime; nothing is locked in.";
 
 export const GUIDE_EXPORT_SCOPE_HINT =
-  "JSON v1 preserves supported curriculum blocks, not assessments, attempts, personal records or media bytes. Markdown export is lossy; Markdown import reads headings only.";
+  "JSON v1 preserves supported curriculum blocks but excludes assessment definitions, personal progress and media bytes. Guides containing assessment references cannot be exported or duplicated yet. Markdown export is lossy; Markdown import preserves headings, plain text and fenced code.";
 
 /** Optional `VITE_BETA_FEEDBACK_URL` (https or mailto) for learning beta feedback. */
 export function learningBetaFeedbackHref(): string | undefined {
