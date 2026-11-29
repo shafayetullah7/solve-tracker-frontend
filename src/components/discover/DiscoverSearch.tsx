@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router";
-import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import {
   createDiscoverApi,
   type DiscoverPersonCard,
@@ -59,7 +59,7 @@ export function DiscoverSearch() {
           setStatus("error");
         }
       }, DEBOUNCE_MS);
-      onCleanup(() => { clearTimeout(timer); generation++; });
+      return () => { clearTimeout(timer); generation++; };
     },
   );
 
