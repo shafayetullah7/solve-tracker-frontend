@@ -140,15 +140,17 @@ export default function LearningNodeEditPage() {
 
   function structureApi(): StructureApi {
     const g = params.guideId;
+    const n = params.nodeId;
+    const version = generation;
     async function mutation(task: () => Promise<unknown>) {
       if (dirty() || savePending() || structurePending()) throw new Error("Save content changes before editing structure.");
       setStructurePending(true);
       try {
         const result = await task();
-        await reloadStructure();
+        if (current(g, n, version)) await reloadStructure();
         return result;
       } finally {
-        setStructurePending(false);
+        if (current(g, n, version)) setStructurePending(false);
       }
     }
     return {
@@ -182,11 +184,11 @@ export default function LearningNodeEditPage() {
               <h2 class="mb-3 font-semibold">Curriculum</h2>
               <GuideOutline guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
             </aside>
-            <main class="author-editor">
+            <section class="author-editor" aria-label="Content editor">
               <Show when={params.nodeId} keyed>
                 {(_id) => <NodeContentEditor guideId={params.guideId} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} disabled={structurePending()} />}
               </Show>
-            </main>
+            </section>
             <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
               <h2 class="mb-3 font-semibold">Step settings</h2>
               <Show when={dirty()}><p class="mb-3 text-xs text-muted">Save your content edits before changing the curriculum.</p></Show>
