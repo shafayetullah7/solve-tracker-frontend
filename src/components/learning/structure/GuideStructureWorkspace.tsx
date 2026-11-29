@@ -1,7 +1,6 @@
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type {
   MoveNodeInput,
-  NodeResponse,
   TreeResponse,
 } from "../../../lib/api/modules/learning-guides.api";
 import {
@@ -78,7 +77,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
     const node = selected();
     if (node) setTitleDraft(node.title);
   };
-  createEffect(() => [selected()?.id, selected()?.title] as const, () => { syncTitle(); });
+  createEffect(() => [selected()?.id, selected()?.title] as const, ([, title]) => { if (title !== undefined) setTitleDraft(title); });
 
   async function runMutation(task: () => Promise<unknown>) {
     if (busy()) return;
@@ -100,11 +99,13 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
     parentId: string | null,
     beforeNodeId: string | null,
   ) {
+    const api = props.api;
+    const revision = props.tree.structureRevision;
     await runMutation(() =>
-      props.api.moveNode(nodeId, {
+      api.moveNode(nodeId, {
         parentId,
         beforeNodeId,
-        expectedStructureRevision: props.tree.structureRevision,
+        expectedStructureRevision: revision,
         operationId: crypto.randomUUID(),
       }),
     );
@@ -139,10 +140,12 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
     if (!node) return;
     const title = titleDraft().trim();
     if (!title) return;
+    const api = props.api;
+    const revision = props.tree.structureRevision;
     await runMutation(() =>
-      props.api.patchNode(node.id, {
+      api.patchNode(node.id, {
         title,
-        expectedStructureRevision: props.tree.structureRevision,
+        expectedStructureRevision: revision,
         operationId: crypto.randomUUID(),
       }),
     );
@@ -152,14 +155,16 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
     const parent = selected();
     if (!parent) return;
     const title = "New step";
+    const api = props.api;
+    const revision = props.tree.structureRevision;
     await runMutation(() =>
-      props.api.createNode({
+      api.createNode({
         title,
         parentId: parent.id,
         beforeNodeId: null,
         required: true,
         completionMode: completionMode.Structural,
-        expectedStructureRevision: props.tree.structureRevision,
+        expectedStructureRevision: revision,
         operationId: crypto.randomUUID(),
       }),
     );
@@ -168,10 +173,23 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
   async function confirmDelete() {
     const node = selected();
     if (!node) return;
+    const api = props.api;
+    const revision = props.tree.structureRevision;
     await runMutation(() =>
-      props.api.deleteNode(node.id, props.tree.structureRevision),
+      api.deleteNode(node.id, revision),
     );
     setDeleteOpen(false);
+  }
+
+  async function restore(itemId: string) {
+    const api = props.api;
+    const revision = props.tree.structureRevision;
+    await runMutation(() => api.restoreNode(itemId, {
+      parentId: null,
+      beforeNodeId: null,
+      expectedStructureRevision: revision,
+      operationId: crypto.randomUUID(),
+    }));
   }
 
   function onTreeKeyDown(event: KeyboardEvent) {
@@ -306,16 +324,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                       type="button"
                       variant="secondary"
                       disabled={busy()}
-                      onClick={() =>
-                        void runMutation(() =>
-                          props.api.restoreNode(item.id, {
-                            parentId: null,
-                            beforeNodeId: null,
-                            expectedStructureRevision: props.tree.structureRevision,
-                            operationId: crypto.randomUUID(),
-                          }),
-                        )
-                      }
+                      onClick={() => void restore(item.id)}
                     >
                       Restore
                     </Button>
