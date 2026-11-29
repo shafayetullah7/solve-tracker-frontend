@@ -5,7 +5,7 @@ import { DiscoverStarterLists } from "../../../components/discover/DiscoverStart
 import { DiscoverTopicChip } from "../../../components/discover/DiscoverTopicChip";
 import { DiscoverPatternCard } from "../../../components/discover/DiscoverPatternCard";
 import { Button } from "../../../components/ui/Button";
-import { FormAlert } from "../../../components/ui/FormAlert";
+import { WorkspaceContentState } from "../../../components/app/WorkspaceContentState";
 import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../lib/auth/context";
 import {
@@ -78,10 +78,10 @@ export default function DiscoverForYouPage() {
           <LoadingPlaceholder lines={6} />
         </Match>
         <Match when={status() === "error"}>
-          <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setReloadSeed((n) => n + 1)}>Try again</Button></div>
+          <WorkspaceContentState kind="error" title="Could not load Discover." description={error()} actions={<Button variant="secondary" onClick={() => setReloadSeed((n) => n + 1)}>Try again</Button>} />
         </Match>
         <Match when={status() === "ready"}>
-          <Show when={sections().length === 0}><section class="rounded-panel border border-dashed border-line bg-surface p-8 text-center"><h2 class="font-semibold">Nothing to explore yet</h2><p class="mt-2 text-sm text-muted">Try searching for a topic or person using the search above.</p></section></Show>
+          <Show when={sections().length === 0}><WorkspaceContentState title="Nothing to explore yet" description="Try searching for a topic or person using the search above." /></Show>
           <For each={sections()}>
             {(section) => (
               <Switch>
