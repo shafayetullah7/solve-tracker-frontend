@@ -118,13 +118,13 @@ export default function LearningStructurePage() {
             <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>Try again</Button></div>
           </Match>
           <Match when={status() === "ready" && guide() && tree()}>
-            <Show when={guide()} keyed>
+            <Show when={guide()}>
               {(row) => (
                 <Show when={tree()}>
                   {(nodes) => (
                     <GuideStructureWorkspace
-                      guideId={row.id}
-                      guideTitle={row.title}
+                      guideId={row().id}
+                      guideTitle={row().title}
                       tree={nodes()}
                       selectedId={selectedId()}
                       onSelect={selectNode}
