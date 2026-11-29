@@ -14,7 +14,7 @@ function onlyKeys(value: Record<string, unknown>, allowed: readonly string[]): b
 
 /**
  * Never allow a read-modify-write editor to rewrite a block it cannot decode.
- * The server's six current block types are supported; future/invalid payloads
+ * The server's current block types are supported; future/invalid payloads
  * must be preserved on the server until a compatible editor is available.
  */
 export function unreadableContentBlocks(blocks: readonly ContentBlock[]): number[] {
@@ -27,6 +27,12 @@ export function unreadableContentBlocks(blocks: readonly ContentBlock[]): number
     switch (block.type) {
       case "text":
         supported = typeof payload.body === "string" && onlyKeys(payload, ["body"]);
+        break;
+      case "callout":
+        supported = (payload.tone === "note" || payload.tone === "tip" || payload.tone === "warning") &&
+          typeof payload.title === "string" && payload.title.length <= 160 &&
+          typeof payload.body === "string" && payload.body.length <= 64000 &&
+          onlyKeys(payload, ["tone", "title", "body"]);
         break;
       case "code":
         supported = typeof payload.body === "string" && optionalString(payload.language) &&
