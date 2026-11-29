@@ -42,7 +42,8 @@ export function DashboardActivityChart(props: DashboardActivityChartProps) {
             <li class="flex min-w-[3rem] flex-1 flex-col items-center gap-2">
               <div class="flex h-32 w-full items-end justify-center gap-1">
                 <div
-                  class={["dashboard-chart-added w-[45%] rounded-t-sm", dark() ? "bg-[#3a4541]" : "bg-muted/45"]}
+                  class="dashboard-chart-added w-[45%] rounded-t-sm"
+                  data-dark={dark() ? "true" : undefined}
                   style={{ height: `${barHeight(row.added)}px` }}
                   title={`${formatWeekLabel(row.weekStart)}: ${row.added} added`}
                 />
@@ -66,7 +67,8 @@ export function DashboardActivityChart(props: DashboardActivityChartProps) {
       >
         <span class="inline-flex items-center gap-1.5">
           <span
-            class={["dashboard-chart-added size-2 rounded-sm", dark() ? "bg-[#3a4541]" : "bg-muted/45"]}
+            class="dashboard-chart-added size-2 rounded-sm"
+            data-dark={dark() ? "true" : undefined}
             aria-hidden="true"
           />
           Added
