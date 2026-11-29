@@ -1,4 +1,6 @@
 import { Title } from "@solidjs/meta";
+import { WorkspacePageHeader } from "../../../components/app/WorkspacePageHeader";
+import { WorkspaceContentState } from "../../../components/app/WorkspaceContentState";
 import { useLocation, useNavigate } from "@solidjs/router";
 import {
   createEffect,
@@ -285,12 +287,7 @@ export default function ProblemsIndex() {
   return (
     <>
       <Title>Library — Practice</Title>
-      <header class="mb-7 flex flex-wrap items-start justify-between gap-4">
-        <div class="min-w-0 space-y-1">
-          <p class="text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
-          <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Your problem library</h1>
-          <p class="text-sm text-muted">Find, organize and revisit your saved problems.</p>
-          <LibraryProgressStrip
+      <WorkspacePageHeader class="mb-8" eyebrow="Coding practice" title="Your problem library" description="Find, organize and revisit your saved problems." metadata={<LibraryProgressStrip
             loadStatus={progressStatus}
             overall={overallProgress}
             errorMessage={progressError}
@@ -298,12 +295,7 @@ export default function ProblemsIndex() {
               listStatus() === "ready" ? listMeta().total : undefined
             }
             listReady={() => listStatus() === "ready"}
-          />
-        </div>
-        <a class="ui-button shrink-0" data-variant="primary" href={addHref()}>
-          Add problem
-        </a>
-      </header>
+          />} actions={<a class="ui-button" data-variant="primary" href={addHref()}>Add problem</a>} />
 
       <Show when={showTopicBanner()}>
         <p class="mb-4 text-sm text-muted">
@@ -347,18 +339,7 @@ export default function ProblemsIndex() {
             <LoadingPlaceholder variant="row" lines={3} />
           </Match>
           <Match when={listStatus() === "unavailable"}>
-            <p class="text-muted">{listMessage()}</p>
-            <Show when={hasActiveBrowseFilters(location.search)}>
-              <a
-                class="mt-2 inline-block text-sm text-brand underline-offset-4 hover:underline"
-                href={browseClearHref()}
-              >
-                Clear filters
-              </a>
-            </Show>
-            <Button class="mt-4" variant="secondary" onClick={() => void loadList()}>
-              Try again
-            </Button>
+            <WorkspaceContentState inset kind="error" title="Could not load problems" description={listMessage()} actions={<><Button variant="secondary" onClick={() => void loadList()}>Try again</Button><Show when={hasActiveBrowseFilters(location.search)}><a class="ui-button" data-variant="ghost" href={browseClearHref()}>Clear filters</a></Show></>} />
           </Match>
           <Match
             when={
@@ -367,13 +348,7 @@ export default function ProblemsIndex() {
               !hasActiveBrowseFilters(location.search)
             }
           >
-            <p class="text-muted">
-              No problems yet.{" "}
-              <a class="text-brand underline-offset-4 hover:underline" href={addHref()}>
-                Add your first problem
-              </a>{" "}
-              or create topics to organize them.
-            </p>
+            <WorkspaceContentState inset title="No problems yet." description="Save a problem you want to solve or revisit. Use topics to organize your practice." actions={<a class="ui-button" data-variant="primary" href={addHref()}>Add your first problem</a>} />
           </Match>
           <Match
             when={
@@ -382,13 +357,7 @@ export default function ProblemsIndex() {
               hasActiveBrowseFilters(location.search)
             }
           >
-            <p class="text-muted">No problems match these filters.</p>
-            <a
-              class="mt-2 inline-block text-sm text-brand underline-offset-4 hover:underline"
-              href={browseClearHref()}
-            >
-              Clear filters
-            </a>
+            <WorkspaceContentState inset title="No problems match these filters." description="Try a different search or remove filters to see more problems." actions={<a class="ui-button" data-variant="secondary" href={browseClearHref()}>Clear filters</a>} />
           </Match>
           <Match when={listStatus() === "ready" && listMeta().total > 0}>
             <ul class="-mx-4 divide-y divide-line sm:-mx-5">
@@ -410,7 +379,7 @@ export default function ProblemsIndex() {
               </For>
             </ul>
 
-            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <div class="workspace-collection-footer mt-3">
               <p class="text-sm text-muted tabular-nums" role="status">
                 Page {listMeta().page} of {totalPages()} · {listMeta().total} results
               </p>
