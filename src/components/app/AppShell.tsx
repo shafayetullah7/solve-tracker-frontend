@@ -54,7 +54,7 @@ export function AppShell(props: ParentProps) {
   }
 
   let menuButtonRef: HTMLButtonElement | undefined;
-  let previousPath = location.pathname;
+  let previousPath: string | undefined;
   let mainRef: HTMLElement | undefined;
 
   function closeDrawer() {
@@ -67,16 +67,16 @@ export function AppShell(props: ParentProps) {
   }
 
   createEffect(
-    () => location.pathname,
-    (path) => {
-      const changed = path !== previousPath;
+    () => ({ path: location.pathname, hash: location.hash, focused: isStudy() }),
+    ({ path, hash, focused }) => {
+      const changed = previousPath !== undefined && path !== previousPath;
       previousPath = path;
       setDrawerOpen(false);
       setLabOpen(false);
-      if (!isStudy()) setStudySidebarOverride(undefined);
+      if (!focused) setStudySidebarOverride(undefined);
       if (changed) {
-        if (isStudy()) mainRef?.scrollTo?.({ top: 0 });
-        if (!location.hash) requestAnimationFrame(() => { if (location.pathname === path) mainRef?.focus({ preventScroll: true }); });
+        if (focused) mainRef?.scrollTo?.({ top: 0 });
+        if (!hash) requestAnimationFrame(() => { if (location.pathname === path) mainRef?.focus({ preventScroll: true }); });
       }
     },
   );
