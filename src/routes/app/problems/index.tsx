@@ -396,7 +396,8 @@ export default function ProblemsIndex() {
                 {(problem) => (
                   <ProblemLibraryRow
                     problem={problem}
-                    statusPending={statusPendingId() !== undefined}
+                    statusPending={statusPendingId() === problem.id}
+                    actionsDisabled={statusPendingId() !== undefined}
                     statusErrorMessage={
                       statusError()?.id === problem.id
                         ? statusError()!.message
