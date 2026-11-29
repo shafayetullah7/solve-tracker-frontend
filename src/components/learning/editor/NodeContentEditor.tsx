@@ -3,6 +3,8 @@ import { useBeforeLeave } from "@solidjs/router";
 import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
 import { unreadableContentBlocks } from "../../../lib/learning/content-editor-safety";
+import { applyReadingFormat, type ReadingFormat } from "../../../lib/learning/reading-formatting";
+import { ReadingFormatToolbar } from "./ReadingFormatToolbar";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 import { ReadingMarkup } from "../blocks/ReadingMarkup";
@@ -98,6 +100,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const [blocks, setBlocks] = createSignal<DraftBlock[]>(initialDraft);
   const [keys, setKeys] = createSignal(initialDraft.map((_, index) => index));
   let nextKey = initialDraft.length;
+  const readingEditors = new Map<number, HTMLTextAreaElement>();
+  const [formatWarning, setFormatWarning] = createSignal("");
   const [savedSnapshot, setSavedSnapshot] = createSignal(JSON.stringify(initialDraft));
   const [attemptedSnapshot, setAttemptedSnapshot] = createSignal("");
   const [saving, setSaving] = createSignal(false);
@@ -206,6 +210,26 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     });
   }
 
+  function formatText(index: number, blockKey: number, format: ReadingFormat) {
+    if (busy()) return;
+    const textarea = readingEditors.get(blockKey);
+    const block = blocks()[index];
+    if (!textarea || !block || block.type !== "text") return;
+    const result = applyReadingFormat(block.payload.body, textarea.selectionStart, textarea.selectionEnd, format);
+    if (result.text.length > 64000) {
+      setFormatWarning("This reading block has reached the 64,000-character limit. Shorten it before adding more formatting.");
+      return;
+    }
+    setFormatWarning("");
+    updateText(index, result.text);
+    queueMicrotask(() => {
+      const field = readingEditors.get(blockKey);
+      if (!field) return;
+      field.focus();
+      field.setSelectionRange(result.selectionStart, result.selectionEnd);
+    });
+  }
+
   function updateText(index: number, body: string) {
     setBlocks((current) =>
       current.map((block, i) =>
@@ -275,6 +299,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         </div>
       </header>
       <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
+      <Show when={formatWarning()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
       <Show when={unreadable.length > 0}>
         <div class="space-y-2">
           <FormAlert variant="error">This step contains unrecognized or malformed content blocks. Editing and saving are disabled so the original blocks cannot be overwritten. The server still retains them.</FormAlert>
@@ -321,13 +346,17 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             </div>
             <Show when={(() => { const value = block(); return value.type === "text" ? value : false; })()}>
               {(textBlock) => (
-                <textarea
+                <div class="space-y-2">
+                  <ReadingFormatToolbar disabled={busy()} onFormat={(format) => formatText(index(), _key, format)} />
+                  <textarea
+                  ref={(element) => readingEditors.set(_key, element)}
                   class="ui-field author-reading-input min-h-[8rem] w-full resize-y" maxlength={64000}
                   aria-label="Reading text"
                   value={textBlock().payload.body}
                   onInput={(event) => updateText(index(), event.currentTarget.value)}
                   aria-describedby="reading-format-help"
                 />
+                </div>
               )}
             </Show>
             <Show when={(() => { const value = block(); return value.type === "code" ? value : false; })()}>
