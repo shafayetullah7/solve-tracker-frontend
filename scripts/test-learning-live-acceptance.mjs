@@ -1,0 +1,251 @@
+#!/usr/bin/env node
+/**
+ * Phase 1E: live, same-origin acceptance for the production frontend proxy
+ * connected to the real Nest backend and disposable PostgreSQL test database.
+ * This is not a browser automation test; client-side interactions still need
+ * a browser pass before the release gate is satisfied.
+ *
+ * Run after building both repositories and migrating TEST_DATABASE_URL.
+ * The backend must be checked out at ./backend on the same feature branch.
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const backendRoot = resolve(root, "backend");
+const base = "http://127.0.0.1:3001";
+const backendBase = "http://127.0.0.1:3000";
+const origin = "http://localhost:3001";
+const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? "";
+if (!new URL(testDatabaseUrl).pathname.endsWith("_test")) {
+  throw new Error("Phase 1E refuses to run without TEST_DATABASE_URL ending in _test.");
+}
+for (const file of [resolve(root, "dist/server/node.js"), resolve(backendRoot, "dist/main.js")]) {
+  if (!existsSync(file)) throw new Error("Build both feature branches before Phase 1E acceptance: " + file);
+}
+
+let assertions = 0;
+function check(condition, label) {
+  assert.ok(condition, label);
+  assertions++;
+}
+const children = [];
+function launch(label, cwd, entry) {
+  const child = spawn(process.execPath, [entry], {
+    cwd,
+    env: {
+      ...process.env,
+      NODE_ENV: "test",
+      DATABASE_URL: testDatabaseUrl,
+      API_PROXY_TARGET: backendBase,
+      PORT: label === "frontend" ? "3001" : "3000",
+      HOST: "127.0.0.1",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let tail = "";
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.on("data", (chunk) => { tail = (tail + chunk.toString()).slice(-4000); });
+  }
+  children.push({ label, child, readLog: () => tail });
+}
+function cleanup() {
+  for (const { child } of children) if (child.exitCode === null) child.kill("SIGTERM");
+}
+async function ready(url, statuses, label) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const stopped = children.find(({ child }) => child.exitCode !== null);
+    if (stopped) throw new Error(stopped.label + " exited early (" + stopped.child.exitCode + ").");
+    try {
+      const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(1800) });
+      if (statuses.includes(res.status)) return;
+    } catch {
+      // Production servers are still starting; retry briefly.
+    }
+    await new Promise((resolveWait) => setTimeout(resolveWait, 400));
+  }
+  throw new Error(label + " did not start.");
+}
+
+async function call(path, options = {}) {
+  const { method = "GET", cookie, body } = options;
+  const headers = { Origin: origin };
+  if (cookie) headers.Cookie = cookie;
+  if (method !== "GET") headers["X-Requested-With"] = "practice";
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(base + "/api" + path, {
+    method, headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    redirect: "manual",
+    signal: AbortSignal.timeout(8000),
+  });
+  const responseText = await res.text();
+  let data;
+  try { data = JSON.parse(responseText); } catch { data = responseText; }
+  return { res, data };
+}
+function expectStatus(result, status, label) {
+  assert.equal(
+    result.res.status, status,
+    label + " (body: " + JSON.stringify(result.data).slice(0, 450) + ")",
+  );
+  assertions++;
+}
+async function identity(label) {
+  const email = "learning-acceptance-" + label + "-" + randomUUID() + "@example.test";
+  const password = "Learning test password 2026!";
+  expectStatus(await call("/auth/register", {
+    method: "POST", body: { name: "Acceptance " + label, email, password },
+  }), 201, label + " registered through frontend proxy");
+  const login = await call("/auth/login", { method: "POST", body: { email, password } });
+  expectStatus(login, 200, label + " logged in through frontend proxy");
+  const cookies = login.res.headers.getSetCookie().map((row) => row.split(";")[0]).join("; ");
+  check(cookies.includes("="), label + " received session cookies");
+  const session = await call("/auth/session", { cookie: cookies });
+  expectStatus(session, 200, label + " session resolves through frontend proxy");
+  check(session.data.user?.email === email, label + " isolated authenticated session");
+  return { email, cookie: cookies };
+}
+function uuid() { return randomUUID(); }
+
+async function run() {
+  launch("backend", backendRoot, "dist/main.js");
+  await ready(backendBase + "/auth/session", [401, 403], "backend");
+  launch("frontend", root, "dist/server/node.js");
+  await ready(base + "/login", [200], "frontend SSR");
+  const anonymous = await fetch(base + "/app/learning", { redirect: "manual" });
+  check(anonymous.status === 302 && anonymous.headers.get("location")?.startsWith("/login"),
+    "anonymous learning route requires login");
+  const userA = await identity("a");
+  const userB = await identity("b");
+
+  const protectedPage = await fetch(base + "/app/learning", {
+    redirect: "manual", headers: { Cookie: userA.cookie },
+  });
+  check(protectedPage.status === 200, "authenticated learning page is served by the frontend");
+  check((protectedPage.headers.get("cache-control") ?? "").includes("no-store"),
+    "authenticated HTML is non-cacheable");
+
+  const guideTitle = "Live acceptance " + uuid().slice(0, 8);
+  const guide = await call("/learning/guides", {
+    method: "POST", cookie: userA.cookie,
+    body: { title: guideTitle, description: "", operationId: uuid() },
+  });
+  expectStatus(guide, 201, "create private guide");
+  const guideId = guide.data.resourceId;
+  const before = await call("/learning/guides/" + guideId + "/tree", { cookie: userA.cookie });
+  expectStatus(before, 200, "read initial curriculum tree");
+  check(before.data.nodes.length === 0, "new guide begins empty");
+
+  const createNode = await call("/learning/guides/" + guideId + "/nodes", {
+    method: "POST", cookie: userA.cookie,
+    body: {
+      title: "Embedded Rust foundations", parentId: null, beforeNodeId: null,
+      expectedStructureRevision: before.data.structureRevision, operationId: uuid(),
+    },
+  });
+  expectStatus(createNode, 201, "create curriculum step");
+  const nodeId = createNode.data.resourceId;
+  const tree = await call("/learning/guides/" + guideId + "/tree", { cookie: userA.cookie });
+  expectStatus(tree, 200, "retrieve updated curriculum tree");
+  const node = tree.data.nodes.find((item) => item.id === nodeId);
+  check(Boolean(node), "new curriculum step is listed");
+
+  const operationId = uuid();
+  const body = {
+    expectedContentRevision: node.contentRevision, operationId,
+    blocks: [
+      { type: "text", payload: { body: "Ownership and borrowing protect memory safety." } },
+      { type: "code", payload: { language: "rust", body: "fn main() {}" } },
+    ],
+  };
+  const url = "/learning/guides/" + guideId + "/nodes/" + nodeId + "/content";
+  expectStatus(await call(url, { method: "PUT", cookie: userA.cookie, body }), 200,
+    "save content through frontend proxy");
+  const read = await call(url, { cookie: userA.cookie });
+  expectStatus(read, 200, "reload persisted lesson content");
+  check(read.data.blocks.length === 2 && read.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
+    "lesson text and code survive save/reload");
+
+  const retry = await call(url, { method: "PUT", cookie: userA.cookie, body });
+  expectStatus(retry, 200, "retry identical operation after simulated response loss");
+  check(retry.data.replayed === true, "retry is idempotent");
+  const changed = await call(url, { method: "PUT", cookie: userA.cookie, body: {
+    ...body, blocks: [{ type: "text", payload: { body: "Different content" } }],
+  } });
+  check(changed.res.status === 409 && changed.data.code === "LEARNING_OPERATION_CONFLICT",
+    "same operation cannot be used with different lesson content");
+  const stale = await call(url, { method: "PUT", cookie: userA.cookie, body: {
+    ...body, operationId: uuid(), blocks: [{ type: "text", payload: { body: "Stale tab" } }],
+  } });
+  check(stale.res.status === 409 && stale.data.code === "LEARNING_REVISION_CONFLICT",
+    "stale editor cannot overwrite saved lesson content");
+  const unchanged = await call(url, { cookie: userA.cookie });
+  check(unchanged.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
+    "conflict leaves committed lesson unchanged");
+
+  for (const path of ["/learning/guides/" + guideId, url, "/learning/guides/" + guideId + "/export?format=json"]) {
+    const denied = await call(path, { cookie: userB.cookie });
+    check(denied.res.status === 404, "second learner cannot access private guide: " + path);
+  }
+
+  const markdown = [
+    "# Rust foundations", "Read about ownership.", "",
+    "~~~rust", "## Not a curriculum step", "fn main() {}", "~~~",
+    "## Practice", "Explain references.",
+  ].join("\n");
+  const preview = await call("/learning/imports/preview", {
+    method: "POST", cookie: userA.cookie, body: { format: "markdown", content: markdown },
+  });
+  expectStatus(preview, 201, "preview Markdown through frontend proxy");
+  check(preview.data.guidePreview?.nodeCount === 2, "code-fence headings are ignored");
+  const commit = await call("/learning/imports/" + preview.data.importId + "/commit", {
+    method: "POST", cookie: userA.cookie, body: { operationId: uuid() },
+  });
+  expectStatus(commit, 201, "commit imported Markdown");
+  const importedId = commit.data.resourceId;
+  const importedTree = await call("/learning/guides/" + importedId + "/tree", { cookie: userA.cookie });
+  check(importedTree.data.nodes.length === 2, "imported guide has expected two steps");
+  const rootNode = importedTree.data.nodes.find((item) => item.title === "Rust foundations");
+  const rootContent = await call(
+    "/learning/guides/" + importedId + "/nodes/" + rootNode.id + "/content",
+    { cookie: userA.cookie },
+  );
+  check(rootContent.data.blocks?.length === 2 &&
+    rootContent.data.blocks[0].payload.body === "Read about ownership." &&
+    rootContent.data.blocks[1].payload.body.includes("## Not a curriculum step"),
+    "imported reading text and fenced code remain intact");
+
+  const exported = await call("/learning/guides/" + importedId + "/export?format=json", {
+    cookie: userA.cookie,
+  });
+  expectStatus(exported, 200, "export persisted guide in portable JSON");
+  check(exported.data.nodes?.length === 2, "export preserves curriculum structure");
+  check(exported.data.nodes[0].blocks?.length === 2, "export preserves supported lesson blocks");
+  const markdownExport = await call("/learning/guides/" + importedId + "/export?format=markdown", {
+    cookie: userA.cookie,
+  });
+  expectStatus(markdownExport, 200, "export Markdown");
+  check(typeof markdownExport.data === "string" &&
+    markdownExport.data.includes("Read about ownership.") &&
+    markdownExport.data.includes("## Practice"), "Markdown export preserves readable content");
+
+  console.log("Phase 1E live integration passed: " + assertions + " assertions through the production frontend API proxy.");
+}
+
+try {
+  await run();
+} catch (error) {
+  console.error("Phase 1E live acceptance failed:", error instanceof Error ? error.message : error);
+  for (const { label, readLog } of children) {
+    const snippet = readLog();
+    if (snippet) console.error(label + " startup log (tail):\n" + snippet.slice(-800));
+  }
+  process.exitCode = 1;
+} finally {
+  cleanup();
+}
