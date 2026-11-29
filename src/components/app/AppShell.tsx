@@ -9,10 +9,42 @@ import { AppSidebar } from "./AppSidebar";
 
 const DRAWER_ID = "app-shell-drawer";
 const DASHBOARD_PATH = appHome();
+const APPEARANCE_KEY = "practice.workspace.appearance";
+const SIDEBAR_KEY = "practice.workspace.sidebar";
+type Appearance = "light" | "dark" | "system";
+
+function readPreference(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function writePreference(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* Storage can be unavailable. */ }
+}
 
 export function AppShell(props: ParentProps) {
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = createSignal(false);
+  const [appearance, setAppearance] = createSignal<Appearance>("system");
+  const [collapsed, setCollapsed] = createSignal(false);
+
+  onSettled(() => {
+    const saved = readPreference(APPEARANCE_KEY);
+    if (saved === "light" || saved === "dark" || saved === "system") setAppearance(saved);
+    setCollapsed(readPreference(SIDEBAR_KEY) === "collapsed");
+  });
+
+  function changeAppearance(value: string) {
+    if (value !== "light" && value !== "dark" && value !== "system") return;
+    setAppearance(value);
+    writePreference(APPEARANCE_KEY, value);
+  }
+
+  function toggleSidebar() {
+    const next = !collapsed();
+    setCollapsed(next);
+    writePreference(SIDEBAR_KEY, next ? "collapsed" : "expanded");
+  }
+
   let menuButtonRef: HTMLButtonElement | undefined;
 
   function closeDrawer() {
@@ -65,7 +97,7 @@ export function AppShell(props: ParentProps) {
   );
 
   return (
-    <div class="flex h-dvh max-h-dvh min-h-0 w-full flex-1 flex-col overflow-hidden bg-canvas md:flex-row">
+    <div class="workspace-shell flex h-dvh max-h-dvh min-h-0 w-full flex-1 flex-col overflow-hidden md:flex-row" data-appearance={appearance()} data-sidebar={collapsed() ? "collapsed" : "expanded"}>
       <header class="flex items-center justify-between gap-4 border-b border-line bg-surface px-5 py-3 md:hidden">
         <PracticeBrandLink href={DASHBOARD_PATH} />
         <button
@@ -82,10 +114,10 @@ export function AppShell(props: ParentProps) {
       </header>
 
       <aside
-        class="sticky top-0 z-10 hidden h-dvh max-h-dvh w-64 shrink-0 flex-col overflow-y-auto overscroll-y-contain border-r border-line bg-surface md:flex"
+        class="workspace-sidebar sticky top-0 z-10 hidden h-dvh max-h-dvh shrink-0 flex-col overflow-y-auto overscroll-y-contain border-r border-line bg-surface md:flex"
         aria-label="Sidebar"
       >
-        <AppSidebar variant="rail" />
+        <AppSidebar variant="rail" collapsed={collapsed()} />
       </aside>
 
       <Show when={drawerOpen()}>
@@ -109,6 +141,32 @@ export function AppShell(props: ParentProps) {
       </Show>
 
       <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div class="workspace-header flex shrink-0 items-center justify-between gap-3 px-4 md:px-6">
+          <div class="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              class="workspace-icon-button hidden md:inline-flex"
+              aria-label={collapsed() ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!collapsed()}
+              onClick={toggleSidebar}
+            >
+              <IconMenu class="h-5 w-5" />
+            </button>
+            <span class="hidden text-sm font-medium text-muted md:inline">Personal workspace</span>
+          </div>
+          <label class="flex items-center gap-2 text-sm text-muted">
+            <span>Appearance</span>
+            <select
+              class="min-h-9 rounded-control border border-line bg-surface px-2 text-sm text-ink"
+              value={appearance()}
+              onChange={(event) => changeAppearance(event.currentTarget.value)}
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+        </div>
         <main
           id="main-content"
           tabindex="-1"
