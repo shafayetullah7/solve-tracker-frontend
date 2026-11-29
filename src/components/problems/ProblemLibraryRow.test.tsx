@@ -36,8 +36,8 @@ describe("ProblemLibraryRow", () => {
       </ul>
     ));
 
-    expect(screen.getByRole("link", { name: "Open" })).toBeVisible();
-    expect(screen.getByRole("button", { name: /Mark solved/i })).toBeVisible();
+    expect(screen.getByRole("link", { name: /Open Two Sum/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Mark solved.*Two Sum/i })).toBeVisible();
     expect(screen.getByText("More")).toBeVisible();
     expect(screen.queryByRole("link", { name: "View" })).not.toBeInTheDocument();
   });
