@@ -32,6 +32,7 @@ export default function LearningStudyPage() {
   const [retry, setRetry] = createSignal(0);
   const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
   let loadAbort: AbortController | undefined;
+  let resumeAbort: AbortController | undefined;
   let focusRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 
   function isCurrent(guideId: string, nodeId: string, signal: AbortSignal) {
@@ -56,11 +57,15 @@ export default function LearningStudyPage() {
       setContent(contentRow);
       setStatus("ready");
       if (recordResume) {
+        resumeAbort?.abort();
+        const resumeController = new AbortController();
+        resumeAbort = resumeController;
+        const resumeSignal = resumeController.signal;
         try {
-          await api.resume(guideId, { nodeId, expectedStructureRevision: treeRow.structureRevision, operationId: crypto.randomUUID() }, signal);
-          if (isCurrent(guideId, nodeId, signal)) setResumeWarning(undefined);
+          await api.resume(guideId, { nodeId, expectedStructureRevision: treeRow.structureRevision, operationId: crypto.randomUUID() }, resumeSignal);
+          if (isCurrent(guideId, nodeId, resumeSignal)) setResumeWarning(undefined);
         } catch {
-          if (isCurrent(guideId, nodeId, signal)) setResumeWarning("Your reading position could not be saved. You can still study this step.");
+          if (isCurrent(guideId, nodeId, resumeSignal)) setResumeWarning("Your reading position could not be saved. You can still study this step.");
         }
       }
     } catch (cause: unknown) {
@@ -81,6 +86,7 @@ export default function LearningStudyPage() {
       void loadWorkspace(guideId, nodeId, true);
       onCleanup(() => {
         loadAbort?.abort();
+        resumeAbort?.abort();
         if (focusRefreshTimer) clearTimeout(focusRefreshTimer);
       });
     },
