@@ -51,17 +51,17 @@ export function DashboardActivitySection(props: DashboardActivitySectionProps) {
   return (
     <section
       aria-labelledby="dashboard-activity"
-      class="rounded-panel border border-line bg-[#0f1513] px-5 py-5 text-[#e8eeec] shadow-panel"
+      class="min-w-0 rounded-panel border border-line bg-surface px-5 py-5 text-ink"
     >
       <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 id="dashboard-activity" class="text-section font-semibold text-white">
+          <h2 id="dashboard-activity" class="text-section font-semibold text-ink">
             Activity
           </h2>
-          <p class="mt-1 text-label text-[#9aa8a3]">{DASHBOARD_ACTIVITY_SUBTITLE}</p>
+          <p class="mt-1 text-label text-muted">{DASHBOARD_ACTIVITY_SUBTITLE}</p>
         </div>
         <Show when={props.status === "ready" && props.data}>
-          {(data) => <DashboardStreakBadge streak={data().streak} dark />}
+          {(data) => <DashboardStreakBadge streak={data().streak} />}
         </Show>
       </div>
       <Switch>
@@ -72,7 +72,7 @@ export function DashboardActivitySection(props: DashboardActivitySectionProps) {
         </Match>
         <Match when={props.status === "error"}>
           <div class="mt-4 space-y-4" role="alert">
-            <p class="text-[#9aa8a3]">{props.errorMessage ?? "Could not load activity."}</p>
+            <p class="text-muted">{props.errorMessage ?? "Could not load activity."}</p>
             {props.onRetry ? (
               <Button variant="secondary" onClick={() => props.onRetry!()}>
                 Try again
@@ -84,7 +84,7 @@ export function DashboardActivitySection(props: DashboardActivitySectionProps) {
           {(data) => (
             <>
               {isActivityEmpty(data()) ? (
-                <p class="mt-4 text-[#9aa8a3]">
+                <p class="mt-4 text-muted">
                   {props.readOnly ? (
                     "No activity in this window yet."
                   ) : (
@@ -105,17 +105,17 @@ export function DashboardActivitySection(props: DashboardActivitySectionProps) {
                 <div class="mt-4">
                   <Show when={chartData()}>
                     {(cd) => (
-                      <DashboardActivityChart data={cd()} dark showTable />
+                      <DashboardActivityChart data={cd()} showTable />
                     )}
                   </Show>
-                  <ul class="mt-6 space-y-3 border-t border-[#2a3330] pt-4" role="list">
+                  <ul class="mt-6 space-y-3 border-t border-line pt-4" role="list">
                     <For each={recentWeekRows()}>
                       {(row) => (
                         <li class="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                          <span class="font-medium text-white">
+                          <span class="font-medium text-ink">
                             {formatWeekRangeLabel(row.weekStart)}
                           </span>
-                          <span class="text-[#9aa8a3] tabular-nums">
+                          <span class="text-muted tabular-nums">
                             Added: {row.added} · Solved: {row.solved}
                           </span>
                         </li>
@@ -123,7 +123,7 @@ export function DashboardActivitySection(props: DashboardActivitySectionProps) {
                     </For>
                   </ul>
                   <p class="mt-4 flex flex-wrap items-center justify-between gap-2 text-label">
-                    <span class="text-[#9aa8a3]">{momentumLabel(data()) ?? ""}</span>
+                    <span class="text-muted">{momentumLabel(data()) ?? ""}</span>
                   </p>
                 </div>
               )}
