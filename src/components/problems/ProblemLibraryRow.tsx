@@ -79,12 +79,13 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open
+            Open<span class="sr-only"> {props.problem.title} (opens in a new tab)</span>
           </a>
           <Button
             variant={completionButtonVariant(props.problem.status)}
             disabled={props.statusPending || props.actionsDisabled}
             aria-busy={props.statusPending}
+            aria-label={`${completionButtonLabel(props.problem.status, props.statusPending)}: ${props.problem.title}`}
             onClick={() => props.onToggleCompletion()}
           >
             {completionButtonLabel(props.problem.status, props.statusPending)}
@@ -92,7 +93,7 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
           <details class="problem-row-more relative">
             <summary
               class="ui-button cursor-pointer list-none [&::-webkit-details-marker]:hidden"
-              aria-label="More actions"
+              aria-label={`More actions for ${props.problem.title}`}
             >
               More
             </summary>
@@ -101,14 +102,14 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
                 class="block rounded-control px-3 py-2 text-sm hover:bg-surface-muted"
                 href={problemEditPath(props.problem.id)}
               >
-                Edit
+                Edit<span class="sr-only"> {props.problem.title}</span>
               </a>
               <button
                 type="button"
                 class="block w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft"
                 onClick={() => props.onDelete()}
               >
-                Delete
+                Delete<span class="sr-only"> {props.problem.title}</span>
               </button>
             </div>
           </details>
