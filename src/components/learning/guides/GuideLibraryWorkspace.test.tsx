@@ -96,7 +96,7 @@ describe("GuideLibraryWorkspace", () => {
     flush();
     await waitFor(() => expect(apiMocks.list).toHaveBeenCalled());
     expect(apiMocks.list.mock.calls.at(-1)?.[0]).toMatchObject({ status: "archived" });
-    expect(view.getByRole("tab", { name: "Archived" })).toHaveAttribute("aria-selected", "true");
+    expect(view.getByRole("link", { name: "Archived" })).toHaveAttribute("aria-current", "page");
   });
 
   test("archive calls lifecycle", async () => {
