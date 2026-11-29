@@ -166,9 +166,9 @@ export default function LearningNodeEditPage() {
             <header class="author-context">
               <a class="learning-context-title min-w-0 break-words font-semibold hover:text-brand" href={learningGuidePath(params.guideId)}>{guide()!.title}</a>
               <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
-                <button type="button" class="ui-button author-desktop-outline-toggle" data-variant="ghost" aria-controls="author-outline" aria-expanded={outlineOpen()} onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
-                <button type="button" class="ui-button author-mobile-outline-toggle" data-variant="secondary" aria-controls="author-outline" aria-expanded={mobileOutlineOpen()} onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Outline</button>
-                <button type="button" class="ui-button" data-variant="secondary" aria-controls="author-inspector" aria-expanded={inspectorOpen()} onClick={() => setInspectorOpen(!inspectorOpen())}>Step settings</button>
+                <button type="button" class="ui-button author-desktop-outline-toggle" data-variant="ghost" aria-controls="author-outline" aria-expanded={outlineOpen() ? "true" : "false"} onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
+                <button type="button" class="ui-button author-mobile-outline-toggle" data-variant="secondary" aria-controls="author-outline" aria-expanded={mobileOutlineOpen() ? "true" : "false"} onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Outline</button>
+                <button type="button" class="ui-button" data-variant="secondary" aria-controls="author-inspector" aria-expanded={inspectorOpen() ? "true" : "false"} onClick={() => setInspectorOpen(!inspectorOpen())}>Step settings</button>
                 <a class="ui-button" data-variant="ghost" href={learningStructurePath(params.guideId, params.nodeId)}>Manage all steps</a>
               </div>
             </header>
