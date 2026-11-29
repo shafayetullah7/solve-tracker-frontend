@@ -208,30 +208,27 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
             }}
           />
         </div>
-        <div
-          role="tablist"
+        <nav
           aria-label="Guide library filter"
           class="inline-flex rounded-panel border border-line bg-surface p-1"
         >
           <a
-            role="tab"
             class="ui-button inline-flex min-h-11 px-4"
             data-variant={statusTab() === "active" ? "primary" : "ghost"}
-            aria-selected={statusTab() === "active" ? "true" : "false"}
+            aria-current={statusTab() === "active" ? "page" : undefined}
             href={libraryTabHref("active", listQuery())}
           >
             Active
           </a>
           <a
-            role="tab"
             class="ui-button inline-flex min-h-11 px-4"
             data-variant={statusTab() === "archived" ? "primary" : "ghost"}
-            aria-selected={statusTab() === "archived" ? "true" : "false"}
+            aria-current={statusTab() === "archived" ? "page" : undefined}
             href={libraryTabHref("archived", listQuery())}
           >
             Archived
           </a>
-        </div>
+        </nav>
       </div>
 
       <Switch>
