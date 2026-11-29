@@ -12,6 +12,9 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      VITE_PUBLIC_SITE_URL: http://localhost:3001
+      API_PROXY_TARGET: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
         with:
