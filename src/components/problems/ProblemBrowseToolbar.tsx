@@ -52,7 +52,7 @@ type ProblemBrowseToolbarProps = {
 
 const FIELD = "ui-field min-h-10 w-full py-2 text-label";
 const ADVANCED_TOGGLE =
-  "ui-field flex size-[2.75rem] shrink-0 items-center justify-center !p-0 text-muted transition-transform hover:bg-surface-muted";
+  "ui-button min-h-11 w-full gap-2 text-muted";
 const SEARCH_DEBOUNCE_MS = 400;
 
 type LegendProps = { children: string };
@@ -213,11 +213,11 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-12 md:items-end">
           <input
             id={`${formId}-q`}
-            class={`${FIELD} sm:col-span-2 md:col-span-5`}
+            class={`${FIELD} sm:col-span-2 md:col-span-4`}
             type="search"
             value={q()}
             aria-label="Search title or platform problem id"
-            placeholder="Search title or platform id…"
+            placeholder="Search problems…"
             onInput={(event) => setQ(event.currentTarget.value)}
           />
 
@@ -253,7 +253,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
             }}
           >
             <option value="">Any platform</option>
-            <Show when={platformNotReady()}>
+            <Show when={platformNotReady() && !platformError()}>
               <option value="" disabled>
                 Loading platforms…
               </option>
@@ -265,7 +265,8 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
 
           <button
             type="button"
-            class={`${ADVANCED_TOGGLE} sm:col-span-2 sm:justify-self-end md:col-span-1 md:justify-self-end`}
+            class={`${ADVANCED_TOGGLE} sm:col-span-2 md:col-span-2`}
+            data-variant="secondary"
             aria-expanded={advancedOpen() ? "true" : "false"}
             aria-controls={advancedPanelId}
             aria-label={
@@ -275,6 +276,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
             }
             onClick={toggleAdvanced}
           >
+            <span>Filters</span>
             <span
               aria-hidden="true"
               class={[
