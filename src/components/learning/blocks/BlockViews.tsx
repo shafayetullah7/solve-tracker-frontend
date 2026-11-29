@@ -3,9 +3,17 @@ import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api"
 import { learningAssessmentPath } from "../../../lib/learning/paths";
 import { ProblemBlockPanel } from "./ProblemBlockPanel";
 import { ReadingMarkup } from "./ReadingMarkup";
+import { CalloutBlock, type CalloutPayload } from "./CalloutBlock";
 
 function textBody(payload: Record<string, unknown>): string {
   return typeof payload.body === "string" ? payload.body : "";
+}
+
+function calloutPayload(payload: Record<string, unknown>): CalloutPayload | undefined {
+  const tone = payload.tone;
+  if ((tone !== "note" && tone !== "tip" && tone !== "warning") ||
+    typeof payload.title !== "string" || typeof payload.body !== "string") return;
+  return { tone, title: payload.title, body: payload.body };
 }
 
 function codeBody(payload: Record<string, unknown>): { language?: string; body: string } {
@@ -81,6 +89,11 @@ export function BlockList(props: {
             </Show>
             <Show when={block.type === "code"}>
               <CodeSnippet payload={block.payload} />
+            </Show>
+            <Show when={block.type === "callout"}>
+              <Show when={calloutPayload(block.payload)} fallback={<p class="text-sm text-muted">Callout content unavailable.</p>}>
+                {(payload) => <CalloutBlock payload={payload()} />}
+              </Show>
             </Show>
             <Show when={block.type === "link"}>
               {(() => {
