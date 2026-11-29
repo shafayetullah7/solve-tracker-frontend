@@ -54,6 +54,29 @@ describe("NodeContentEditor", () => {
     expect(screen.getByText(/Draft preview · Includes unsaved edits/)).toBeInTheDocument();
   });
 
+  test("formatting toolbar wraps selected reading text and saves the authored Markdown source", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    await flush();
+    const textarea = screen.getByRole("textbox", { name: "Reading text" }) as HTMLTextAreaElement;
+    fireEvent.input(textarea, { target: { value: "Rust borrowing works" } });
+    await flush();
+    textarea.focus();
+    textarea.setSelectionRange(5, 14);
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    await flush();
+    expect(textarea).toHaveValue("Rust **borrowing** works");
+    fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
+    await flush();
+    expect(screen.getByText("borrowing", { selector: "strong" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith([
+      { type: "text", payload: { body: "Rust **borrowing** works" } },
+    ], "1"));
+  });
+
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
