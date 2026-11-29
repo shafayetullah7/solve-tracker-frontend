@@ -28,6 +28,9 @@ export function AppShell(props: ParentProps) {
   const [appearance, setAppearance] = createSignal<Appearance>("system");
   const [collapsed, setCollapsed] = createSignal(false);
   const [labOpen, setLabOpen] = createSignal(false);
+  const isStudy = () => /^\/app\/learning\/[^/]+\/study\/[^/]+\/?$/.test(location.pathname);
+  const [studySidebarOverride, setStudySidebarOverride] = createSignal<boolean>();
+  const sidebarCollapsed = () => isStudy() ? studySidebarOverride() ?? true : collapsed();
 
   onSettled(() => {
     const saved = readPreference(APPEARANCE_KEY);
@@ -42,7 +45,8 @@ export function AppShell(props: ParentProps) {
   }
 
   function toggleSidebar() {
-    const next = !collapsed();
+    const next = !sidebarCollapsed();
+    if (isStudy()) { setStudySidebarOverride(next); return; }
     setCollapsed(next);
     writePreference(SIDEBAR_KEY, next ? "collapsed" : "expanded");
   }
@@ -65,6 +69,8 @@ export function AppShell(props: ParentProps) {
     () => {
       setDrawerOpen(false);
       setLabOpen(false);
+      if (!isStudy()) setStudySidebarOverride(undefined);
+      document.getElementById("main-content")?.scrollTo?.({ top: 0 });
       document.body.style.overflow = "";
     },
   );
@@ -100,7 +106,7 @@ export function AppShell(props: ParentProps) {
   );
 
   return (
-    <div class="workspace-shell flex h-dvh max-h-dvh min-h-0 w-full flex-1 flex-col overflow-hidden md:flex-row" data-appearance={appearance()} data-sidebar={collapsed() ? "collapsed" : "expanded"}>
+    <div class="workspace-shell flex h-dvh max-h-dvh min-h-0 w-full flex-1 flex-col overflow-hidden md:flex-row" data-appearance={appearance()} data-sidebar={sidebarCollapsed() ? "collapsed" : "expanded"}>
       <header class="flex items-center justify-between gap-4 border-b border-line bg-surface px-5 py-3 md:hidden">
         <PracticeBrandLink href={DASHBOARD_PATH} />
         <button
@@ -120,7 +126,7 @@ export function AppShell(props: ParentProps) {
         class="workspace-sidebar sticky top-0 z-10 hidden h-dvh max-h-dvh shrink-0 flex-col overflow-y-auto overscroll-y-contain border-r border-line bg-surface md:flex"
         aria-label="Sidebar"
       >
-        <AppSidebar variant="rail" collapsed={collapsed()} />
+        <AppSidebar variant="rail" collapsed={sidebarCollapsed()} />
       </aside>
 
       <Show when={drawerOpen()}>
@@ -149,8 +155,8 @@ export function AppShell(props: ParentProps) {
             <button
               type="button"
               class="workspace-icon-button hidden md:inline-flex"
-              aria-label={collapsed() ? "Expand sidebar" : "Collapse sidebar"}
-              aria-expanded={!collapsed()}
+              aria-label={sidebarCollapsed() ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed()}
               onClick={toggleSidebar}
             >
               <IconMenu class="h-5 w-5" />
