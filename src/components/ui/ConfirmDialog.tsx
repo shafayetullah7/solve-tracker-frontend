@@ -1,4 +1,4 @@
-import { createEffect } from "solid-js";
+import { createEffect, createUniqueId } from "solid-js";
 import { Button } from "./Button";
 
 export type ConfirmDialogProps = {
@@ -19,14 +19,18 @@ export type ConfirmDialogProps = {
 
 export function ConfirmDialog(props: ConfirmDialogProps) {
   let dialogRef: HTMLDialogElement | undefined;
-  const titleId = () => props.titleId ?? "confirm-dialog-title";
+  const generatedId = createUniqueId();
+  const titleId = () => props.titleId ?? `confirm-dialog-${generatedId}`;
 
   createEffect(
     () => props.open,
     (open) => {
       const dialog = dialogRef;
       if (!dialog) return;
-      if (open && !dialog.open) dialog.showModal();
+      if (open && !dialog.open) {
+        dialog.showModal();
+        dialog.querySelector<HTMLElement>("[data-variant]")?.focus();
+      }
       else if (!open && dialog.open) dialog.close();
     },
   );
@@ -51,7 +55,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         props.onCancel();
       }}
       onClose={() => {
-        if (props.pending) return;
+        if (!props.open || props.pending) return;
         props.onCancel();
       }}
     >
@@ -62,6 +66,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       <div class="ui-dialog-actions mt-6 flex flex-wrap justify-end gap-3">
         <Button
           variant={cancelVariant()}
+          autofocus
           disabled={props.pending}
           onClick={() => props.onCancel()}
         >
