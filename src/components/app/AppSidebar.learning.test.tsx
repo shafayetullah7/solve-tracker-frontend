@@ -61,7 +61,7 @@ describe("AppSidebar learning nav", () => {
     ));
     await flush();
     expect(screen.getByRole("link", { name: "Study guides" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "New guide" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Import guide" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "New guide" })).toHaveAttribute("href", "/app/learning/new");
+    expect(screen.getByRole("link", { name: "Import guide" })).toHaveAttribute("href", "/app/learning/import");
   });
 });
