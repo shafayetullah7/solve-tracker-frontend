@@ -8,6 +8,7 @@ import { ReadingFormatToolbar } from "./ReadingFormatToolbar";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 import { ReadingMarkup } from "../blocks/ReadingMarkup";
+import { CalloutBlock, type CalloutTone } from "../blocks/CalloutBlock";
 
 type DraftBlock = ReplaceNodeContentInput["blocks"][number];
 
@@ -17,6 +18,16 @@ function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
       return {
         type: "text" as const,
         payload: { body: typeof block.payload.body === "string" ? block.payload.body : "" },
+      };
+    }
+    if (block.type === "callout") {
+      return {
+        type: "callout" as const,
+        payload: {
+          tone: block.payload.tone as CalloutTone,
+          title: block.payload.title as string,
+          body: block.payload.body as string,
+        },
       };
     }
     if (block.type === "code") {
@@ -168,6 +179,10 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       setBlocks((current) => [...current, { type: "code", payload: { body: "" } }]);
       return;
     }
+    if (type === "callout") {
+      setBlocks((current) => [...current, { type: "callout", payload: { tone: "note", title: "Important", body: "" } }]);
+      return;
+    }
     if (type === "link") {
       setBlocks((current) => [
         ...current,
@@ -250,6 +265,17 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     );
   }
 
+  function updateCallout(index: number, field: "tone" | "title" | "body", value: string) {
+    setBlocks((current) => current.map((block, i) => {
+      if (i !== index || block.type !== "callout") return block;
+      if (field === "tone") {
+        if (value !== "note" && value !== "tip" && value !== "warning") return block;
+        return { ...block, payload: { ...block.payload, tone: value } };
+      }
+      return { ...block, payload: { ...block.payload, [field]: value } };
+    }));
+  }
+
   function updateChecklistLabel(blockIndex: number, itemIndex: number, label: string) {
     setBlocks((current) =>
       current.map((block, i) => {
@@ -312,7 +338,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled || unreadable.length > 0}>
           <div class="author-insert flex flex-wrap items-center gap-2">
             <span class="mr-1 text-xs font-medium text-muted">Insert</span>
-            <For each={["text", "code", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+            <For each={["text", "code", "callout", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
           </div>
           <Show when={blocks().length === 0}><p class="rounded-panel border border-dashed border-line p-8 text-center text-muted">Start by inserting a content block.</p></Show>
       <For each={keys()}>
@@ -356,6 +382,37 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                   onInput={(event) => updateText(index(), event.currentTarget.value)}
                   aria-describedby="reading-format-help"
                 />
+                </div>
+              )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "callout" ? value : false; })()}>
+              {(callout) => (
+                <div class="space-y-3">
+                  <label class="block space-y-1 text-sm">
+                    <span class="text-muted">Callout type</span>
+                    <select class="ui-field w-full" aria-label="Callout type"
+                      value={callout().payload.tone}
+                      onChange={(event) => updateCallout(index(), "tone", event.currentTarget.value)}
+                    >
+                      <option value="note">Note</option>
+                      <option value="tip">Tip</option>
+                      <option value="warning">Warning</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1 text-sm">
+                    <span class="text-muted">Callout heading</span>
+                    <input class="ui-field w-full" aria-label="Callout heading" maxlength={160}
+                      value={callout().payload.title}
+                      onInput={(event) => updateCallout(index(), "title", event.currentTarget.value)}
+                    />
+                  </label>
+                  <label class="block space-y-1 text-sm">
+                    <span class="text-muted">Callout body (Markdown)</span>
+                    <textarea class="ui-field min-h-[8rem] w-full resize-y" aria-label="Callout body"
+                      maxlength={64000} value={callout().payload.body}
+                      onInput={(event) => updateCallout(index(), "body", event.currentTarget.value)}
+                    />
+                  </label>
                 </div>
               )}
             </Show>
@@ -491,6 +548,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <For each={blocks()}>{(block) => (
             <div class="min-w-0">
               <Show when={block.type === "text" ? block : false}>{(row) => <ReadingMarkup body={row().payload.body} />}</Show>
+              <Show when={block.type === "callout" ? block : false}>{(row) => <CalloutBlock payload={row().payload} />}</Show>
               <Show when={block.type === "code" ? block : false}>{(row) => <div class="study-code"><p class="border-b border-line px-4 py-2 text-xs text-muted">{row().payload.language || "Code"}</p><pre><code>{row().payload.body}</code></pre></div>}</Show>
               <Show when={block.type === "checklist" ? block : false}>{(row) => <section class="study-activity"><h2 class="font-semibold">Checklist</h2><ul class="mt-2 list-disc space-y-2 pl-5"><For each={row().payload.items}>{(item) => <li>{item.label}</li>}</For></ul></section>}</Show>
               <Show when={block.type === "link" || block.type === "problem" ? block : false}>{(row) => <div class="study-resource"><p class="text-xs uppercase text-muted">{row().type}</p><p class="font-medium">{row().payload.label}</p><p class="break-all text-sm text-muted">{row().payload.url}</p></div>}</Show>
