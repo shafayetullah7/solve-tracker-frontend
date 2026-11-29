@@ -6,7 +6,7 @@ import { GuideCreateForm } from "../../../components/learning/guides/GuideCreate
 import { LearningFeatureGate } from "../../../components/learning/LearningFeatureGate";
 import { useAuth } from "../../../lib/auth/context";
 import { createLearningGuidesApi } from "../../../lib/api/modules/learning-guides.api";
-import { learningGuidePath } from "../../../lib/learning/paths";
+import { learningGuidePath, learningImportPath, learningLibraryPath } from "../../../lib/learning/paths";
 
 export default function LearningNewGuidePage() {
   const auth = useAuth();
@@ -37,10 +37,19 @@ export default function LearningNewGuidePage() {
     <LearningFeatureGate>
       <Title>New guide</Title>
       <Meta name="robots" content="noindex" />
-      <AppPageContainer>
-        <div class="mx-auto max-w-lg rounded-panel border border-line bg-surface p-6">
-          <h1 class="mb-4 text-section font-semibold tracking-tight text-ink">New guide</h1>
+      <AppPageContainer layout="reading">
+        <div class="workspace-form space-y-6">
+          <header class="space-y-3">
+            <a href={learningLibraryPath()} class="text-sm font-medium text-brand hover:underline">← All guides</a>
+            <p class="text-xs font-semibold uppercase tracking-widest text-muted">Learning workspace</p>
+            <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Create a study guide</h1>
+            <p class="text-muted">Give your learning path a name. Add curriculum steps and content after creation.</p>
+          </header>
+          <section class="import-surface">
+          <h2 class="mb-5 text-lg font-semibold">Guide details</h2>
           <GuideCreateForm pending={pending()} error={error()} onSubmit={onSubmit} />
+          </section>
+          <p class="text-sm text-muted">Already have a curriculum? <a class="font-medium text-brand hover:underline" href={learningImportPath()}>Import an existing guide</a>.</p>
         </div>
       </AppPageContainer>
     </LearningFeatureGate>
