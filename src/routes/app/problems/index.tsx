@@ -6,6 +6,7 @@ import {
   createSignal,
   For,
   Match,
+  onCleanup,
   Show,
   Switch,
   untrack,
@@ -18,7 +19,6 @@ import { ProblemBrowseFiltersSection } from "../../../components/problems/Proble
 import { ProblemLibraryRow } from "../../../components/problems/ProblemLibraryRow";
 import { Button } from "../../../components/ui/Button";
 import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
-import { Panel } from "../../../components/ui/Panel";
 import { useAuth } from "../../../lib/auth/context";
 import {
   createProblemsApi,
@@ -94,6 +94,9 @@ export default function ProblemsIndex() {
   const [overallProgress, setOverallProgress] = createSignal<ProgressCounts | undefined>();
   const [progressError, setProgressError] = createSignal<string | undefined>();
 
+  let listAbort: AbortController | undefined;
+  onCleanup(() => listAbort?.abort());
+
   let deleteDialogRef: HTMLDialogElement | undefined;
 
   async function loadProgress() {
@@ -130,10 +133,14 @@ export default function ProblemsIndex() {
   }
 
   async function loadList(query = untrack(listQuery)) {
+    listAbort?.abort();
+    const controller = new AbortController();
+    listAbort = controller;
     setListStatus("loading");
     setListMessage(undefined);
     try {
-      const result = await api.list(query);
+      const result = await api.list(query, controller.signal);
+      if (controller.signal.aborted) return;
       setItems(result.items);
       setListMeta({
         page: result.meta.page,
@@ -142,6 +149,7 @@ export default function ProblemsIndex() {
       });
       setListStatus("ready");
     } catch (error) {
+      if (controller.signal.aborted) return;
       setItems([]);
       setListMeta((prev) => ({ ...prev, total: 0 }));
       setListStatus("unavailable");
@@ -197,7 +205,7 @@ export default function ProblemsIndex() {
   }
 
   async function toggleCompletion(problem: ProblemResponse) {
-    if (statusPendingId() === problem.id) return;
+    if (statusPendingId()) return;
     setStatusPendingId(problem.id);
     setStatusError((current) =>
       current?.id === problem.id ? undefined : current,
@@ -211,6 +219,7 @@ export default function ProblemsIndex() {
       setItems((prev) =>
         prev.map((row) => (row.id === updated.id ? updated : row)),
       );
+      await loadList();
       await loadProgress();
     } catch (error) {
       setStatusError({
@@ -276,9 +285,11 @@ export default function ProblemsIndex() {
   return (
     <>
       <Title>Library — Practice</Title>
-      <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <header class="mb-7 flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0 space-y-1">
-          <h1 class="text-page font-semibold tracking-tight">Your problem library</h1>
+          <p class="text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
+          <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Your problem library</h1>
+          <p class="text-sm text-muted">Find, organize and revisit your saved problems.</p>
           <LibraryProgressStrip
             loadStatus={progressStatus}
             overall={overallProgress}
@@ -318,8 +329,8 @@ export default function ProblemsIndex() {
         )}
       </Show>
 
-      <Panel>
-        <div class="sticky top-0 z-10 -mx-5 mb-3 border-b border-line bg-surface px-5 py-2 sm:-mx-6 sm:px-6">
+      <section aria-label="Saved problems" class="rounded-panel border border-line bg-surface">
+        <div class="rounded-t-panel border-b border-line bg-surface p-4 sm:p-5">
           <ProblemBrowseFiltersSection
             searchKey={location.search}
             topics={topics}
@@ -330,6 +341,7 @@ export default function ProblemsIndex() {
           />
         </div>
 
+        <div class="p-4 sm:p-5">
         <Switch>
           <Match when={listStatus() === "loading" || listStatus() === "idle"}>
             <LoadingPlaceholder variant="row" lines={3} />
@@ -379,12 +391,12 @@ export default function ProblemsIndex() {
             </a>
           </Match>
           <Match when={listStatus() === "ready" && listMeta().total > 0}>
-            <ul class="space-y-4">
+            <ul class="-mx-4 divide-y divide-line sm:-mx-5">
               <For each={items()}>
                 {(problem) => (
                   <ProblemLibraryRow
                     problem={problem}
-                    statusPending={statusPendingId() === problem.id}
+                    statusPending={statusPendingId() !== undefined}
                     statusErrorMessage={
                       statusError()?.id === problem.id
                         ? statusError()!.message
@@ -397,7 +409,7 @@ export default function ProblemsIndex() {
               </For>
             </ul>
 
-            <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <p class="text-sm text-muted tabular-nums" role="status">
                 Page {listMeta().page} of {totalPages()} · {listMeta().total} results
               </p>
@@ -420,7 +432,8 @@ export default function ProblemsIndex() {
             </div>
           </Match>
         </Switch>
-      </Panel>
+        </div>
+      </section>
 
       <dialog
         ref={deleteDialogRef}
@@ -446,7 +459,7 @@ export default function ProblemsIndex() {
           </p>
         </Show>
         <div class="mt-6 flex flex-wrap gap-3">
-          <Button disabled={deletePending()} onClick={() => void confirmDelete()}>
+          <Button variant="danger" disabled={deletePending()} onClick={() => void confirmDelete()}>
             {deletePending() ? "Deleting…" : "Delete problem"}
           </Button>
           <Button variant="secondary" disabled={deletePending()} onClick={closeDelete}>
