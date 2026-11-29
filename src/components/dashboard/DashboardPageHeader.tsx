@@ -12,9 +12,10 @@ export function DashboardPageHeader(props: DashboardPageHeaderProps) {
   return (
     <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div class="space-y-2">
-        <h1 class="text-page font-semibold tracking-tight">Your practice</h1>
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Personal workspace</p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Your practice</h1>
         <p class="max-w-xl text-label text-muted">
-          Algorithmic telemetry, deliberate recall intervals, and active problem sets.
+          Continue your learning, pick up a problem, and see how far you have come.
         </p>
       </div>
       <Show when={props.platforms}>
