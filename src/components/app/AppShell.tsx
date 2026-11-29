@@ -28,6 +28,7 @@ export function AppShell(props: ParentProps) {
   const [appearance, setAppearance] = createSignal<Appearance>("system");
   const [collapsed, setCollapsed] = createSignal(false);
   const [labOpen, setLabOpen] = createSignal(false);
+  const labAllowed = () => import.meta.env.DEV && location.pathname.replace(/\/$/, "") === DASHBOARD_PATH.replace(/\/$/, "");
   const isStudy = () => /^\/app\/learning\/[^/]+\/(study|edit|assessments)\/[^/]+\/?$/.test(location.pathname);
   const [studySidebarOverride, setStudySidebarOverride] = createSignal<boolean>();
   const sidebarCollapsed = () => isStudy() ? studySidebarOverride() ?? true : collapsed();
@@ -133,7 +134,7 @@ export function AppShell(props: ParentProps) {
         <div class="fixed inset-0 z-40 md:hidden" aria-hidden="false">
           <button
             type="button"
-            class="absolute inset-0 bg-ink/40"
+            class="absolute inset-0 bg-black/50"
             aria-label="Close navigation menu"
             onClick={closeDrawer}
           />
@@ -142,7 +143,7 @@ export function AppShell(props: ParentProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
-            class="absolute inset-y-0 left-0 z-50 w-64 bg-surface shadow-panel"
+            class="absolute inset-y-0 left-0 z-50 w-64 max-w-full overflow-y-auto bg-surface shadow-panel"
           >
             <AppSidebar variant="drawer" onClose={closeDrawer} />
           </div>
@@ -162,7 +163,7 @@ export function AppShell(props: ParentProps) {
               <IconMenu class="h-5 w-5" />
             </button>
             <span class="hidden text-sm font-medium text-muted md:inline">Personal workspace</span>
-            {import.meta.env.DEV && (
+            {labAllowed() && (
               <button type="button" class="rounded-control px-3 py-2 text-sm font-medium text-brand hover:bg-surface-muted" aria-pressed={labOpen()} onClick={() => setLabOpen(!labOpen())}>
                 {labOpen() ? "Exit design lab" : "Design lab"}
               </button>
@@ -186,7 +187,7 @@ export function AppShell(props: ParentProps) {
           tabindex="-1"
           class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none"
         >
-          <Show when={import.meta.env.DEV && labOpen()} fallback={props.children}>
+          <Show when={labAllowed() && labOpen()} fallback={props.children}>
             <WorkspaceDesignLab />
           </Show>
         </main>
