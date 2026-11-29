@@ -140,10 +140,10 @@ export function AppShell(props: ParentProps) {
       <div inert={drawerOpen()} class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header class="workspace-header flex shrink-0 items-center justify-between gap-3 px-4 md:px-6">
           <div class="flex min-w-0 items-center gap-2">
-            <button ref={menuButtonRef} type="button" class="workspace-icon-button md:hidden" aria-label="Open navigation menu" aria-expanded={drawerOpen()} aria-controls={drawerOpen() ? DRAWER_ID : undefined} onClick={openDrawer}><IconMenu class="h-5 w-5" /></button>
+            <button ref={menuButtonRef} type="button" class="workspace-icon-button shrink-0 md:hidden" aria-label="Open navigation menu" aria-expanded={drawerOpen()} aria-controls={drawerOpen() ? DRAWER_ID : undefined} onClick={openDrawer}><IconMenu class="h-5 w-5" /></button>
             <button
               type="button"
-              class="workspace-icon-button hidden md:inline-flex"
+              class="workspace-icon-button hidden shrink-0 md:inline-flex"
               aria-label={sidebarCollapsed() ? "Expand sidebar" : "Collapse sidebar"}
               aria-expanded={!sidebarCollapsed()}
               aria-controls="workspace-desktop-sidebar"
@@ -177,7 +177,7 @@ export function AppShell(props: ParentProps) {
         <main
           id="main-content"
           tabindex="-1"
-          class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none"
+          class="workspace-main flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none"
         >
           <Show when={labAllowed() && labOpen()} fallback={props.children}>
             <WorkspaceDesignLab />
