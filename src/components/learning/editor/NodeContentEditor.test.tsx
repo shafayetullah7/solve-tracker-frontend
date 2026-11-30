@@ -176,6 +176,28 @@ describe("NodeContentEditor", () => {
     ], "1"));
   });
 
+  test("auto-arranges diagram nodes without changing their identities or connections", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ diagram" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Add node" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Add connection" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Auto arrange" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    const draft = save.mock.calls.at(-1)?.[0] as Array<{ type: string; payload: {
+      nodes: Array<{ id: string; x: number; y: number }>;
+      edges: Array<{ from: string; to: string }>;
+    } }>;
+    expect(draft[0]?.type).toBe("diagram");
+    expect(draft[0]?.payload.nodes.map((n) => n.id)).toEqual(["start", "node1"]);
+    expect(draft[0]?.payload.edges).toEqual([{ from: "start", to: "node1" }]);
+    expect(draft[0]?.payload.nodes[0]?.y).toBeLessThan(draft[0]!.payload.nodes[1]!.y);
+  });
+
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
