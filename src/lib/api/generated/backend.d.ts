@@ -5773,7 +5773,7 @@ export interface operations {
                         type: "image";
                         payload: {
                             /** Format: uuid */
-                            assetId: string;
+                            mediaId: string;
                             altText: string;
                             caption?: string;
                         };
