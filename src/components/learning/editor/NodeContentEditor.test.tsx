@@ -221,14 +221,17 @@ describe("NodeContentEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Save now" }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith([
-      { type: "activity", payload: {
-        title: "Build a sensor driver",
-        instructions: "Implement **safe** register reads.",
-        expectedOutcome: "The driver reads a value.",
-        estimatedMinutes: 30,
-      } },
-    ], "1"));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    const [draft, revision] = save.mock.calls.at(-1)!;
+    expect(revision).toBe("1");
+    expect(draft).toHaveLength(1);
+    expect(draft[0]).toMatchObject({ type: "activity", payload: {
+      title: "Build a sensor driver",
+      instructions: "Implement **safe** register reads.",
+      expectedOutcome: "The driver reads a value.",
+      estimatedMinutes: 30,
+    } });
+    expect(draft[0].payload.activityId).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
   test("blocks saving an activity without instructions", async () => {
