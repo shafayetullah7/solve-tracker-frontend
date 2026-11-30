@@ -140,6 +140,14 @@ The editor currently receives neither `imageUploadsEnabled` nor `uploadImage` fr
 
 New source-level regression tests cover browser-managed multipart headers, conflicting bodies, session refresh and retry, aborts, guide/image validation, and forged or cross-guide receipts. **No tests were executed.** Before release, verify multipart behavior through the SolidStart proxy (including request-size and CSRF headers), avoid duplicate uploads after ambiguous network failures, confirm native decoder availability and persisted filesystem mounts, and resolve the generated types/migration readiness blockers from Phase 2C5J.
 
+## Phase 2C5M — Release hardening of the gated upload panel
+
+**Source committed; execution deferred:** The authoring panel now avoids creating local object URLs/previews for files that fail the accepted type and size policy. Its in-progress upload has a distinct **Cancel upload** action that aborts the active request, avoids inserting a late receipt from an aborted attempt, and tracks each attempt separately so a late response cannot overwrite the state of a newer attempt. The cancellation message explicitly warns that the backend may have finished processing even if the browser aborted; failed/aborted requests must not be treated as proof that no private asset was created. Regression test sources cover unsupported file preview and cancellation with a late successful response.
+
+**Do not interpret cancellation as server rollback.** Avoid automatically retrying ambiguous uploads without checking the result and eventual unreferenced asset cleanup. The feature remains unavailable to normal users because the editor's route still supplies neither the upload enablement flag nor an upload callback.
+
+The SolidStart `/api` proxy's handling of multipart streaming, request body limits, upload errors, cancellation, and headers was **not confirmed by this source inspection**. This must be explicitly checked against the actual route implementation and a running frontend/backend before activation. Sharp remains unpinned and not installed via the committed backend lockfile, and migration/contract/native fixture verification is still outstanding. No builds, tests, migrations, or browser checks were executed.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
