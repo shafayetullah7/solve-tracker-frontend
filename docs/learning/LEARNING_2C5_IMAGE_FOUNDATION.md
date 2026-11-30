@@ -44,6 +44,16 @@ Mock-backed adapter tests cover bounded constructor options, output normalizatio
 
 **Limitations:** Input is still processed in-process using Sharp when opted in; production protection should add concurrency/rate limits, worker isolation/resource constraints if appropriate, timeouts and metrics. An explicit HTTP upload endpoint, storage cleanup/reconciliation, full read/write/database integration and image-block portability are separate later slices.
 
+## Phase 2C5E — Owner-authenticated multipart upload boundary
+
+**Authored, not executed, disabled by default:** `POST /learning/guides/:guideId/images` accepts `multipart/form-data` with exactly one `file` and one `altText` field. Its multipart interceptor buffers at most one 5 MiB file and one 500-byte field, with a total of two parts. It reuses session authentication and origin/`X-Requested-With: practice` CSRF checks. The global security guard was narrowly amended to permit multipart requests on this route only; other non-JSON endpoints remain rejected.
+
+A dedicated guard runs before multipart buffering. It requires **both** `LEARNING_IMAGE_UPLOAD_ENABLED=true` and `LEARNING_IMAGE_DECODER=sharp`; otherwise it returns an unavailable response. It limits requests to 20 upload attempts per user per hour in memory. This is a preliminary per-process throttle, **not** a distributed limiter or abuse-proof CPU/memory budget. Files are then validated, decoded/re-encoded and registered through the existing ownership-scoped ingestion service. Its response returns a private asset ID and safe metadata, never the storage key. The download endpoint from 2C5B remains separate.
+
+**Do not enable yet:** `sharp` is not present in the committed backend dependency manifest or lockfile. An actual native decoder has therefore **not** been proven to work with the upload endpoint. Before deployment, pin and install Sharp with the repo's pnpm version, commit the generated lockfile, run real corrupt/animated/EXIF/huge-image tests, apply migrations, verify Docker filesystem persistence, and run HTTP security/integration tests. Add shared rate limiting, concurrency caps, observability, and durable cleanup for orphaned files before production. No image block/editor UI is connected yet.
+
+The multipart controller and upload guard have source-level regression tests. These checks, the generated OpenAPI snapshot, type generation and all migrations remain **unexecuted** under our deferred-verification policy.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
