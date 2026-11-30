@@ -38,6 +38,19 @@ export function createActivityResponsesApi(client: ApiClient) {
         path: route(guideId, blockId), signal, recoverAuth: true,
       }));
     },
+    async delete(guideId: string, blockId: string, expectedRevision: string): Promise<void> {
+      if (!/^[1-9][0-9]*$/.test(expectedRevision))
+        throw new ApiError("contract", "Invalid saved response revision.");
+      const result = await client.request({
+        path: route(guideId, blockId),
+        method: "DELETE",
+        body: { expectedRevision },
+        recoverAuth: true,
+      });
+      if (!result || typeof result !== "object" || Array.isArray(result) ||
+        (result as Record<string, unknown>).deleted !== true)
+        throw new ApiError("contract", "Invalid response deletion receipt.");
+    },
     async history(guideId: string, blockId: string): Promise<{
       items: { revision: string; body: string; savedAt: string }[];
     }> {
