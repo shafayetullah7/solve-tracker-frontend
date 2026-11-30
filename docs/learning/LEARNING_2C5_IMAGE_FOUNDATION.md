@@ -89,6 +89,21 @@ Both use the configured `LEARNING_IMAGE_STORAGE_DIR` and application database. T
 
 **Outstanding production work:** A durable outbox or controlled hard-delete workflow must handle provider objects during permanent guide/account deletion. Until that is implemented, reconciliation merely *detects* orphaned objects; it does not delete them. Multi-instance leases/advisory locks, crash-resilient worker scheduling, observability, storage retention policy, backups and a verified disaster-recovery plan are still required. Do not present this manual maintenance capability as full automatic garbage collection.
 
+## Phase 2C5I — Durable cleanup on permanent deletion
+
+**Authored, not executed:** PostgreSQL now has an independent `learning_image_cleanup_outbox` table keyed by private storage object key, with `queued_at`, retry count and last-error timestamp. A database `AFTER DELETE` trigger on `learning_image_assets` inserts an outbox record in the **same transaction** as metadata deletion, including when image rows are deleted by `ON DELETE CASCADE` from a hard-deleted guide/account. The outbox has **no foreign keys** to deleted guides/users, so cleanup intent survives. Rolled-back hard deletes also roll back the queued item. Normal explicit asset deletion may leave a harmless queue entry for a file already unlinked; the worker treats `ENOENT` as successful.
+
+A manual `LearningImageCleanupOutboxService` handles at most **100 queue entries** per run. It locks each entry with `FOR UPDATE SKIP LOCKED` in PostgreSQL, unlinks only that exact queued key from the configured private directory, and removes the entry after successful deletion (or `ENOENT`). A storage error preserves the entry, increments attempts, and delays retry for 24 hours. A crash or failed commit after unlink is safe to retry because `ENOENT` is accepted. The worker does not delete unknown filesystem objects and no timer/HTTP endpoint triggers it.
+
+Commands (after verifying schema migrations, private mount and backup):
+- `pnpm learning:images:audit` reports outbox depth alongside inventory counts without logging storage keys
+- `LEARNING_IMAGE_RECONCILE_WRITE=true pnpm learning:images:drain-outbox` explicitly runs one bounded cleanup batch
+- `LEARNING_IMAGE_RECONCILE_WRITE=true pnpm learning:images:retry-pending` retains the earlier per-asset pending deletion workflow
+
+The SQL migration defining trigger and outbox, Drizzle schema, module service, maintenance command, mock-based worker tests, and a PostgreSQL integration assertion for guide hard-delete cascading cleanup are committed. **No migrations, test suites or builds have been executed.**
+
+**Outstanding release work:** Verify trigger behavior with account deletion and transaction rollbacks, canonical Drizzle migration/snapshots, filesystem mount isolation, and crash/failure-recovery tests. Establish a scheduled operational worker with monitoring/alerts, backups, capacity limits, and policy for manually reviewed stale filesystem-only objects. Image uploads and editor insertion remain gated until Sharp and full end-to-end checks pass.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
