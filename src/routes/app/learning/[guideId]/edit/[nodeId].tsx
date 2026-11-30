@@ -12,6 +12,7 @@ import { LoadingPlaceholder } from "../../../../../components/ui/LoadingPlacehol
 import { Button } from "../../../../../components/ui/Button";
 import { useAuth } from "../../../../../lib/auth/context";
 import { ApiError } from "../../../../../lib/api/errors";
+import { createMediaApi } from "../../../../../lib/api/modules/media.api";
 import {
   createLearningGuidesApi,
   type GuideResponse,
@@ -29,6 +30,7 @@ export default function LearningNodeEditPage() {
   const auth = useAuth();
   const navigate = useNavigate();
   const api = createLearningGuidesApi(auth.productClient);
+  const mediaApi = createMediaApi();
 
   const [status, setStatus] = createSignal<LoadStatus>("idle");
   const [guide, setGuide] = createSignal<GuideResponse>();
@@ -282,7 +284,7 @@ export default function LearningNodeEditPage() {
             </aside>
             <section class="author-editor" aria-label="Content editor">
               <Show when={params.nodeId + ":" + editorSession()} keyed>
-                {(_id) => <NodeContentEditor guideId={params.guideId} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} disabled={structurePending() || recoveryPending()} />}
+                {(_id) => <NodeContentEditor guideId={params.guideId} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
               </Show>
               <Show when={saveState() === "error"}>
                 <ContentRecoveryPanel
