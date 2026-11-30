@@ -25,9 +25,10 @@ describe("duplicateLearningBlock", () => {
     const original: Block = { type: "checklist", payload: {
       items: [{ id: "old1", label: "First" }, { id: "old2", label: "Second" }],
     } };
-    const copy = duplicateLearningBlock(original, id);
+    let next = 1;
+    const copy = duplicateLearningBlock(original, () => String(next++).padStart(8, "0"));
     expect(copy).toEqual({ type: "checklist", payload: {
-      items: [{ id: "ffffffff", label: "First" }, { id: "ffffffff", label: "Second" }],
+      items: [{ id: "00000001", label: "First" }, { id: "00000002", label: "Second" }],
     } });
     expect(copy.payload.items).not.toBe(original.payload.items);
   });
