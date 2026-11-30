@@ -1,0 +1,77 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { flush } from "solid-js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ImageUploadPanel } from "./ImageUploadPanel";
+
+const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function setup(onUpload = vi.fn(async () => ({
+  assetId, guideId, mimeType: "image/webp" as const,
+  byteSize: 120, width: 200, height: 100, altText: "Circuit diagram",
+}))) {
+  const RealURL = URL;
+  const revokeObjectURL = vi.fn();
+  vi.stubGlobal("URL", class extends RealURL {
+    static createObjectURL = vi.fn(() => "blob:private-preview");
+    static revokeObjectURL = revokeObjectURL;
+  });
+  const onInserted = vi.fn();
+  const onCancel = vi.fn();
+  render(() => <ImageUploadPanel guideId={guideId} onUpload={onUpload}
+    onInserted={onInserted} onCancel={onCancel} />);
+  return { onUpload, onInserted, onCancel, revokeObjectURL };
+}
+
+describe("ImageUploadPanel", () => {
+  it("prevents uploading without a valid file or alt text", async () => {
+    const { onUpload } = setup();
+    expect(screen.getByRole("button", { name: "Upload and insert" })).toBeDisabled();
+    const invalid = new File(["<svg/>"], "file.svg", { type: "image/svg+xml" });
+    fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [invalid] } });
+    fireEvent.input(screen.getByLabelText("New image alternative text"), {
+      target: { value: "Circuit diagram" },
+    });
+    await flush();
+    expect(screen.getByRole("button", { name: "Upload and insert" })).toBeDisabled();
+    expect(onUpload).not.toHaveBeenCalled();
+  });
+
+  it("keeps the form open on upload failures and never inserts a block", async () => {
+    const upload = vi.fn(async () => { throw new Error("Upload unavailable"); });
+    const { onInserted } = setup(upload);
+    const file = new File(["bytes"], "file.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [file] } });
+    fireEvent.input(screen.getByLabelText("New image alternative text"), {
+      target: { value: "Circuit diagram" },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
+    await waitFor(() => expect(screen.getByText("Upload unavailable")).toBeInTheDocument());
+    expect(onInserted).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Upload and insert" })).toBeEnabled();
+  });
+
+  it("inserts exactly once and frees temporary preview URLs on unmount", async () => {
+    const { onInserted, onUpload, revokeObjectURL } = setup();
+    const file = new File(["bytes"], "file.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [file] } });
+    fireEvent.input(screen.getByLabelText("New image alternative text"), {
+      target: { value: "Circuit diagram" },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
+    await waitFor(() => expect(onInserted).toHaveBeenCalledTimes(1));
+    expect(onInserted).toHaveBeenCalledWith({
+      type: "image", payload: { assetId, altText: "Circuit diagram" },
+    });
+    expect(onUpload).toHaveBeenCalledTimes(1);
+    cleanup();
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:private-preview");
+  });
+});
