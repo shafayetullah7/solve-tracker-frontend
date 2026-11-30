@@ -37,6 +37,7 @@ function renderStudy(overrides: Partial<Parameters<typeof StudyShell>[0]> = {}) 
       node={root}
       nodes={[root, next]}
       blocks={[]}
+      contentRevision="1"
       progress={{ totalRequired: 2, completedRequired: 0, percent: 0 }}
       contentLoading={false}
       completePending={false}
