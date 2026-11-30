@@ -63,6 +63,20 @@ Authored integration assertions cover chronological immutable snapshots, owner i
 
 **Remaining before release:** generate the canonical Drizzle history snapshot and OpenAPI-derived TypeScript declarations, run migrations and all automated tests, verify browser behavior and session recovery, review accessibility and version retention/cleanup. History currently returns only the most recent 50 versions; no pagination or retention limit is enforced on stored versions. The companion activity-response migration from 2C4C is also still unexecuted.
 
+## Phase 2C4E — Private response lifecycle protection
+
+**Authored, not executed:** Replacing lesson content refuses to remove or reidentify an activity that still has a private saved response (`409 LEARNING_ACTIVITY_RESPONSE_EXISTS`). This protects responses and immutable revision history against becoming inaccessible when author edits recreate block rows. Activity metadata and ordering can still change if its stable ID is preserved.
+
+The learner now has an explicit **Delete response and history** action with a permanent-deletion confirmation. It requires the current saved revision, prevents stale or cross-account deletion, and removes the response together with all history through its foreign-key cascade. Once deleted, the activity can be removed by the author; the learner may also start a fresh response while the activity remains.
+
+Response creation, updates and deletion now use the same per-user row lock as guide-content mutations, serializing these operations with the author deletion guard to avoid concurrent orphaning.
+
+Integration assertions cover blocked removal and identity changes with saved work, failed stale or cross-owner deletion, successful explicit deletion, empty history afterward, and successful content removal after cleanup. Frontend API tests cover deletion contracts.
+
+**Recovery policy:** Soft-deleted learning nodes retain draft/history rows for normal node restoration. Physical node deletion cascades to activity responses and version history. Copying a guide copies only instructional activities, not learner responses. The existing node-copy feature does not currently copy node content, which remains a separate functional gap.
+
+**Remaining limitations:** No independent detached-response recovery once an activity is permanently removed; deletion is intentionally permanent. No configurable history retention, bulk cleanup, or response export. Canonical Drizzle snapshots, generated contracts, builds, migrations, integration runs, UI/accessibility reviews and security acceptance are still deferred.
+
 ## Deferred verification debt
 
 As agreed, the following were **not executed here**: TypeScript check, lint, unit tests, build, canonical API generation, Drizzle migration, PostgreSQL integration, browser/a11y review and CI workflows. The generated frontend declaration and backend OpenAPI snapshot were manually aligned pending canonical regeneration. No PR/merge to `main` was created.
