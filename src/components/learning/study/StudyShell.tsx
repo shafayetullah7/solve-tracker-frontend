@@ -15,6 +15,7 @@ import { LoadingPlaceholder } from "../../ui/LoadingPlaceholder";
 export type StudyShellProps = {
   guideId: string;
   client: ApiClient;
+  onNotesDirtyChange?: (unsafe: boolean) => void;
   guideTitle: string;
   node: NodeResponse;
   nodes: readonly NodeResponse[];
@@ -110,7 +111,7 @@ export function StudyShell(props: StudyShellProps) {
               </section>
             </Show>
           </Show>
-          <PrivateNodeNotes guideId={props.guideId} nodeId={props.node.id} client={props.client} />
+          <PrivateNodeNotes guideId={props.guideId} nodeId={props.node.id} client={props.client} onDirtyChange={props.onNotesDirtyChange} />
           <footer class="space-y-4 border-t border-line pt-6">
             <Show when={props.error}><p class="text-sm text-danger" role="alert">{props.error}</p></Show>
             <Show when={manual()}>
