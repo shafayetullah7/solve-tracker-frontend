@@ -120,6 +120,16 @@ The ingestion service now refuses decoder output unless it is normalized to **We
 
 **Gate remains closed.** Leave `LEARNING_IMAGE_UPLOAD_ENABLED` unset and `LEARNING_IMAGE_DECODER` disabled until every prerequisite is demonstrated. The next authoring UI insertion slice must not be treated as a substitute for backend verification.
 
+## Phase 2C5K — Gated image authoring panel
+
+**Authored, not executed and not enabled in routes:** Added a reusable `ImageUploadPanel` for Study Guide step editing. It allows choosing a PNG/JPEG/WebP file of at most 5 MiB, checks nonempty alt text, accepts an optional caption, previews the local image using a temporary object URL (revoked on selection changes/unmount), displays uploading/error status, and inserts a typed image block only after validating a guide-matching private upload receipt. The callback receives an `AbortSignal`, and the panel aborts a pending call when unmounted. No provider object key or raw external image URL is accepted in the authored content.
+
+`NodeContentEditor` requires **both** `imageUploadsEnabled={true}` and an injected `uploadImage(file, altText, signal)` callback before showing the `+ image` control. Neither is currently supplied by the app's route, so end users cannot access the upload panel yet. The upload transport must later use the authenticated same-origin `/api` route with multipart `FormData`, `X-Requested-With: practice`, same-origin cookies, proper abort/session-recovery semantics and no manual multipart `Content-Type` header. The common JSON-only API client is not yet extended; this change intentionally does not bypass its security handling with an ad-hoc `fetch`.
+
+After upload succeeds, a new image block enters the **unsaved local lesson draft**. It uses the existing lesson save/revision mechanism; upload success is not equivalent to lesson save success. If the user discards the draft or an upload returns an invalid receipt, the newly stored asset may be unreferenced and requires explicit deletion or future orphan lifecycle reconciliation. A 200-block lesson limit and disabled/read-only editor state prevent opening the upload panel; an asset receipt alone never automatically writes the lesson.
+
+Tests are committed for selection limits, alt text and receipt tampering, default-disabled insertion, and insertion after successful callback, but have **not run**. The panel currently exposes an indeterminate processing status, not measured network byte progress. Before wiring the route, verify the real multipart client, errors, CSRF/session behavior, canceled requests, private storage quota, and save failure/retry behavior.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
