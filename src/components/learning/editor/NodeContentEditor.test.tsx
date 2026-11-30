@@ -91,7 +91,7 @@ describe("NodeContentEditor", () => {
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
     await flush();
-    expect(screen.getByRole("region", { name: "Warning callout" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Warning Borrowing caution" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Borrowing caution" })).toBeInTheDocument();
     expect(screen.getByText("dangling references", { selector: "strong" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
