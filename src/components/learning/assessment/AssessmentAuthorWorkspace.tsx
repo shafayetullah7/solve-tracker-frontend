@@ -93,6 +93,7 @@ export function AssessmentAuthorWorkspace(props: {
   const [error, setError] = createSignal('');
   const [message, setMessage] = createSignal('');
   const [passing, setPassing] = createSignal('70');
+  const [feedbackPolicy, setFeedbackPolicy] = createSignal<'never' | 'after_submit'>('after_submit');
   const [renameText, setRenameText] = createSignal('');
   const [reload, setReload] = createSignal(0);
   const dirty = createMemo(() => JSON.stringify(rows().map(row => row.question)) !== baseline());
@@ -271,7 +272,7 @@ export function AssessmentAuthorWorkspace(props: {
     setPending('publish');
     setError('');
     try {
-      const result = await api().publish(props.guideId, row.id, basisPoints, row.draftFingerprint, crypto.randomUUID());
+      const result = await api().publish(props.guideId, row.id, basisPoints, feedbackPolicy(), row.draftFingerprint, crypto.randomUUID());
       if (alive) { setAssessment(result); setMessage('Published. Learners can now start a new attempt.'); }
     } catch (cause) {
       if (alive) setError(cause instanceof Error ? cause.message : 'Could not publish assessment.');
@@ -500,6 +501,13 @@ export function AssessmentAuthorWorkspace(props: {
             <label class="space-y-1 text-sm">Passing score (%)
               <input class="ui-field block w-28" type="number" min="0" max="100" step="1"
                 value={passing()} onInput={event => setPassing(event.currentTarget.value)} />
+            </label>
+            <label class="space-y-1 text-sm">Feedback
+              <select class="ui-field block" value={feedbackPolicy()}
+                onChange={event => setFeedbackPolicy(event.currentTarget.value as 'never' | 'after_submit')}>
+                <option value="after_submit">After submission</option>
+                <option value="never">Do not reveal answers</option>
+              </select>
             </label>
             <Button variant="secondary" disabled={Boolean(pending()) || dirty() || rows().length === 0}
               onClick={() => void publish()}>
