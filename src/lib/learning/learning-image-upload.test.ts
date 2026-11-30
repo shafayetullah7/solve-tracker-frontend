@@ -5,14 +5,14 @@ import {
 } from "./learning-image-upload";
 
 const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const mediaId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const receipt = {
-  assetId, guideId, mimeType: "image/webp",
-  byteSize: 123, width: 640, height: 480, altText: "Annotated circuit diagram",
+  id: mediaId,
+  url: "https://res.cloudinary.com/demo/image/upload/users/test.webp",
 };
 
-describe("study image authoring safety", () => {
-  it("rejects oversized, empty and unsupported file types before upload", () => {
+describe("shared-media study image authoring", () => {
+  it("rejects unsupported, empty, or oversized images before uploading", () => {
     expect(validateStudyImageFile({ type: "image/png", size: 100 })).toBeUndefined();
     expect(validateStudyImageFile({ type: "image/jpeg", size: 100 })).toBeUndefined();
     expect(validateStudyImageFile({ type: "image/webp", size: STUDY_IMAGE_MAX_BYTES })).toBeUndefined();
@@ -21,29 +21,28 @@ describe("study image authoring safety", () => {
     expect(validateStudyImageFile({ type: "image/png", size: STUDY_IMAGE_MAX_BYTES + 1 })).toMatch(/5 MiB/);
   });
 
-  it("requires meaningful alt text", () => {
+  it("requires meaningful alternative text", () => {
     expect(validateStudyImageAlt(" Board pinout ")).toBeUndefined();
     expect(validateStudyImageAlt("   ")).toMatch(/Describe/);
     expect(validateStudyImageAlt("a".repeat(501))).toMatch(/Describe/);
   });
 
-  it("converts only a guide-matching private receipt to an image block", () => {
-    expect(imageBlockFromUpload(receipt, guideId, " Board ")).toEqual({
+  it("stores mediaId, not Cloudinary URLs, in authored content", () => {
+    expect(imageBlockFromUpload(receipt, guideId, " Circuit diagram ", " Board ")).toEqual({
       type: "image",
-      payload: { assetId, altText: receipt.altText, caption: "Board" },
+      payload: { mediaId, altText: "Circuit diagram", caption: "Board" },
     });
   });
 
-  it("rejects unrelated guide assets and forged or malformed server metadata", () => {
+  it("rejects malformed media receipts, provider URLs, or guide identifiers", () => {
     for (const invalid of [
-      { ...receipt, guideId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" },
-      { ...receipt, assetId: "../file" },
-      { ...receipt, mimeType: "image/svg+xml" },
-      { ...receipt, byteSize: STUDY_IMAGE_MAX_BYTES + 1 },
-      { ...receipt, width: 0 },
-      { ...receipt, height: 10000 },
-      { ...receipt, width: 8192, height: 8192 },
-      { ...receipt, altText: "" },
-    ]) expect(() => imageBlockFromUpload(invalid, guideId)).toThrow(/invalid upload receipt/);
+      { ...receipt, id: "../file" },
+      { ...receipt, id: "https://example.com/image.jpg" },
+      { ...receipt, url: "javascript:alert(1)" },
+      { ...receipt, url: "https://evil.example/picture.png" },
+      { ...receipt, url: "not-a-url" },
+    ]) expect(() => imageBlockFromUpload(invalid, guideId, "Board")).toThrow(/invalid upload receipt/);
+    expect(() => imageBlockFromUpload(receipt, "../invalid", "Board")).toThrow(/invalid upload receipt/);
+    expect(() => imageBlockFromUpload(receipt, guideId, "  ")).toThrow(/invalid upload receipt/);
   });
 });
