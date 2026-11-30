@@ -5664,7 +5664,7 @@ export interface operations {
                             id: string;
                             position: number;
                             /** @enum {string} */
-                            type: "text" | "code" | "checklist" | "link" | "assessment" | "problem" | "callout" | "math";
+                            type: "text" | "code" | "checklist" | "link" | "assessment" | "problem" | "callout" | "math" | "diagram";
                             payload: {
                                 [key: string]: unknown;
                             };
@@ -5738,6 +5738,25 @@ export interface operations {
                             mode: "inline" | "display";
                             source: string;
                             caption?: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        type: "diagram";
+                        payload: {
+                            title: string;
+                            nodes: {
+                                id: string;
+                                label: string;
+                                /** @enum {string} */
+                                shape: "box" | "decision" | "terminal";
+                                x: number;
+                                y: number;
+                            }[];
+                            edges: {
+                                from: string;
+                                to: string;
+                                label?: string;
+                            }[];
                         };
                     } | {
                         /** @enum {string} */
