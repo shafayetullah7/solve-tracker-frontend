@@ -31,8 +31,11 @@ describe("NodeContentEditor", () => {
       altText: "Diagram of a sensor",
     }));
     const save = vi.fn().mockResolvedValue(true);
-    const url = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:learning-preview");
-    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const RealURL = URL;
+    vi.stubGlobal("URL", class extends RealURL {
+      static createObjectURL = vi.fn(() => "blob:learning-preview");
+      static revokeObjectURL = vi.fn();
+    });
     try {
       render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
         nodeTitle="Images" initialBlocks={[]} contentRevision="1"
@@ -62,8 +65,8 @@ describe("NodeContentEditor", () => {
         },
       }], "1"));
     } finally {
-      url.mockRestore();
-      revoke.mockRestore();
+      cleanup();
+      vi.unstubAllGlobals();
     }
   });
 
