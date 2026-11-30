@@ -62,8 +62,8 @@ class Parser {
         return this.node({ kind: "fraction", numerator, denominator });
       }
       if (command === "sqrt") return this.node({ kind: "root", child: this.group(depth) });
-      const value = commands[command];
-      if (!value) throw new UnsupportedMath("Unsupported command");
+      if (!Object.hasOwn(commands, command)) throw new UnsupportedMath("Unsupported command");
+      const value = commands[command]!;
       return this.node({ kind: "token", role: /[∑∏∫×·±≤≥≠→←∈∀∃]/.test(value) ? "mo" : "mi", value });
     }
     const remainder = this.source.slice(this.index);
