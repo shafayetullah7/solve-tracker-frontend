@@ -34,6 +34,15 @@ export function unreadableContentBlocks(blocks: readonly ContentBlock[]): number
           typeof payload.body === "string" && payload.body.length <= 64000 &&
           onlyKeys(payload, ["tone", "title", "body"]);
         break;
+      case "math":
+        supported = (payload.mode === "inline" || payload.mode === "display") &&
+          typeof payload.source === "string" && payload.source.length <= 8000 &&
+          payload.source.trim().length > 0 &&
+          !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(payload.source) &&
+          (payload.caption === undefined ||
+            (typeof payload.caption === "string" && payload.caption.length <= 240)) &&
+          onlyKeys(payload, ["mode", "source", "caption"]);
+        break;
       case "code":
         supported = typeof payload.body === "string" && optionalString(payload.language) &&
           onlyKeys(payload, ["body", "language"]);
