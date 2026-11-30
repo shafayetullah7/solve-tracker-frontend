@@ -156,6 +156,7 @@ export default function LearningStudyPage() {
             node={node()!}
             nodes={tree()!.nodes}
             blocks={content()?.blocks ?? []}
+            contentRevision={content()?.contentRevision ?? node()!.contentRevision}
             progress={tree()!.progress}
             contentLoading={false}
             completePending={completePending()}
