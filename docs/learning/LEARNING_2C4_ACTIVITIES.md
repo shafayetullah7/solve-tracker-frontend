@@ -73,9 +73,17 @@ Response creation, updates and deletion now use the same per-user row lock as gu
 
 Integration assertions cover blocked removal and identity changes with saved work, failed stale or cross-owner deletion, successful explicit deletion, empty history afterward, and successful content removal after cleanup. Frontend API tests cover deletion contracts.
 
-**Recovery policy:** Soft-deleted learning nodes retain draft/history rows for normal node restoration. Physical node deletion cascades to activity responses and version history. Copying a guide copies only instructional activities, not learner responses. The existing node-copy feature does not currently copy node content, which remains a separate functional gap.
+**Recovery policy:** Soft-deleted learning nodes retain draft/history rows for normal node restoration. Physical node deletion cascades to activity responses and version history. Copying a guide copies only instructional activities, not learner responses. Subtree copying now duplicates authored block content and regenerates stable IDs for copied activities, without copying private learner drafts or progress (the integration case is authored but has not been executed).
 
 **Remaining limitations:** No independent detached-response recovery once an activity is permanently removed; deletion is intentionally permanent. No configurable history retention, bulk cleanup, or response export. Canonical Drizzle snapshots, generated contracts, builds, migrations, integration runs, UI/accessibility reviews and security acceptance are still deferred.
+
+## Phase 2C4F — Curriculum subtree content duplication
+
+**Authored, not executed:** The existing `POST /learning/guides/:guideId/nodes/:nodeId/copy` mutation now duplicates all authored content blocks for each copied node in the subtree. It preserves source order, type, payload and schema version and rebuilds assessment/problem reference rows for newly generated database block IDs. Because activity responses attach to stable authored activity identities, every copied activity with an `activityId` receives a fresh one.
+
+Learner-specific data (private response drafts and version history, step progress and assessment attempts) is deliberately not copied. The entire operation runs inside the existing user-locked transaction and existing idempotency/revision-check framework. An integration fixture asserts parent/child content, independent IDs, absence of inherited private drafts, and operation replay.
+
+The source tree is not modified. **Deferred acceptance:** PostgreSQL migration state, compile/typecheck, full integration fixture and linked-assessment behavior under copy still need execution and review.
 
 ## Deferred verification debt
 
