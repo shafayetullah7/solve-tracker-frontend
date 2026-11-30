@@ -160,6 +160,16 @@ Source regression tests cover exact replay without a second storage write, confl
 
 **Important limitation:** idempotency prevents duplicate *successful retried requests*, not all orphaned assets. A file uploaded once and never inserted into a saved lesson is still unreferenced. Automatic cleanup must respect recoverable content, retention and operator review; the existing durable outbox only covers metadata deletion. Request identities also cease to exist after the metadata record is permanently deleted. Do not enable image uploads until Sharp, migration, generated contracts and proxy/HTTP checks pass.
 
+## Phase 2C5O — Conservative abandoned image retention
+
+**Committed but not executed; no automatic cleanup is enabled.** A manual `LearningAbandonedImageService` identifies assets older than **30 days** that are not pending deletion and have **no** `image` content-block references anywhere in their guide, including in soft-deleted/recoverable steps. Its correlated PostgreSQL `NOT EXISTS` query considers all stored lesson blocks rather than only currently visible ones. The query is ordered and limited to **50 candidates per invocation**.
+
+The default operator audit (`pnpm learning:images:audit`) now reports the bounded eligible candidate count, without exposing storage keys or deleting any images. To explicitly collect eligible assets, an operator must use `LEARNING_IMAGE_RECONCILE_WRITE=true pnpm learning:images:collect-abandoned` after a verified build, migrations, storage backup and review. This invokes the existing owner-locked `LearningImageDeletionService` for **each** candidate: it rechecks current references under the owner lock before marking and unlinking, protecting against a lesson edit made after the candidate scan. A newly referenced or already-deleted candidate is skipped, while storage errors are counted and left for retry through the pending-deletion/outbox mechanisms. The collector never deletes arbitrary untracked files.
+
+The thirty-day policy is deliberately conservative. It does **not** imply the user consented to immediate removal after canceling an upload, and it is not a replacement for explicit delete actions or reviewed retention/backup requirements. The feature remains disabled in the editor. Test sources cover bounded selection, ownership-delegated cleanup, conflicts and failures; the PostgreSQL integration fixture checks that an old image in a soft-deleted lesson stays protected while a similarly old unreferenced image is eligible. **Builds, tests and migrations were not run**.
+
+Before release: validate the correlated SQL and Drizzle query types in a disposable `*_test` database, migration histories, malformed/stale references, restore behavior, quota consumption, backups and operational retention policy. Confirm that manual collection is appropriate for archived and deleted guides before scheduling a job. Unreferenced objects that lack database metadata remain audit-only and are never deleted automatically.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
