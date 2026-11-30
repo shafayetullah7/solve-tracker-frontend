@@ -32,6 +32,18 @@ The internal ingestion service performs initial MIME/size checks, validates requ
 
 **Not complete or enabled:** no multipart/raw upload endpoint, no real decoder, no generated decoder-native safe output, no image block, no UI. Before enabling, integrate a pinned, reviewed image decoder (for example a maintained native raster library), regenerate and verify the package lockfile, impose decoder pixel/resource limits, strip metadata and animation, validate actual encoding and dimensions, and add malicious-file tests. Rate limiting, durable orphan-file reconciliation, storage quota accounting, backups, private retrieval acceptance, and migration/OpenAPI generation are outstanding. An owner row lock does not eliminate crashed-process orphan files; background reconciliation or transactional outbox cleanup is needed.
 
+## Phase 2C5D — Sharp decoder adapter (opt-in)
+
+**Authored, not executed:** `SharpLearningImageDecoder` now implements the image decoder contract. The backend's decoder provider remains disabled by default; setting `LEARNING_IMAGE_DECODER=sharp` explicitly selects the adapter, but there is **still no HTTP upload route**.
+
+The implementation rejects input unless its declared MIME and PNG/JPEG/WebP signature agree, then uses a bounded Sharp/libvips pipeline with `failOn: 'warning'`, `limitInputPixels: 16_777_216`, `limitInputChannels: 4`, `animated: false`, and `pages: 1`. It rejects multi-page/animated content, unsupported input formats, images wider or taller than 8192 pixels, and images above the pixel cap. It decodes, auto-orients, and re-encodes to a fresh **single-frame WebP** (quality 85), without enabling metadata preservation. The result is independently checked for WebP signature, MIME, pixel bounds and a 5 MiB output cap. Input PNG/JPEG/WebP can become WebP; the ingestion orchestrator now correctly accepts normalized MIME output.
+
+**Dependency activation blocker:** `sharp` is not yet declared or locked in the backend package manifest/lockfile. The adapter uses lazy runtime module loading so existing frozen installs and builds are not disturbed. Before opting in, install a reviewed, pinned Sharp version in the backend using the repository's pnpm version (for example `pnpm add --save-exact sharp@0.35.5`), commit **both** the updated `package.json` and generated `pnpm-lock.yaml`, confirm native libvips binaries for each target OS and Docker image, and rerun a frozen install. Version 0.35.5 is an example to review, not a verified deployment choice. Do **not** enable the decoder on a deployed environment before these checks.
+
+Mock-backed adapter tests cover bounded constructor options, output normalization, failure on multiple frames, oversized/dimension-mismatched output, unsupported signatures, and re-encoding behavior. These test the adapter contract, not the native image processing library. Real PNG/JPEG/WebP fixtures (including EXIF, animated WebP, corrupt/truncated files, huge-dimension headers and metadata assertions) and adversarial resource/load tests remain required.
+
+**Limitations:** Input is still processed in-process using Sharp when opted in; production protection should add concurrency/rate limits, worker isolation/resource constraints if appropriate, timeouts and metrics. An explicit HTTP upload endpoint, storage cleanup/reconciliation, full read/write/database integration and image-block portability are separate later slices.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
