@@ -29,6 +29,12 @@ Preserve the original TeX source and provide an accessible copy/source fallback.
 
 No PR or merge into `main` is needed to develop on the feature branches.
 
+## Phase 2C2 PostgreSQL integration acceptance
+
+The backend `scripts/test-learning-integration.mjs` now contains math-specific HTTP/PostgreSQL assertions. It runs Drizzle migrations twice on a dedicated `*_test` database, checks the PostgreSQL enum contains `math`, and exercises math saving beside existing text, code, and callout blocks. Checks cover immutable readback, idempotent replay, stale revision rejection, malformed request rejection without data loss, portable JSON export/import, Markdown source retention, and guide duplication.
+
+**Execution remains outstanding:** these assertions are committed, not yet run in this session. The feature-branch backend workflow already calls this integration script. A successful workflow and actual PostgreSQL execution are required before marking this acceptance complete. No production migration has been applied.
+
 ## Not included
 
 No arbitrary HTML, MathJax scripts authored by users, external TeX packages, image-generated equations, diagrams, user-defined unrestricted macros, or remote assets.
