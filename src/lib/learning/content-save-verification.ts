@@ -23,7 +23,7 @@ function expectedBlock(block: DraftBlock): unknown {
     case "callout": return { type: block.type, payload: block.payload };
     case "math": return { type: block.type, payload: block.payload };
     case "diagram": return { type: block.type, payload: block.payload };
-    case "activity": return { type: block.type, payload: { title: block.payload.title.trim(), instructions: block.payload.instructions.trim(), ...(block.payload.expectedOutcome !== undefined ? { expectedOutcome: block.payload.expectedOutcome.trim() } : {}), ...(block.payload.estimatedMinutes !== undefined ? { estimatedMinutes: block.payload.estimatedMinutes } : {}) } };
+    case "activity": return { type: block.type, payload: { ...(block.payload.activityId ? { activityId: block.payload.activityId } : {}), title: block.payload.title.trim(), instructions: block.payload.instructions.trim(), ...(block.payload.expectedOutcome !== undefined ? { expectedOutcome: block.payload.expectedOutcome.trim() } : {}), ...(block.payload.estimatedMinutes !== undefined ? { estimatedMinutes: block.payload.estimatedMinutes } : {}) } };
     case "code": return { type: block.type, payload: { language: block.payload.language?.trim() || undefined, body: block.payload.body } };
     case "link": return { type: block.type, payload: { url: block.payload.url.trim(), label: stripMarkup(block.payload.label).trim() } };
     case "assessment": return { type: block.type, payload: { assessmentId: block.payload.assessmentId, label: block.payload.label?.trim() } };
