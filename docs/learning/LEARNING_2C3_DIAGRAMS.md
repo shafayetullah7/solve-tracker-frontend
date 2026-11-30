@@ -1,6 +1,6 @@
 # Phase 2C3A — Structured diagram foundation
 
-Status: **backend payload contract, isolated frontend renderer, and unit tests authored**. Diagram blocks are **not yet persisted or available in the editor/study view**.
+Status: **Phase 2C3B integration authored**, but execution and acceptance are deferred. Diagrams now have a backend block type, migration, API contract, portability, editor and study renderer.
 
 ## Representation
 
@@ -17,15 +17,15 @@ The backend Zod contract rejects duplicate IDs, orphaned/self edges, unknown att
 
 `DiagramPreview.tsx` constructs SVG only from fixed JSX elements and escaped text nodes; no `innerHTML`, user-supplied XML, external images or script evaluation. It also exposes a readable node/edge listing as a text alternative.
 
-This first preview has **simple straight center-to-center edges**, not full auto-layout, edge routing or polished node label wrapping. It is suitable for a foundation, not yet a finished general-purpose diagram editor.
+The preview and editor have **simple straight center-to-center edges**, bounded coordinate inputs, and truncated labels in the visual. They lack auto-layout, edge routing and polished text wrapping. The accessible node/edge list retains full labels. These limits should be revisited before general-purpose diagram authoring is promoted.
 
 ## Next development slice
 
-1. Register `diagram` in PostgreSQL and block request/response types, with an additive migration.
-2. Preserve structured graphs in portable JSON. Markdown export must preserve a readable fallback instead of dropping content, with lossiness disclosed.
-3. Update canonical OpenAPI and regenerate frontend types; preserve unknown-block write protection.
-4. Add node/edge authoring controls, preview and study rendering; reuse existing revision-aware save/recovery.
-5. Add JSON/import/duplicate regression coverage and complete browser accessibility and layout review.
+1. **Authored:** register `diagram` in PostgreSQL and block request/response types, with an additive migration.
+2. **Authored:** preserve structured graphs in portable JSON; Markdown exports readable node and connection lists, losing graph coordinates and typed editability on reimport.
+3. **Partially authored:** OpenAPI snapshot and frontend declaration manually aligned, and unknown-block write protection added. Canonical regeneration/checks remain deferred.
+4. **Authored:** node and edge editing, live SVG preview, study rendering, revision-aware save/recovery, and invalid-graph save blocking.
+5. **Outstanding:** run and expand JSON import/duplicate tests, build checks, browser accessibility and layout review.
 
 ## Deferred verification
 
