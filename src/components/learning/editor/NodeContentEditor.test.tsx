@@ -198,6 +198,51 @@ describe("NodeContentEditor", () => {
     expect(draft[0]?.payload.nodes[0]?.y).toBeLessThan(draft[0]!.payload.nodes[1]!.y);
   });
 
+  test("authors, previews and saves a hands-on learning activity", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ activity" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Activity title" }), {
+      target: { value: "Build a sensor driver" },
+    });
+    fireEvent.input(screen.getByRole("textbox", { name: "Activity instructions" }), {
+      target: { value: "Implement **safe** register reads." },
+    });
+    fireEvent.input(screen.getByRole("textbox", { name: "Expected outcome" }), {
+      target: { value: "The driver reads a value." },
+    });
+    fireEvent.input(screen.getByRole("spinbutton", { name: "Estimated minutes" }), {
+      target: { value: "30" },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
+    await flush();
+    expect(screen.getByText("safe", { selector: "strong" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith([
+      { type: "activity", payload: {
+        title: "Build a sensor driver",
+        instructions: "Implement **safe** register reads.",
+        expectedOutcome: "The driver reads a value.",
+        estimatedMinutes: 30,
+      } },
+    ], "1"));
+  });
+
+  test("blocks saving an activity without instructions", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ activity" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Activity instructions" }), {
+      target: { value: " " },
+    });
+    await flush();
+    expect(screen.getByRole("button", { name: "Save now" })).toBeDisabled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
