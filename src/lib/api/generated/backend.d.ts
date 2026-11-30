@@ -5739,6 +5739,7 @@ export interface operations {
                             source: string;
                             caption?: string;
                         };
+                    } | {
                         /** @enum {string} */
                         type: "checklist";
                         payload: {
