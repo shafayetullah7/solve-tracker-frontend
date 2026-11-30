@@ -61,3 +61,6 @@ jobs:
           echo CHECKLIST_TYPES_DIFF_BEGIN
           git diff --no-ext-diff -- src/lib/api/generated/backend.d.ts
           echo CHECKLIST_TYPES_DIFF_END
+          echo CHECKLIST_OPENAPI_DIFF_BEGIN
+          git -C backend diff --no-ext-diff -- openapi.json
+          echo CHECKLIST_OPENAPI_DIFF_END
