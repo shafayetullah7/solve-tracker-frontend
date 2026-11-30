@@ -192,6 +192,14 @@ The editor's `uploadImage` callback type now explicitly accepts the **fourth** `
 
 Recommended verification order when the deferred checks are resumed: (1) pin Sharp and regenerate the actual lockfile, (2) reconcile migration history/snapshots using Drizzle and a disposable test database, (3) run backend build and `learning:images:check-native`, (4) execute integration and authorization fixtures, (5) regenerate API types and frontend checks, (6) inspect proxy and filesystem backup/restore, then consider upload activation. **No checks have run, no feature flags changed, and no branch has merged.**
 
+## Phase 2C5R — Migration / dependency finalization audit
+
+**Committed source corrections; finalization is not complete.** The backend image readiness command now inspects the **root pnpm importer** rather than accepting any occurrence of a Sharp version in the lockfile. It requires an exact Sharp dependency in `package.json`, a matching direct importer specifier and resolved version in `pnpm-lock.yaml`, and a package resolution entry. It also detects a missing root importer dependency map. The current backend lockfile has no Sharp entry and its root importer appears to contain only a package-manager declaration; this is an unresolved frozen-install blocker, not evidence that Sharp is installed.
+
+The read-only PostgreSQL image catalog inspector now includes the request-fingerprint format constraint added in Phase 2C5Q. The five image SQL migration files are present on the feature branch, but canonical Drizzle migration metadata/snapshots and actual migration history remain unverified; no generated metadata was invented or committed.
+
+The next steps **require execution**, which is intentionally deferred per the existing instruction: regenerate `pnpm-lock.yaml` with the repo's pinned pnpm release and a reviewed exact Sharp version; ensure `pnpm install --frozen-lockfile` works in the intended Node 26 environment; reconcile the five image migrations using Drizzle Kit's canonical workflow; then run the disposable `*_test` DB catalog check, build, native Sharp fixture, HTTP security, OpenAPI generation, frontend contract checks, and browser tests. Do not set `LEARNING_IMAGE_UPLOAD_ENABLED=true` until those checks pass. No PR or merge has been created.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
