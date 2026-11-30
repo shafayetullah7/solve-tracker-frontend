@@ -10,7 +10,7 @@ export type ImageUploadPanelProps = {
   guideId: string;
   disabled?: boolean;
   onUpload: (
-    file: File, altText: string, signal: AbortSignal,
+    file: File, altText: string, signal: AbortSignal, requestId: string,
   ) => Promise<LearningImageUploadReceipt>;
   onInserted: (block: ReturnType<typeof imageBlockFromUpload>) => void;
   onCancel: () => void;
@@ -29,6 +29,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   const [uploading, setUploading] = createSignal(false);
   const [uploaded, setUploaded] = createSignal(false);
   let controller: AbortController | undefined;
+  let retryRequestId: string | undefined;
 
   createEffect(() => {
     const selected = file();
@@ -55,6 +56,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   function selectedFile(value?: File) {
     if (uploading() || uploaded()) return;
     setFile(value);
+    retryRequestId = undefined;
     setError("");
   }
 
@@ -64,10 +66,11 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
     if (!selected) return;
     const attempt = new AbortController();
     controller = attempt;
+    retryRequestId ??= crypto.randomUUID();
     setUploading(true);
     setError("");
     try {
-      const receipt = await props.onUpload(selected, altText().trim(), attempt.signal);
+      const receipt = await props.onUpload(selected, altText().trim(), attempt.signal, retryRequestId);
       if (attempt.signal.aborted || controller !== attempt) return;
       const block = imageBlockFromUpload(receipt, props.guideId, caption());
       setUploaded(true);
@@ -102,7 +105,10 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
         <span class="text-muted">Alternative text (required)</span>
         <input class="ui-field w-full" aria-label="New image alternative text" maxlength={500}
           disabled={props.disabled || uploading() || uploaded()}
-          value={altText()} onInput={(event) => setAltText(event.currentTarget.value)} />
+          value={altText()} onInput={(event) => {
+            retryRequestId = undefined;
+            setAltText(event.currentTarget.value);
+          }} />
       </label>
       <label class="block space-y-1 text-sm">
         <span class="text-muted">Caption (optional)</span>
