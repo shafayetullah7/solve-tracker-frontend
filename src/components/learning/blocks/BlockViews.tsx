@@ -5,6 +5,7 @@ import { ProblemBlockPanel } from "./ProblemBlockPanel";
 import { ReadingMarkup } from "./ReadingMarkup";
 import { CalloutBlock, type CalloutPayload } from "./CalloutBlock";
 import { MathPreview, type MathPayload } from "./MathPreview";
+import { DiagramPreview, isDiagramPayload } from "./DiagramPreview";
 
 function textBody(payload: Record<string, unknown>): string {
   return typeof payload.body === "string" ? payload.body : "";
@@ -107,6 +108,11 @@ export function BlockList(props: {
             <Show when={block.type === "math"}>
               <Show when={mathPayload(block.payload)} fallback={<p class="text-sm text-muted">Equation content unavailable.</p>}>
                 {(payload) => <MathPreview payload={payload()} />}
+              </Show>
+            </Show>
+            <Show when={block.type === "diagram"}>
+              <Show when={isDiagramPayload(block.payload)} fallback={<p class="text-sm text-muted">Diagram content unavailable.</p>}>
+                <DiagramPreview payload={block.payload as import("./DiagramPreview").DiagramPayload} />
               </Show>
             </Show>
             <Show when={block.type === "link"}>
