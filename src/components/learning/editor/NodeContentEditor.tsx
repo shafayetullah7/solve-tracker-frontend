@@ -16,6 +16,8 @@ import { DiagramPreview, isDiagramPayload, type DiagramPayload } from "../blocks
 import { DiagramEditor } from "./DiagramEditor";
 import { ActivityBlock, isActivityPayload } from "../blocks/ActivityBlock";
 import { LearningImageBlock, isLearningImagePayload } from "../blocks/LearningImageBlock";
+import { ImageUploadPanel } from "./ImageUploadPanel";
+import type { LearningImageUploadReceipt } from "../../../lib/learning/learning-image-upload";
 
 type DraftBlock = ReplaceNodeContentInput["blocks"][number];
 
@@ -131,6 +133,9 @@ export type NodeContentEditorProps = {
   error?: string;
   onSave: (blocks: DraftBlock[], expectedContentRevision: string) => Promise<boolean>;
   onDirtyChange?: (dirty: boolean) => void;
+  /** Must be enabled only after backend image readiness is verified. */
+  imageUploadsEnabled?: boolean;
+  uploadImage?: (file: File, altText: string, signal: AbortSignal) => Promise<LearningImageUploadReceipt>;
   disabled?: boolean;
 };
 
@@ -148,6 +153,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const [saving, setSaving] = createSignal(false);
   const [preview, setPreview] = createSignal(false);
   const [copyStatus, setCopyStatus] = createSignal("");
+  const [showImageUpload, setShowImageUpload] = createSignal(false);
+  const imageUploadAvailable = () => props.imageUploadsEnabled === true && Boolean(props.uploadImage);
   async function copyDraft() {
     try {
       await navigator.clipboard.writeText(JSON.stringify(unreadable.length ? originalBlocks : blocks(), null, 2));
@@ -268,6 +275,15 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         payload: { items: [{ id: crypto.randomUUID().slice(0, 8), label: "Item" }] },
       },
     ]);
+  }
+
+  function insertUploadedImage(block: Extract<DraftBlock, { type: "image" }>) {
+    // The upload receipt must match this guide; validated by ImageUploadPanel.
+    // Never modify the lesson when the editor became disabled during upload.
+    if (busy() || blocks().length >= 200 || !imageUploadAvailable()) return;
+    setKeys((current) => [...current, nextKey++]);
+    setBlocks((current) => [...current, block]);
+    setShowImageUpload(false);
   }
 
   function duplicateAt(index: number) {
@@ -470,7 +486,19 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <div class="author-insert flex flex-wrap items-center gap-2">
             <span class="mr-1 text-xs font-medium text-muted">Insert</span>
             <For each={["text", "code", "callout", "math", "diagram", "activity", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+            <Show when={imageUploadAvailable()}>
+              <Button type="button" variant="secondary"
+                disabled={busy() || blocks().length >= 200}
+                onClick={() => setShowImageUpload(!showImageUpload())}>+ image</Button>
+            </Show>
           </div>
+          <Show when={showImageUpload() && imageUploadAvailable() && props.uploadImage}>
+            <ImageUploadPanel guideId={props.guideId}
+              disabled={busy() || blocks().length >= 200}
+              onUpload={props.uploadImage!}
+              onInserted={insertUploadedImage}
+              onCancel={() => setShowImageUpload(false)} />
+          </Show>
           <Show when={blocks().length === 0}><p class="rounded-panel border border-dashed border-line p-8 text-center text-muted">Start by inserting a content block.</p></Show>
       <For each={keys()}>
         {(_key, index) => {
