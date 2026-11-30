@@ -52,6 +52,7 @@ describe("NodeContentEditor", () => {
       await flush();
       fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
       await waitFor(() => expect(uploadImage).toHaveBeenCalled());
+      expect(uploadImage.mock.calls[0]?.[3]).toMatch(/^[0-9a-f-]{36}$/i);
       await waitFor(() => expect(screen.getByLabelText("Image alternative text")).toBeInTheDocument());
       expect(screen.queryByRole("textbox", { name: "New image alternative text" })).not.toBeInTheDocument();
       expect(screen.getByRole("img", { name: "Diagram of a sensor" })).toBeInTheDocument();
