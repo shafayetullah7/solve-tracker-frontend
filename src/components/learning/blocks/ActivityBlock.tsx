@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { ReadingMarkup } from "./ReadingMarkup";
 
 export type ActivityPayload = {
+  activityId?: string;
   title: string;
   instructions: string;
   expectedOutcome?: string;
@@ -12,7 +13,8 @@ export function isActivityPayload(value: unknown): value is ActivityPayload {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const p = value as Record<string, unknown>;
   return Object.keys(p).every((key) =>
-    ["title", "instructions", "expectedOutcome", "estimatedMinutes"].includes(key)) &&
+    ["activityId", "title", "instructions", "expectedOutcome", "estimatedMinutes"].includes(key)) &&
+    (p.activityId === undefined || (typeof p.activityId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(p.activityId))) &&
     typeof p.title === "string" && p.title.trim().length > 0 && p.title.length <= 160 &&
     typeof p.instructions === "string" && p.instructions.trim().length > 0 && p.instructions.length <= 16_000 &&
     (p.expectedOutcome === undefined ||
