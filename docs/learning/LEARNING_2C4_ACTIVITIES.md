@@ -49,6 +49,8 @@ Study mode now includes a response textarea for activities carrying an `activity
 
 The PostgreSQL/HTTP test fixture now includes owner-only privacy, first-save revisions, stale-write rejection and a response saved across an author content edit (and resulting block UUID replacement). A typed frontend API client and focused tests were added. These are **assertions authored**, not passing results.
 
+Further cases now assert that portable guide exports and guide duplication never include private learner drafts. Import validation rejects repeated activity IDs inside the same lesson, preventing two authored activities from accidentally sharing one response.
+
 **Not yet implemented:** automatic draft autosave, response revision history, submissions, grading, uploads, detached-draft cleanup and completed release verification. This phase also needs a canonical Drizzle snapshot/generation review, OpenAPI/type regeneration, session-recovery integration, and a live browser/DB pass before it can be considered complete.
 
 ## Deferred verification debt
