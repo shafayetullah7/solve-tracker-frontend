@@ -5664,7 +5664,7 @@ export interface operations {
                             id: string;
                             position: number;
                             /** @enum {string} */
-                            type: "text" | "code" | "checklist" | "link" | "assessment" | "problem" | "callout" | "math" | "diagram";
+                            type: "text" | "code" | "checklist" | "link" | "assessment" | "problem" | "callout" | "math" | "diagram" | "activity";
                             payload: {
                                 [key: string]: unknown;
                             };
@@ -5757,6 +5757,15 @@ export interface operations {
                                 to: string;
                                 label?: string;
                             }[];
+                        };
+                    } | {
+                        /** @enum {string} */
+                        type: "activity";
+                        payload: {
+                            title: string;
+                            instructions: string;
+                            expectedOutcome?: string;
+                            estimatedMinutes?: number;
                         };
                     } | {
                         /** @enum {string} */
