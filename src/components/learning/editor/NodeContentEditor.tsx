@@ -154,6 +154,9 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const [preview, setPreview] = createSignal(false);
   const [copyStatus, setCopyStatus] = createSignal("");
   const [showImageUpload, setShowImageUpload] = createSignal(false);
+  // Unsaved images have no learning_media_links entry yet. Preview with the
+  // just-uploaded Cloudinary URL; never persist it inside authored content.
+  const [imagePreviews, setImagePreviews] = createSignal<Record<string, string>>({});
   const imageUploadAvailable = () => props.imageUploadsEnabled === true && Boolean(props.uploadImage);
   async function copyDraft() {
     try {
@@ -277,10 +280,11 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     ]);
   }
 
-  function insertUploadedImage(block: Extract<DraftBlock, { type: "image" }>) {
+  function insertUploadedImage(block: Extract<DraftBlock, { type: "image" }>, previewUrl: string) {
     // The media upload receipt is validated by ImageUploadPanel.
     // Never modify the lesson when the editor became disabled during upload.
     if (busy() || blocks().length >= 200 || !imageUploadAvailable()) return;
+    setImagePreviews((current) => ({ ...current, [block.payload.mediaId]: previewUrl }));
     setKeys((current) => [...current, nextKey++]);
     setBlocks((current) => [...current, block]);
     setShowImageUpload(false);
@@ -581,7 +585,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             </Show>
             <Show when={(() => { const value = block(); return value.type === "image" ? value : false; })()}>
               {(imageBlock) => <div class="space-y-3">
-                <LearningImageBlock guideId={props.guideId} payload={imageBlock().payload} />
+                <LearningImageBlock guideId={props.guideId} payload={imageBlock().payload} previewUrl={imagePreviews()[imageBlock().payload.mediaId]} />
                 <p class="break-all text-xs text-muted">Media ID: {imageBlock().payload.mediaId}</p>
                 <label class="block space-y-1 text-sm">
                   <span class="text-muted">Image alternative text</span>
@@ -799,7 +803,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
               <Show when={block.type === "text" ? block : false}>{(row) => <ReadingMarkup body={row().payload.body} />}</Show>
               <Show when={block.type === "callout" ? block : false}>{(row) => <CalloutBlock payload={row().payload} />}</Show>
               <Show when={block.type === "image" ? block : false}>{(row) =>
-                <LearningImageBlock guideId={props.guideId} payload={row().payload} />}</Show>
+                <LearningImageBlock guideId={props.guideId} payload={row().payload} previewUrl={imagePreviews()[row().payload.mediaId]} />}</Show>
               <Show when={block.type === "activity" ? block : false}>{(row) => <ActivityBlock payload={row().payload} />}</Show>
               <Show when={block.type === "diagram" ? block : false}>{(row) => <DiagramPreview payload={row().payload} />}</Show>
               <Show when={block.type === "math" ? block : false}>{(row) => <MathPreview payload={row().payload} />}</Show>
