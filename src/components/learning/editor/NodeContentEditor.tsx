@@ -146,7 +146,17 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     }
   }
   const snapshot = createMemo(() => JSON.stringify(blocks()));
-  const invalidActivity = () => blocks().some((block) => block.type === "activity" && !isActivityPayload(block.payload));
+  const invalidActivity = () => {
+    const identities = new Set<string>();
+    return blocks().some((block) => {
+      if (block.type !== "activity") return false;
+      if (!isActivityPayload(block.payload)) return true;
+      const id = block.payload.activityId;
+      if (id && identities.has(id)) return true;
+      if (id) identities.add(id);
+      return false;
+    });
+  };
   const invalidDiagram = () => blocks().some((block) => block.type === "diagram" && !isDiagramPayload(block.payload));
   const invalidMath = () => blocks().some((block) =>
     block.type === "math" &&
