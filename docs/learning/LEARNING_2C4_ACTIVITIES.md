@@ -39,6 +39,18 @@ No learner-submission, grading or activity-specific completion state is introduc
 
 Authored the portable JSON/guide-copy PostgreSQL and readback assertions in Phase 2C4B; these still require execution. Later work can support explicit learner attempts or responses, with a separate privacy, progress and grading model.
 
+## Phase 2C4C — Private learner response drafts (new)
+
+**Authored, not executed:** A dedicated `learning_activity_responses` PostgreSQL table and authenticated GET/PUT API for one private draft per learner, lesson node and stable activity identity. The API accepts an `expectedRevision` on every write, uses revision `0` for a new draft, and rejects stale updates with HTTP 409 rather than silently overwriting the learner's notes.
+
+Study mode now includes a response textarea for activities carrying an `activityId`; learners can load a saved draft, edit it, explicitly save, and reload after conflict. Unsaved changes remain in the textarea after save failures. Neither saving nor reading a response changes step completion or quiz results.
+
+**Identity requirement:** The existing authoring endpoint deletes and recreates content block rows. To prevent response loss from author edits, newly authored activity blocks receive a stable UUID (`payload.activityId`). The response table is keyed by enrollment + lesson node + that authored ID, **not** by the ephemeral database block row. New content writes reject duplicate authored activity IDs inside one step. Older activity blocks without `activityId` remain readable as instructional content but cannot save a learner response until upgraded by the author. Deleting a lesson node cascades deletion of responses; removing only an activity block currently leaves an inaccessible draft until the node is deleted, so lifecycle cleanup is still required.
+
+The PostgreSQL/HTTP test fixture now includes owner-only privacy, first-save revisions, stale-write rejection and a response saved across an author content edit (and resulting block UUID replacement). A typed frontend API client and focused tests were added. These are **assertions authored**, not passing results.
+
+**Not yet implemented:** automatic draft autosave, response revision history, submissions, grading, uploads, detached-draft cleanup and completed release verification. This phase also needs a canonical Drizzle snapshot/generation review, OpenAPI/type regeneration, session-recovery integration, and a live browser/DB pass before it can be considered complete.
+
 ## Deferred verification debt
 
 As agreed, the following were **not executed here**: TypeScript check, lint, unit tests, build, canonical API generation, Drizzle migration, PostgreSQL integration, browser/a11y review and CI workflows. The generated frontend declaration and backend OpenAPI snapshot were manually aligned pending canonical regeneration. No PR/merge to `main` was created.
