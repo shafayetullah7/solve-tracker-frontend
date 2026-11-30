@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import { DiagramPreview, type DiagramPayload } from "../blocks/DiagramPreview";
+import { arrangeDiagram } from "../../../lib/learning/diagram-layout";
 
 type DiagramNode = DiagramPayload["nodes"][number];
 type DiagramEdge = DiagramPayload["edges"][number];
@@ -45,9 +46,14 @@ export function DiagramEditor(props: {
   };
   const addEdge = () => {
     if (props.value.nodes.length < 2 || props.value.edges.length >= 80) return;
-    const from = props.value.nodes[0]!.id;
-    const to = props.value.nodes.find((node) => node.id !== from)!.id;
-    props.onChange({ ...props.value, edges: [...props.value.edges, { from, to }] });
+    // Prefer an unused directed pair; do not silently add duplicate connectors.
+    const existing = new Set(props.value.edges.map((edge) => edge.from + "\\0" + edge.to));
+    const pair = props.value.nodes.flatMap((from) =>
+      props.value.nodes.filter((to) => to.id !== from.id)
+        .map((to) => ({ from: from.id, to: to.id }))
+    ).find((edge) => !existing.has(edge.from + "\\0" + edge.to));
+    if (!pair) return;
+    props.onChange({ ...props.value, edges: [...props.value.edges, pair] });
   };
   return <div class="space-y-4">
     <label class="block space-y-1 text-sm">
@@ -58,7 +64,10 @@ export function DiagramEditor(props: {
     </label>
     <div class="flex items-center justify-between gap-3">
       <h3 class="text-sm font-semibold">Nodes</h3>
-      <button type="button" class="ui-button" data-variant="secondary" disabled={props.value.nodes.length >= 40} onClick={addNode}>Add node</button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="ui-button" data-variant="secondary" onClick={() => props.onChange(arrangeDiagram(props.value))}>Auto arrange</button>
+        <button type="button" class="ui-button" data-variant="secondary" disabled={props.value.nodes.length >= 40} onClick={addNode}>Add node</button>
+      </div>
     </div>
     <For each={props.value.nodes}>{(node, index) => <div class="space-y-2 rounded-control border border-line p-3">
       <p class="text-xs text-muted">Node ID: {node.id}</p>
@@ -80,7 +89,8 @@ export function DiagramEditor(props: {
     <div class="flex items-center justify-between gap-3">
       <h3 class="text-sm font-semibold">Connections</h3>
       <button type="button" class="ui-button" data-variant="secondary"
-        disabled={props.value.nodes.length < 2 || props.value.edges.length >= 80} onClick={addEdge}>Add connection</button>
+        disabled={props.value.nodes.length < 2 || props.value.edges.length >= 80 ||
+          props.value.edges.length >= props.value.nodes.length * (props.value.nodes.length - 1)} onClick={addEdge}>Add connection</button>
     </div>
     <For each={props.value.edges}>{(edge, index) => <div class="grid grid-cols-1 gap-2 rounded-control border border-line p-3 sm:grid-cols-2">
       <select class="ui-field" aria-label={`Connection from ${index() + 1}`} value={edge.from}
