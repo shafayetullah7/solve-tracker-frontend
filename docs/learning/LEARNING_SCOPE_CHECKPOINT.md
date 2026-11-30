@@ -26,7 +26,7 @@ A pure helper and editor regression tests were added to check identity uniquenes
 
 The portable guide schema now rejects duplicate curriculum `localKey` values, missing parent references, self-parenting and cyclic ancestry during import preview normalization. Validation accepts out-of-order parent declarations and uses an iterative traversal to support deeply nested curricula. This guards the importer's local-key-to-UUID mapping from ambiguous or invalid structures **before any preview or guide insert**.
 
-A focused schema suite covers duplicate keys, missing references, self/cyclic links, out-of-order parents and 1,200-level ancestry. The HTTP/PostgreSQL integration fixture now checks that malformed portable JSON is rejected with a validation error before preview storage. None of these tests has been executed under the agreed deferred-check policy.
+A focused schema suite covers duplicate keys, missing references, self/cyclic links, out-of-order parents and 1,200-level ancestry. The PostgreSQL integration fixture checks malformed JSON through the portability service boundary (bypassing the HTTP rate limiter) and asserts a validation error before preview storage. None of these tests has been executed under the agreed deferred-check policy.
 
 ## Next gaps to prioritize before feature expansion
 
