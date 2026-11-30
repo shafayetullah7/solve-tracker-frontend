@@ -20,9 +20,7 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
   const selectedVersion = createMemo(() => versions().find((item) => item.revision === selectedRevision()));
   const dirty = createMemo(() => saved() !== null && body() !== saved()!.body);
 
-  createEffect(() => {
-    const guideId = props.guideId;
-    const blockId = props.blockId;
+  createEffect(() => [props.guideId, props.blockId] as const, ([guideId, blockId]) => {
     const controller = new AbortController();
     setSaved(null);
     setBody("");
@@ -43,7 +41,7 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
       if (!controller.signal.aborted) setLoading(false);
     });
     onCleanup(() => controller.abort());
-  }, undefined);
+  });
 
   async function save() {
     const existing = saved();
