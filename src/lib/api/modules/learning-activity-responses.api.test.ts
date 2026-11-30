@@ -31,6 +31,25 @@ describe("activity response API", () => {
     }));
   });
 
+  it("reads bounded response history without mutating any version", async () => {
+    const result = { items: [
+      { revision: "2", body: "Second draft", savedAt: "2026-11-30T12:00:00.000Z" },
+      { revision: "1", body: "First draft", savedAt: "2026-11-30T11:00:00.000Z" },
+    ] };
+    const c = client(result);
+    expect(await createActivityResponsesApi(c).history(GUIDE, BLOCK)).toEqual(result);
+    expect(c.request).toHaveBeenCalledWith({
+      path: `/learning/guides/${GUIDE}/activities/${BLOCK}/response/history`,
+      recoverAuth: true,
+    });
+  });
+
+  it("rejects malformed history entries", async () => {
+    await expect(createActivityResponsesApi(client({
+      items: [{ revision: "invalid", body: "", savedAt: "2026-11-30T12:00:00Z" }],
+    })).history(GUIDE, BLOCK)).rejects.toThrow("Invalid activity response history");
+  });
+
   it("rejects malformed responses and oversized writes", async () => {
     await expect(createActivityResponsesApi(client({ body: "Bad" })).get(GUIDE, BLOCK))
       .rejects.toThrow("Invalid activity response");
