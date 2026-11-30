@@ -170,6 +170,18 @@ The thirty-day policy is deliberately conservative. It does **not** imply the us
 
 Before release: validate the correlated SQL and Drizzle query types in a disposable `*_test` database, migration histories, malformed/stale references, restore behavior, quota consumption, backups and operational retention policy. Confirm that manual collection is appropriate for archived and deleted guides before scheduling a job. Unreferenced objects that lack database metadata remain audit-only and are never deleted automatically.
 
+## Phase 2C5P — Consolidated migration catalog preflight
+
+**Source committed, execution deferred:** Added the backend read-only `pnpm learning:images:inspect-schema` command. It requires an explicitly supplied `TEST_DATABASE_URL` whose database name ends in `_test`; it never falls back to `DATABASE_URL`, and it opens a read-only transaction. It inspects live PostgreSQL catalogs for image-asset metadata, request-idempotency columns and unique indexes, the image block enum member, the independent cleanup outbox columns and constraints, and the `AFTER DELETE` cleanup trigger. It returns structured findings and a failing exit status when an expected object is absent. The command does not modify the database, run a migration, or establish that migration history is fully correct.
+
+Run only **after** canonical Drizzle migrations have been generated/registered and a disposable test database has been migrated:
+
+```bash
+TEST_DATABASE_URL='postgresql://.../practice_test' pnpm learning:images:inspect-schema
+```
+
+This is a concrete addition to the release evidence, **not an upload-activation switch**. It cannot replace full migration/rollback, trigger behavior, native Sharp, multipart proxy, authentication, end-to-end, or browser verification. The script itself was not executed. Release readiness remains blocked by the unpinned Sharp dependency and unverified migration registration, generated API types, private storage and HTTP integration. The editor's image enablement flag remains unset and both feature branches remain unmerged.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
