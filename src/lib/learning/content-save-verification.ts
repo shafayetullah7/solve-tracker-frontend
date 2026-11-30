@@ -19,7 +19,9 @@ function stripMarkup(value: string): string {
 
 function expectedBlock(block: DraftBlock): unknown {
   switch (block.type) {
-    case "text": return { type: block.type, payload: { body: stripMarkup(block.payload.body).trim() } };
+    case "text": return { type: block.type, payload: { body: block.payload.body } };
+    case "callout": return { type: block.type, payload: block.payload };
+    case "math": return { type: block.type, payload: block.payload };
     case "code": return { type: block.type, payload: { language: block.payload.language?.trim() || undefined, body: block.payload.body } };
     case "link": return { type: block.type, payload: { url: block.payload.url.trim(), label: stripMarkup(block.payload.label).trim() } };
     case "assessment": return { type: block.type, payload: { assessmentId: block.payload.assessmentId, label: block.payload.label?.trim() } };
