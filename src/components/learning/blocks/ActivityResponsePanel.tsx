@@ -43,7 +43,7 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
       if (!controller.signal.aborted) setLoading(false);
     });
     onCleanup(() => controller.abort());
-  });
+  }, undefined);
 
   async function save() {
     const existing = saved();
