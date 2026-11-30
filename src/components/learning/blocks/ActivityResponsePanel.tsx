@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { createApiClient } from "../../../lib/api/client";
 import { ApiError } from "../../../lib/api/errors";
 import { createActivityResponsesApi, type ActivityResponse } from "../../../lib/api/modules/learning-activity-responses.api";
@@ -13,6 +13,11 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal("");
   const [notice, setNotice] = createSignal("");
+  const [versions, setVersions] = createSignal<{ revision: string; body: string; savedAt: string }[]>([]);
+  const [historyOpen, setHistoryOpen] = createSignal(false);
+  const [historyLoading, setHistoryLoading] = createSignal(false);
+  const [selectedRevision, setSelectedRevision] = createSignal("");
+  const selectedVersion = createMemo(() => versions().find((item) => item.revision === selectedRevision()));
   const dirty = createMemo(() => saved() !== null && body() !== saved()!.body);
 
   createEffect(() => {
@@ -23,6 +28,9 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
     setBody("");
     setError("");
     setNotice("");
+    setHistoryOpen(false);
+    setVersions([]);
+    setSelectedRevision("");
     setLoading(true);
     void api.get(guideId, blockId, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
@@ -57,6 +65,30 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
     } finally {
       setSaving(false);
     }
+  }
+
+  async function loadHistory() {
+    if (historyLoading()) return;
+    setHistoryLoading(true);
+    setError("");
+    try {
+      const result = await api.history(props.guideId, props.blockId);
+      setVersions(result.items);
+      setSelectedRevision(result.items[0]?.revision ?? "");
+      setHistoryOpen(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load response history.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  function useVersion() {
+    const version = selectedVersion();
+    if (!version || saving() || loading()) return;
+    if (dirty() && !window.confirm("Replace your unsaved editor text with this historical version?")) return;
+    setBody(version.body);
+    setNotice("Historical version loaded into the editor. Choose Save response to create a new revision.");
   }
 
   async function reload() {
@@ -105,10 +137,39 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
             disabled={loading() || saving()} onClick={() => void reload()}>
             Reload saved response
           </button>
+          <button class="ui-button" type="button" data-variant="secondary"
+            disabled={loading() || saving() || historyLoading()} onClick={() => void loadHistory()}>
+            {historyLoading() ? "Loading versions…" : "View history"}
+          </button>
           <span role="status" class="text-xs text-muted">
             {dirty() ? "Unsaved changes" : saved()!.updatedAt ? "Saved" : "Not saved yet"}
           </span>
         </div>
+        <Show when={historyOpen()}>
+          <div class="space-y-2 rounded-control border border-line p-3">
+            <h4 class="text-sm font-semibold">Saved versions (most recent 50)</h4>
+            <Show when={versions().length === 0}>
+              <p class="text-sm text-muted">No saved revisions yet.</p>
+            </Show>
+            <Show when={versions().length > 0}>
+              <label class="block space-y-1 text-sm">
+                <span class="text-muted">Choose a saved version</span>
+                <select class="ui-field w-full" aria-label="Saved activity version"
+                  value={selectedRevision()} onChange={(event) => setSelectedRevision(event.currentTarget.value)}>
+                  <For each={versions()}>{(entry) =>
+                    <option value={entry.revision}>Revision {entry.revision} · {entry.savedAt}</option>
+                  }</For>
+                </select>
+              </label>
+              <pre class="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-control bg-surface-muted p-3 text-sm">{selectedVersion()?.body}</pre>
+              <button class="ui-button" type="button" data-variant="secondary"
+                disabled={loading() || saving() || !selectedVersion()} onClick={useVersion}>
+                Use this version in editor
+              </button>
+              <p class="text-xs text-muted">Selecting a version does not overwrite your saved response. Save it explicitly to create a new revision.</p>
+            </Show>
+          </div>
+        </Show>
       </Show>
     </section>
   );
