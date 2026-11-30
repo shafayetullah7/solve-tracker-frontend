@@ -299,6 +299,23 @@ export function AssessmentAuthorWorkspace(props: {
     return q && (q.kind === 'single_choice' || q.kind === 'multiple_choice')
       ? q.prompt.options : [];
   }
+  function trueFalseAnswer() {
+    const question = current();
+    return question?.kind === 'true_false' ? question.gradingConfig.correctValue : true;
+  }
+  function numericCorrect() {
+    const question = current();
+    return question?.kind === 'numerical' ? question.gradingConfig.correctValueScaled / 100 : 0;
+  }
+  function numericTolerance() {
+    const question = current();
+    return question?.kind === 'numerical' ? question.gradingConfig.toleranceScaled / 100 : 0;
+  }
+  function numericUnit() {
+    const question = current();
+    return question?.kind === 'numerical' ? question.prompt.unit ?? '' : '';
+  }
+
   function correct(id: string) {
     const q = current();
     return q?.kind === 'single_choice' ? q.gradingConfig.correctOptionId === id
@@ -420,8 +437,7 @@ export function AssessmentAuthorWorkspace(props: {
                       <For each={[true, false]}>{value =>
                         <label class="mr-5 inline-flex items-center gap-2 text-sm">
                           <input type="radio" name="correct-boolean"
-                            checked={current()?.kind === 'true_false' &&
-                              current().gradingConfig.correctValue === value}
+                            checked={trueFalseAnswer() === value}
                             onChange={() => {
                               const q = current();
                               if (q?.kind === 'true_false')
@@ -436,7 +452,7 @@ export function AssessmentAuthorWorkspace(props: {
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <label class="space-y-1 text-sm">Correct value
                         <input class="ui-field block w-full" type="number" step="0.01"
-                          value={current()?.kind === 'numerical' ? current().gradingConfig.correctValueScaled / 100 : 0}
+                          value={numericCorrect()}
                           onInput={event => {
                             const q = current();
                             if (q?.kind === 'numerical') replaceQuestion({ ...q, gradingConfig: {
@@ -446,7 +462,7 @@ export function AssessmentAuthorWorkspace(props: {
                       </label>
                       <label class="space-y-1 text-sm">Tolerance (+/-)
                         <input class="ui-field block w-full" type="number" min="0" step="0.01"
-                          value={current()?.kind === 'numerical' ? current().gradingConfig.toleranceScaled / 100 : 0}
+                          value={numericTolerance()}
                           onInput={event => {
                             const q = current();
                             if (q?.kind === 'numerical') replaceQuestion({ ...q, gradingConfig: {
@@ -456,7 +472,7 @@ export function AssessmentAuthorWorkspace(props: {
                       </label>
                       <label class="space-y-1 text-sm">Unit (optional)
                         <input class="ui-field block w-full" maxlength={64}
-                          value={current()?.kind === 'numerical' ? current().prompt.unit ?? '' : ''}
+                          value={numericUnit()}
                           onInput={event => {
                             const q = current();
                             if (q?.kind === 'numerical') replaceQuestion({
