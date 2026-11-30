@@ -69,6 +69,19 @@ describe("unreadableContentBlocks", () => {
     ])).toEqual([0, 1, 2]);
   });
 
+  test("protects activity blocks from destructive edits of malformed stored content", () => {
+    const valid = { title: "Build a driver", instructions: "Read the register.", estimatedMinutes: 40 };
+    expect(unreadableContentBlocks([block("activity", valid)])).toEqual([]);
+    expect(unreadableContentBlocks([
+      block("activity", { ...valid, title: "  " }),
+      block("activity", { ...valid, instructions: " " }),
+      block("activity", { ...valid, estimatedMinutes: 0 }),
+      block("activity", { ...valid, expectedOutcome: "x".repeat(4001) }),
+      block("activity", { ...valid, executable: "<script>alert(1)</script>" }),
+      block("activity", { ...valid, estimatedMinutes: 1.5 }),
+    ])).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
   test("blocks unsupported types and corrupt payloads before save", () => {
     expect(unreadableContentBlocks([
       block("text", { body: "Valid" }),
