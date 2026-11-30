@@ -53,6 +53,16 @@ Further cases now assert that portable guide exports and guide duplication never
 
 **Not yet implemented:** automatic draft autosave, response revision history, submissions, grading, uploads, detached-draft cleanup and completed release verification. This phase also needs a canonical Drizzle snapshot/generation review, OpenAPI/type regeneration, session-recovery integration, and a live browser/DB pass before it can be considered complete.
 
+## Phase 2C4D — Version history and recovery
+
+**Authored, not executed:** Activity responses now have an immutable `learning_activity_response_versions` table. Each successfully committed first save or revision update writes a corresponding snapshot inside the same PostgreSQL transaction. An authenticated `GET /learning/guides/:guideId/activities/:blockId/response/history` endpoint returns up to 50 most recent revisions in descending order; it uses the same owner/enrollment/activity access gate as the current draft.
+
+Study mode now offers **View history**, a revision picker and **Use this version in editor**. Viewing never mutates storage. Choosing a historical version changes only the unsaved editor text; **Save response** uses the latest known revision to create a new entry. Existing unsaved edits require confirmation before being replaced. If another session changes the draft, optimistic revision conflict blocks an overwrite.
+
+Authored integration assertions cover chronological immutable snapshots, owner isolation, restore-as-new-revision, and continued accessibility after author-side block row replacement. The frontend API client has focused history decoding tests. This feature is **not** a full submission/attempt system and does not affect progress, grading or portable exports.
+
+**Remaining before release:** generate the canonical Drizzle history snapshot and OpenAPI-derived TypeScript declarations, run migrations and all automated tests, verify browser behavior and session recovery, review accessibility and version retention/cleanup. History currently returns only the most recent 50 versions; no pagination or retention limit is enforced on stored versions. The companion activity-response migration from 2C4C is also still unexecuted.
+
 ## Deferred verification debt
 
 As agreed, the following were **not executed here**: TypeScript check, lint, unit tests, build, canonical API generation, Drizzle migration, PostgreSQL integration, browser/a11y review and CI workflows. The generated frontend declaration and backend OpenAPI snapshot were manually aligned pending canonical regeneration. No PR/merge to `main` was created.
