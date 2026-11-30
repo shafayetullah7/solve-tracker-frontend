@@ -143,6 +143,39 @@ describe("NodeContentEditor", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  test("creates, edits, previews, and saves a structured diagram", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ diagram" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Diagram title" }), {
+      target: { value: "Hardware flow" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add node" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Node label 2" }), {
+      target: { value: "Check input" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add connection" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
+    await flush();
+    expect(screen.getByText("Hardware flow")).toBeInTheDocument();
+    expect(screen.getByText("Diagram text alternative")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith([
+      { type: "diagram", payload: {
+        title: "Hardware flow",
+        nodes: [
+          { id: "start", label: "Start", shape: "terminal", x: 500, y: 120 },
+          { id: "node1", label: "Check input", shape: "box", x: 380, y: 150 },
+        ],
+        edges: [{ from: "start", to: "node1" }],
+      } },
+    ], "1"));
+  });
+
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
