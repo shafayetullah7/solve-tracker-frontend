@@ -34,7 +34,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
     const url = URL.createObjectURL(selected);
     setPreview(url);
     onCleanup(() => URL.revokeObjectURL(url));
-  });
+  }, undefined);
   onCleanup(() => controller?.abort());
 
   function cancelUpload() {
