@@ -4,6 +4,7 @@ import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/mod
 import { learningStudyPath } from "../../../lib/learning/paths";
 import { unreadableContentBlocks } from "../../../lib/learning/content-editor-safety";
 import { duplicateLearningBlock } from "../../../lib/learning/duplicate-learning-block";
+import { enableLegacyActivityResponse } from "../../../lib/learning/legacy-activity-upgrade";
 import { applyReadingFormat, type ReadingFormat } from "../../../lib/learning/reading-formatting";
 import { ReadingFormatToolbar } from "./ReadingFormatToolbar";
 import { Button } from "../../ui/Button";
@@ -346,6 +347,11 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     }));
   }
 
+  function enableActivityResponse(index: number) {
+    if (busy()) return;
+    setBlocks((current) => enableLegacyActivityResponse(current, index, () => crypto.randomUUID()));
+  }
+
   function updateActivity(index: number, field: "title" | "instructions" | "expectedOutcome" | "estimatedMinutes", value: string) {
     setBlocks((current) => current.map((block, i) => {
       if (i !== index || block.type !== "activity") return block;
@@ -524,6 +530,15 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             </Show>
             <Show when={(() => { const value = block(); return value.type === "activity" ? value : false; })()}>
               {(activity) => <div class="space-y-3">
+                <Show when={!activity().payload.activityId}>
+                  <div class="space-y-2 rounded-control border border-line p-3">
+                    <p class="text-sm text-muted">This older activity predates saved learner responses. Its instructions are unchanged.</p>
+                    <Button type="button" variant="secondary" onClick={() => enableActivityResponse(index())}>
+                      Enable learner responses
+                    </Button>
+                    <p class="text-xs text-muted">Save this step after enabling to activate private learner drafts.</p>
+                  </div>
+                </Show>
                 <label class="block space-y-1 text-sm"><span class="text-muted">Activity title</span>
                   <input class="ui-field w-full" aria-label="Activity title" maxlength={160}
                     value={activity().payload.title} onInput={(e) => updateActivity(index(), "title", e.currentTarget.value)} />
