@@ -74,6 +74,21 @@ Unreferenced images enter a durable `deleting_at` pending state (additive schema
 
 This slice requires running the `learning_image_assets.deleting_at` migration and generating canonical Drizzle snapshots, generated OpenAPI/types, and regression/security tests before being enabled in a deployable environment. **None has been executed.**
 
+## Phase 2C5H — Conservative private storage reconciliation
+
+**Authored, not executed:** `LearningImageReconciliationService` compares the configured private filesystem storage inventory against all registered `learning_image_assets` rows, including pending deletions and records on soft-deleted/recoverable guides. It reports registered/file counts, DB records whose objects are missing, untracked storage objects, and untracked objects older than **24 hours**. Inventory only enumerates path-safe 32-character hex filenames and does not recurse into directories or follow symlinks.
+
+The service can retry up to **100 pending deletion records per invocation**, selecting only those marked `deleting_at` at least 24 hours earlier. Retries call the existing owner-lock-protected `LearningImageDeletionService`, preserving its reference checks, ownership verification, and missing-file idempotency. Untracked objects are **never automatically removed**: a missing DB row might indicate an in-flight transaction or a permanently deleted guide, and deleting by inventory alone can race legitimate uploads.
+
+A backend operator command is committed:
+
+- Audit only: `pnpm build && pnpm learning:images:audit`
+- Opt-in pending cleanup: `LEARNING_IMAGE_RECONCILE_WRITE=true pnpm learning:images:retry-pending` (after a successful build and database migrations)
+
+Both use the configured `LEARNING_IMAGE_STORAGE_DIR` and application database. The maintenance command logs **counts only**, not private storage keys, and it does not run automatically, add any HTTP endpoint, or create a scheduled task. Execute only after checking the environment, backups, database migration status, and asset directory. Unit-test sources cover non-destructive audits, selected pending retries and error accounting; **none of these tests were executed**.
+
+**Outstanding production work:** A durable outbox or controlled hard-delete workflow must handle provider objects during permanent guide/account deletion. Until that is implemented, reconciliation merely *detects* orphaned objects; it does not delete them. Multi-instance leases/advisory locks, crash-resilient worker scheduling, observability, storage retention policy, backups and a verified disaster-recovery plan are still required. Do not present this manual maintenance capability as full automatic garbage collection.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
