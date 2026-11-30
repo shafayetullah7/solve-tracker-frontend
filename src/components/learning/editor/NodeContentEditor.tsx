@@ -10,6 +10,8 @@ import { FormAlert } from "../../ui/FormAlert";
 import { ReadingMarkup } from "../blocks/ReadingMarkup";
 import { CalloutBlock, type CalloutTone } from "../blocks/CalloutBlock";
 import { MathPreview } from "../blocks/MathPreview";
+import { DiagramPreview, isDiagramPayload, type DiagramPayload } from "../blocks/DiagramPreview";
+import { DiagramEditor } from "./DiagramEditor";
 
 type DraftBlock = ReplaceNodeContentInput["blocks"][number];
 
@@ -30,6 +32,10 @@ function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
           body: block.payload.body as string,
         },
       };
+    }
+    if (block.type === "diagram") {
+      if (!isDiagramPayload(block.payload)) throw new Error("Invalid diagram content.");
+      return { type: "diagram" as const, payload: block.payload };
     }
     if (block.type === "math") {
       return { type: "math" as const, payload: {
@@ -135,6 +141,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     }
   }
   const snapshot = createMemo(() => JSON.stringify(blocks()));
+  const invalidDiagram = () => blocks().some((block) => block.type === "diagram" && !isDiagramPayload(block.payload));
   const invalidMath = () => blocks().some((block) =>
     block.type === "math" &&
     (!block.payload.source.trim() || block.payload.source.length > 8000 ||
@@ -159,7 +166,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   });
 
   async function save() {
-    if (busy() || !dirty() || invalidMath()) return;
+    if (busy() || !dirty() || invalidMath() || invalidDiagram()) return;
     const draft = blocks();
     const submitted = JSON.stringify(draft);
     setAttemptedSnapshot(submitted);
@@ -174,7 +181,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   createEffect(
     () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot()] as const,
     ([value, pending, saved, attempted]) => {
-      if (pending || value === saved || value === attempted || invalidMath()) return;
+      if (pending || value === saved || value === attempted || invalidMath() || invalidDiagram()) return;
       const timer = setTimeout(() => void save(), 1500);
       return () => clearTimeout(timer);
     },
@@ -185,6 +192,12 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     setKeys((current) => [...current, nextKey++]);
     if (type === "text") {
       setBlocks((current) => [...current, { type: "text", payload: { body: "" } }]);
+      return;
+    }
+    if (type === "diagram") {
+      setBlocks((current) => [...current, { type: "diagram", payload: {
+        title: "New diagram", nodes: [{ id: "start", label: "Start", shape: "terminal", x: 500, y: 120 }], edges: [],
+      } }]);
       return;
     }
     if (type === "math") {
@@ -292,6 +305,12 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     }));
   }
 
+  function updateDiagram(index: number, payload: DiagramPayload) {
+    setBlocks((current) => current.map((block, i) =>
+      i === index && block.type === "diagram" ? { ...block, payload } : block,
+    ));
+  }
+
   function updateMath(index: number, field: "mode" | "source" | "caption", value: string) {
     setBlocks((current) => current.map((block, i) => {
       if (i !== index || block.type !== "math") return block;
@@ -348,11 +367,12 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <div class="flex flex-wrap items-center gap-2">
           <span class="author-save-status mr-auto text-xs text-muted" data-state={saveTone()} role="status">{saveLabel()}</span>
           <Button variant="secondary" disabled={unreadable.length > 0} onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
-          <Button disabled={busy() || !dirty() || invalidMath()} onClick={() => void save()}>Save now</Button>
+          <Button disabled={busy() || !dirty() || invalidMath() || invalidDiagram()} onClick={() => void save()}>Save now</Button>
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
       </header>
       <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
+      <Show when={invalidDiagram()}><FormAlert variant="error">Diagram requires a title, nonempty node labels, and valid connections before saving.</FormAlert></Show>
       <Show when={invalidMath()}><FormAlert variant="error">Equation source cannot be empty or contain control characters. Fix it before saving.</FormAlert></Show>
       <Show when={formatWarning()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
       <Show when={unreadable.length > 0}>
@@ -367,7 +387,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled || unreadable.length > 0}>
           <div class="author-insert flex flex-wrap items-center gap-2">
             <span class="mr-1 text-xs font-medium text-muted">Insert</span>
-            <For each={["text", "code", "callout", "math", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+            <For each={["text", "code", "callout", "math", "diagram", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
           </div>
           <Show when={blocks().length === 0}><p class="rounded-panel border border-dashed border-line p-8 text-center text-muted">Start by inserting a content block.</p></Show>
       <For each={keys()}>
@@ -444,6 +464,10 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                   </label>
                 </div>
               )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "diagram" ? value : false; })()}>
+              {(diagramBlock) => <DiagramEditor value={diagramBlock().payload}
+                onChange={(payload) => updateDiagram(index(), payload)} />}
             </Show>
             <Show when={(() => { const value = block(); return value.type === "math" ? value : false; })()}>
               {(mathBlock) => (
@@ -610,6 +634,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             <div class="min-w-0">
               <Show when={block.type === "text" ? block : false}>{(row) => <ReadingMarkup body={row().payload.body} />}</Show>
               <Show when={block.type === "callout" ? block : false}>{(row) => <CalloutBlock payload={row().payload} />}</Show>
+              <Show when={block.type === "diagram" ? block : false}>{(row) => <DiagramPreview payload={row().payload} />}</Show>
               <Show when={block.type === "math" ? block : false}>{(row) => <MathPreview payload={row().payload} />}</Show>
               <Show when={block.type === "code" ? block : false}>{(row) => <div class="study-code"><p class="border-b border-line px-4 py-2 text-xs text-muted">{row().payload.language || "Code"}</p><pre><code>{row().payload.body}</code></pre></div>}</Show>
               <Show when={block.type === "checklist" ? block : false}>{(row) => <section class="study-activity"><h2 class="font-semibold">Checklist</h2><ul class="mt-2 list-disc space-y-2 pl-5"><For each={row().payload.items}>{(item) => <li>{item.label}</li>}</For></ul></section>}</Show>
