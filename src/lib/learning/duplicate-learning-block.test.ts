@@ -30,6 +30,7 @@ describe("duplicateLearningBlock", () => {
     expect(copy).toEqual({ type: "checklist", payload: {
       items: [{ id: "00000001", label: "First" }, { id: "00000002", label: "Second" }],
     } });
+    if (copy.type !== "checklist") throw new Error("Expected duplicated checklist.");
     expect(copy.payload.items).not.toBe(original.payload.items);
   });
 
@@ -44,6 +45,7 @@ describe("duplicateLearningBlock", () => {
     } };
     const copy = duplicateLearningBlock(original, id);
     expect(copy).toEqual(original);
+    if (copy.type !== "diagram") throw new Error("Expected duplicated diagram.");
     expect(copy.payload.nodes).not.toBe(original.payload.nodes);
     expect(copy.payload.edges).not.toBe(original.payload.edges);
   });
