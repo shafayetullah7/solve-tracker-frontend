@@ -26,7 +26,20 @@ describe("learning guide private image API", () => {
     expect(form.get("file")).toBe(file);
     expect(form.get("altText")).toBe("Board wiring");
     expect(init?.headers).not.toHaveProperty("Content-Type");
-    expect(init?.headers).toMatchObject({ "X-Requested-With": "practice" });
+    expect(init?.headers).toMatchObject({ "X-Requested-With": "practice",
+      "X-Upload-Request-Id": expect.stringMatching(/^[0-9a-f-]{36}$/i) });
+  });
+
+  it("preserves a caller-supplied request ID for ambiguous retries", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json(receipt));
+    const api = createLearningGuidesApi(createApiClient({ fetch: fetcher }));
+    const file = new File(["image"], "board.png", { type: "image/png" });
+    const requestId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    await api.uploadImage(guideId, file, "Board wiring", undefined, requestId);
+    await api.uploadImage(guideId, file, "Board wiring", undefined, requestId);
+    expect(fetcher.mock.calls.map(call =>
+      (call[1]?.headers as Record<string, string>)["X-Upload-Request-Id"],
+    )).toEqual([requestId, requestId]);
   });
 
   it("does not send invalid images or guide identifiers", async () => {
