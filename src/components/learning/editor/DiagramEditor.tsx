@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import { DiagramPreview, type DiagramPayload } from "../blocks/DiagramPreview";
 import { arrangeDiagram } from "../../../lib/learning/diagram-layout";
-import { changeConnection, diagramCrowdingCount, nextUnusedConnection } from "../../../lib/learning/diagram-editing";
+import { canUseDiagramConnection, changeConnection, diagramCrowdingCount, nextUnusedConnection } from "../../../lib/learning/diagram-editing";
 
 type DiagramNode = DiagramPayload["nodes"][number];
 
@@ -89,11 +89,11 @@ export function DiagramEditor(props: {
     <For each={props.value.edges}>{(edge, index) => <div class="grid grid-cols-1 gap-2 rounded-control border border-line p-3 sm:grid-cols-2">
       <select class="ui-field" aria-label={`Connection from ${index() + 1}`} value={edge.from}
         onChange={(event) => props.onChange(changeConnection(props.value, index(), "from", event.currentTarget.value))}>
-        <For each={props.value.nodes}>{(node) => <option value={node.id}>{node.label} ({node.id})</option>}</For>
+        <For each={props.value.nodes}>{(node) => <option value={node.id} disabled={!canUseDiagramConnection(props.value, node.id, edge.to, index())}>{node.label} ({node.id})</option>}</For>
       </select>
       <select class="ui-field" aria-label={`Connection to ${index() + 1}`} value={edge.to}
         onChange={(event) => props.onChange(changeConnection(props.value, index(), "to", event.currentTarget.value))}>
-        <For each={props.value.nodes.filter((node) => node.id !== edge.from)}>{(node) => <option value={node.id}>{node.label} ({node.id})</option>}</For>
+        <For each={props.value.nodes.filter((node) => node.id !== edge.from)}>{(node) => <option value={node.id} disabled={!canUseDiagramConnection(props.value, edge.from, node.id, index())}>{node.label} ({node.id})</option>}</For>
       </select>
       <input class="ui-field" aria-label={`Connection label ${index() + 1}`} maxlength={48}
         value={edge.label ?? ""} placeholder="Connection label (optional)"
