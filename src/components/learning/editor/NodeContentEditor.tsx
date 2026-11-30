@@ -168,6 +168,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       return false;
     });
   };
+  const invalidImage = () => blocks().some((block) => block.type === "image" && !isLearningImagePayload(block.payload));
   const invalidDiagram = () => blocks().some((block) => block.type === "diagram" && !isDiagramPayload(block.payload));
   const invalidMath = () => blocks().some((block) =>
     block.type === "math" &&
@@ -193,7 +194,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   });
 
   async function save() {
-    if (busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity()) return;
+    if (busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()) return;
     const draft = blocks();
     const submitted = JSON.stringify(draft);
     setAttemptedSnapshot(submitted);
@@ -208,14 +209,14 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   createEffect(
     () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot()] as const,
     ([value, pending, saved, attempted]) => {
-      if (pending || value === saved || value === attempted || invalidMath() || invalidDiagram() || invalidActivity()) return;
+      if (pending || value === saved || value === attempted || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()) return;
       const timer = setTimeout(() => void save(), 1500);
       return () => clearTimeout(timer);
     },
   );
 
   function addBlock(type: DraftBlock["type"]) {
-    if (props.disabled || type === "assessment" || blocks().length >= 200) return;
+    if (props.disabled || type === "assessment" || type === "image" || blocks().length >= 200) return;
     setKeys((current) => [...current, nextKey++]);
     if (type === "text") {
       setBlocks((current) => [...current, { type: "text", payload: { body: "" } }]);
@@ -446,12 +447,13 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <div class="flex flex-wrap items-center gap-2">
           <span class="author-save-status mr-auto text-xs text-muted" data-state={saveTone()} role="status">{saveLabel()}</span>
           <Button variant="secondary" disabled={unreadable.length > 0} onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
-          <Button disabled={busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity()} onClick={() => void save()}>Save now</Button>
+          <Button disabled={busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()} onClick={() => void save()}>Save now</Button>
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
       </header>
       <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
       <Show when={invalidActivity()}><FormAlert variant="error">Activity needs a title and instructions. Estimated time must be 1–480 minutes.</FormAlert></Show>
+      <Show when={invalidImage()}><FormAlert variant="error">Image requires a valid private asset and descriptive alternative text before saving.</FormAlert></Show>
       <Show when={invalidDiagram()}><FormAlert variant="error">Diagram requires a title, nonempty node labels, and valid connections before saving.</FormAlert></Show>
       <Show when={invalidMath()}><FormAlert variant="error">Equation source cannot be empty or contain control characters. Fix it before saving.</FormAlert></Show>
       <Show when={formatWarning()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
