@@ -106,5 +106,11 @@ jobs:
           pnpm --dir backend build
           pnpm --dir backend db:migrate
           pnpm build
+      - name: Verify backend OpenAPI and generated frontend contract
+        env:
+          API_TYPES_OUTPUT: ${{ github.workspace }}/src/lib/api/generated/backend.d.ts
+        run: |
+          pnpm --dir backend api:check
+          pnpm --dir backend api:types:check
       - name: Exercise live learning workflows through same-origin frontend
         run: node scripts/test-learning-live-acceptance.mjs
