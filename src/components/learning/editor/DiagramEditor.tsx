@@ -1,9 +1,9 @@
 import { For, Show } from "solid-js";
 import { DiagramPreview, type DiagramPayload } from "../blocks/DiagramPreview";
 import { arrangeDiagram } from "../../../lib/learning/diagram-layout";
+import { changeConnection, diagramCrowdingCount, nextUnusedConnection } from "../../../lib/learning/diagram-editing";
 
 type DiagramNode = DiagramPayload["nodes"][number];
-type DiagramEdge = DiagramPayload["edges"][number];
 
 function coordinate(value: string, min: number, max: number) {
   const number = Number(value);
@@ -19,9 +19,10 @@ export function DiagramEditor(props: {
     props.onChange({ ...props.value,
       nodes: props.value.nodes.map((node, i) => i === index ? { ...node, ...patch } : node),
     });
-  const updateEdge = (index: number, patch: Partial<DiagramEdge>) =>
+  const updateEdgeLabel = (index: number, label: string) =>
     props.onChange({ ...props.value,
-      edges: props.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge),
+      edges: props.value.edges.map((edge, i) =>
+        i === index ? { ...edge, label: label || undefined } : edge),
     });
   const addNode = () => {
     if (props.value.nodes.length >= 40) return;
@@ -45,13 +46,7 @@ export function DiagramEditor(props: {
     });
   };
   const addEdge = () => {
-    if (props.value.nodes.length < 2 || props.value.edges.length >= 80) return;
-    // Prefer an unused directed pair; do not silently add duplicate connectors.
-    const existing = new Set(props.value.edges.map((edge) => edge.from + "\\0" + edge.to));
-    const pair = props.value.nodes.flatMap((from) =>
-      props.value.nodes.filter((to) => to.id !== from.id)
-        .map((to) => ({ from: from.id, to: to.id }))
-    ).find((edge) => !existing.has(edge.from + "\\0" + edge.to));
+    const pair = nextUnusedConnection(props.value);
     if (!pair) return;
     props.onChange({ ...props.value, edges: [...props.value.edges, pair] });
   };
@@ -89,27 +84,26 @@ export function DiagramEditor(props: {
     <div class="flex items-center justify-between gap-3">
       <h3 class="text-sm font-semibold">Connections</h3>
       <button type="button" class="ui-button" data-variant="secondary"
-        disabled={props.value.nodes.length < 2 || props.value.edges.length >= 80 ||
-          props.value.edges.length >= props.value.nodes.length * (props.value.nodes.length - 1)} onClick={addEdge}>Add connection</button>
+        disabled={!nextUnusedConnection(props.value)} onClick={addEdge}>Add connection</button>
     </div>
     <For each={props.value.edges}>{(edge, index) => <div class="grid grid-cols-1 gap-2 rounded-control border border-line p-3 sm:grid-cols-2">
       <select class="ui-field" aria-label={`Connection from ${index() + 1}`} value={edge.from}
-        onChange={(event) => {
-          const from = event.currentTarget.value;
-          updateEdge(index(), { from, to: from === edge.to ? props.value.nodes.find((n) => n.id !== from)!.id : edge.to });
-        }}>
+        onChange={(event) => props.onChange(changeConnection(props.value, index(), "from", event.currentTarget.value))}>
         <For each={props.value.nodes}>{(node) => <option value={node.id}>{node.label} ({node.id})</option>}</For>
       </select>
       <select class="ui-field" aria-label={`Connection to ${index() + 1}`} value={edge.to}
-        onChange={(event) => updateEdge(index(), { to: event.currentTarget.value })}>
+        onChange={(event) => props.onChange(changeConnection(props.value, index(), "to", event.currentTarget.value))}>
         <For each={props.value.nodes.filter((node) => node.id !== edge.from)}>{(node) => <option value={node.id}>{node.label} ({node.id})</option>}</For>
       </select>
       <input class="ui-field" aria-label={`Connection label ${index() + 1}`} maxlength={48}
         value={edge.label ?? ""} placeholder="Connection label (optional)"
-        onInput={(event) => updateEdge(index(), { label: event.currentTarget.value || undefined })} />
+        onInput={(event) => updateEdgeLabel(index(), event.currentTarget.value)} />
       <button type="button" class="ui-button" data-variant="ghost"
         onClick={() => props.onChange({ ...props.value, edges: props.value.edges.filter((_, i) => i !== index()) })}>Remove connection</button>
     </div>}</For>
+    <Show when={diagramCrowdingCount(props.value) > 0}>
+      <p role="status" class="text-sm text-muted">Some diagram nodes overlap. Adjust positions or use Auto arrange. Dense graphs may still need manual placement.</p>
+    </Show>
     <Show when={props.value.nodes.every((node) => node.label.trim()) && props.value.title.trim()}>
       <DiagramPreview payload={props.value} />
     </Show>
