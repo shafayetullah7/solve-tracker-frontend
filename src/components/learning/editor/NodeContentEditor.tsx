@@ -135,7 +135,7 @@ export type NodeContentEditorProps = {
   onDirtyChange?: (dirty: boolean) => void;
   /** Must be enabled only after backend image readiness is verified. */
   imageUploadsEnabled?: boolean;
-  uploadImage?: (file: File, altText: string, signal: AbortSignal) => Promise<LearningImageUploadReceipt>;
+  uploadImage?: (file: File, altText: string, signal: AbortSignal, requestId: string) => Promise<LearningImageUploadReceipt>;
   disabled?: boolean;
 };
 
