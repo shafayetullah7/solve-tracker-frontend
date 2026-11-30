@@ -5762,6 +5762,7 @@ export interface operations {
                         /** @enum {string} */
                         type: "activity";
                         payload: {
+                            activityId?: string;
                             title: string;
                             instructions: string;
                             expectedOutcome?: string;
