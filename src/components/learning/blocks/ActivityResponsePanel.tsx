@@ -91,6 +91,30 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
     setNotice("Historical version loaded into the editor. Choose Save response to create a new revision.");
   }
 
+  async function deleteResponse() {
+    const existing = saved();
+    if (!existing || existing.revision === "0" || saving() || loading()) return;
+    if (!window.confirm("Permanently delete this response and ALL its saved versions? This cannot be undone.")) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await api.delete(props.guideId, props.blockId, existing.revision);
+      setSaved({ blockId: props.blockId, revision: "0", body: "", updatedAt: null });
+      setBody("");
+      setVersions([]);
+      setSelectedRevision("");
+      setHistoryOpen(false);
+      setNotice("Your response and version history were deleted.");
+    } catch (cause) {
+      setError(cause instanceof ApiError && cause.status === 409
+        ? "The response changed before deletion. Reload to review the current version; nothing was deleted."
+        : cause instanceof Error ? cause.message : "Could not delete the response.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function reload() {
     if (dirty() && !window.confirm("Discard your unsaved response and load the latest saved version?")) return;
     setLoading(true);
@@ -141,6 +165,12 @@ export function ActivityResponsePanel(props: { guideId: string; blockId: string 
             disabled={loading() || saving() || historyLoading()} onClick={() => void loadHistory()}>
             {historyLoading() ? "Loading versions…" : "View history"}
           </button>
+          <Show when={saved()!.revision !== "0"}>
+            <button class="ui-button" type="button" data-variant="ghost"
+              disabled={saving() || loading()} onClick={() => void deleteResponse()}>
+              Delete response and history
+            </button>
+          </Show>
           <span role="status" class="text-xs text-muted">
             {dirty() ? "Unsaved changes" : saved()!.updatedAt ? "Saved" : "Not saved yet"}
           </span>
