@@ -3,15 +3,13 @@ import { isLearningImagePayload, type LearningImagePayload } from "../../compone
 export const STUDY_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const STUDY_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
+// Standard POST /media receipt, shared with avatars and gallery uploads.
 export type LearningImageUploadReceipt = {
-  assetId: string;
-  guideId: string;
-  mimeType: "image/webp";
-  byteSize: number;
-  width: number;
-  height: number;
-  altText: string;
+  id: string;
+  url: string;
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function validateStudyImageFile(file: Pick<File, "size" | "type">): string | undefined {
   if (!STUDY_IMAGE_TYPES.some(type => type === file.type))
@@ -25,28 +23,30 @@ export function validateStudyImageAlt(value: string): string | undefined {
     return "Describe the image in 1–500 characters.";
 }
 
+/** The Cloudinary URL is only used for display. Authored content persists
+ * mediaId + alternative text, never provider URLs or storage paths.
+ */
 export function imageBlockFromUpload(
-  receipt: unknown, guideId: string,
-  caption = "",
+  receipt: unknown, guideId: string, altText: string, caption = "",
 ): { type: "image"; payload: LearningImagePayload } {
   if (!receipt || typeof receipt !== "object" || Array.isArray(receipt))
     throw new Error("Image service returned an invalid upload receipt.");
   const value = receipt as Record<string, unknown>;
-  if (value.guideId !== guideId || value.mimeType !== "image/webp" ||
-    typeof value.byteSize !== "number" || !Number.isInteger(value.byteSize) ||
-    value.byteSize < 1 || value.byteSize > STUDY_IMAGE_MAX_BYTES ||
-    typeof value.width !== "number" || !Number.isInteger(value.width) ||
-    value.width < 1 || value.width > 8192 ||
-    typeof value.height !== "number" || !Number.isInteger(value.height) ||
-    value.height < 1 || value.height > 8192 ||
-    value.width * value.height > 16_777_216 ||
-    !isLearningImagePayload({
-      assetId: value.assetId, altText: value.altText,
-      ...(caption.trim() ? { caption: caption.trim() } : {}),
-    })) throw new Error("Image service returned an invalid upload receipt.");
-  return { type: "image", payload: {
-    assetId: value.assetId as string,
-    altText: (value.altText as string).trim(),
+  const payload = {
+    mediaId: value.id, altText: altText.trim(),
     ...(caption.trim() ? { caption: caption.trim() } : {}),
-  } };
+  };
+  if (!UUID.test(guideId) ||
+    typeof value.id !== "string" ||
+    typeof value.url !== "string" ||
+    !isLearningImagePayload(payload))
+    throw new Error("Image service returned an invalid upload receipt.");
+  try {
+    const url = new URL(value.url);
+    if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com")
+      throw new Error("Unexpected image provider URL.");
+  } catch {
+    throw new Error("Image service returned an invalid upload receipt.");
+  }
+  return { type: "image", payload: payload as LearningImagePayload };
 }
