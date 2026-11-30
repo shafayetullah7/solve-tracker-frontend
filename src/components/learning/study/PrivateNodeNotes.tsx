@@ -1,11 +1,10 @@
 import { createEffect, createMemo, createSignal, onCleanup, Show } from 'solid-js';
-import { useBeforeLeave } from '@solidjs/router';
 import type { ApiClient } from '../../../lib/api/client';
 import { ApiError } from '../../../lib/api/errors';
 import { createLearningNotesApi, type LearningNote } from '../../../lib/api/modules/learning-notes.api';
 import { Button } from '../../ui/Button';
 
-export function PrivateNodeNotes(props: { guideId: string; nodeId: string; client: ApiClient }) {
+export function PrivateNodeNotes(props: { guideId: string; nodeId: string; client: ApiClient; onDirtyChange?: (unsafe: boolean) => void }) {
   const api = createLearningNotesApi(props.client);
   const [note, setNote] = createSignal<LearningNote>();
   const [body, setBody] = createSignal('');
@@ -40,11 +39,8 @@ export function PrivateNodeNotes(props: { guideId: string; nodeId: string; clien
     },
   );
 
-  useBeforeLeave((event) => {
-    if (!dirty() && !saving()) return;
-    event.preventDefault();
-    if (!saving() && window.confirm('Leave this step without saving your notes?')) event.retry(true);
-  });
+  createEffect(() => dirty() || saving(), unsafe => props.onDirtyChange?.(unsafe));
+  onCleanup(() => props.onDirtyChange?.(false));
 
   async function save() {
     const previous = note();
