@@ -28,7 +28,7 @@ export function learningImageUrl(guideId: string, mediaId: string): string | und
 
 export function LearningImageBlock(props: { guideId?: string; payload: LearningImagePayload }) {
   const src = () => props.guideId
-    ? privateLearningImageUrl(props.guideId, props.payload.mediaId)
+    ? learningImageUrl(props.guideId, props.payload.mediaId)
     : undefined;
   return (
     <figure class="study-resource min-w-0 space-y-2">
