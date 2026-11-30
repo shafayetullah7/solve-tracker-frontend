@@ -86,7 +86,13 @@ export function ChecklistProgressBlock(props: {
               <input type="checkbox" class="mt-1"
                 aria-label={item.label} checked={checked().has(item.id)}
                 disabled={loading() || pending() !== undefined || Boolean(error())}
-                onChange={event => void toggle(item.id, event.currentTarget.checked)} />
+                onChange={event => {
+                  const next = event.currentTarget.checked;
+                  // Do not leave the native checkbox visually toggled before
+                  // the server acknowledges the private persisted state.
+                  event.currentTarget.checked = checked().has(item.id);
+                  void toggle(item.id, next);
+                }} />
               <span class="min-w-0 break-words">{item.label}</span>
             </label>
           </li>
