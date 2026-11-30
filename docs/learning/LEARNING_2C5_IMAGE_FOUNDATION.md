@@ -182,6 +182,16 @@ TEST_DATABASE_URL='postgresql://.../practice_test' pnpm learning:images:inspect-
 
 This is a concrete addition to the release evidence, **not an upload-activation switch**. It cannot replace full migration/rollback, trigger behavior, native Sharp, multipart proxy, authentication, end-to-end, or browser verification. The script itself was not executed. Release readiness remains blocked by the unpinned Sharp dependency and unverified migration registration, generated API types, private storage and HTTP integration. The editor's image enablement flag remains unset and both feature branches remain unmerged.
 
+## Phase 2C5Q — Dependency and migration consistency groundwork
+
+**Changes committed, verification deliberately not executed.** The backend's independently maintained Drizzle schemas now include the same storage-key format constraint as the SQL cleanup-outbox migration, and both Drizzle and the idempotency SQL migration require upload fingerprints to be lowercase SHA-256 hex when present. The existing five migration sources remain unexecuted. Added the read-only `pnpm learning:images:check-migrations` command to check critical SQL/table schema consistency and the opt-in `pnpm learning:images:check-native` smoke command (requires a compiled backend and installed native Sharp) to exercise PNG/JPEG/WebP normalization, output dimensions, metadata omission and invalid input rejection.
+
+The editor's `uploadImage` callback type now explicitly accepts the **fourth** `requestId` argument, preserving upload retry idempotency through the panel and API boundary; the editor test mock and assertion were updated accordingly.
+
+**Sharp remains absent from the backend dependency manifest and lockfile.** Its native release version must be reviewed and installed with the package manager, e.g. `pnpm add --save-exact sharp@<approved-version>`, committing both real generated dependency files; do not edit a lockfile by hand. The decoder is still disabled. Drizzle migration sources also require canonical registration/generation, `db:check`, and a disposable test database trial. Neither static source checks nor the catalog inspector certify migration history or runtime correctness.
+
+Recommended verification order when the deferred checks are resumed: (1) pin Sharp and regenerate the actual lockfile, (2) reconcile migration history/snapshots using Drizzle and a disposable test database, (3) run backend build and `learning:images:check-native`, (4) execute integration and authorization fixtures, (5) regenerate API types and frontend checks, (6) inspect proxy and filesystem backup/restore, then consider upload activation. **No checks have run, no feature flags changed, and no branch has merged.**
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
