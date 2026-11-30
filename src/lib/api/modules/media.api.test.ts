@@ -37,8 +37,9 @@ describe("shared media API for learning blocks", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
     for (const [url, init] of fetcher.mock.calls) {
       expect(url).toBe("/api/media");
+      if (!init || !(init.body instanceof FormData))
+        throw new Error("Expected a multipart POST.");
       expect(init.method).toBe("POST");
-      expect(init.body).toBeInstanceOf(FormData);
       expect(init.body.get("file")).toBe(file);
     }
   });
