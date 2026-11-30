@@ -142,6 +142,7 @@ export default function LearningStudyPage() {
         </Match>
         <Match when={status() === "ready" && guide() && tree() && node()}>
           <StudyShell
+            client={auth.productClient}
             guideId={guide()!.id}
             guideTitle={guide()!.title}
             node={node()!}
