@@ -148,6 +148,18 @@ New source-level regression tests cover browser-managed multipart headers, confl
 
 The SolidStart `/api` proxy's handling of multipart streaming, request body limits, upload errors, cancellation, and headers was **not confirmed by this source inspection**. This must be explicitly checked against the actual route implementation and a running frontend/backend before activation. Sharp remains unpinned and not installed via the committed backend lockfile, and migration/contract/native fixture verification is still outstanding. No builds, tests, migrations, or browser checks were executed.
 
+## Phase 2C5N — Retry-safe image upload identity
+
+**Source committed, not executed; uploads remain disabled.** The image upload endpoint now requires the `X-Upload-Request-Id` UUID header. PostgreSQL image metadata contains an optional `upload_request_id` and server-derived `upload_request_hash`, with a unique index on `(guide_id, upload_request_id)`. The new additive migration must be registered and applied before activating upload. Older metadata without an upload request stays valid.
+
+The backend fingerprints original image bytes, declared MIME type and trimmed alt text. Under the existing owner row lock, it first checks whether the same guide has already accepted this request ID. An exact replay returns the stored private asset receipt **before quota evaluation or a new object write**; a different payload, or an asset already pending deletion, returns `409 LEARNING_IMAGE_RETRY_CONFLICT`. An identical replay still passes input validation, decoding and authentication; it is not an untrusted shortcut around sanitization. The database uniqueness constraint adds a second defense against duplicate claims.
+
+The frontend shared `uploadImage` API now sends this request ID as a header. The gated image-upload panel creates an ID for the selected file and alternative text and **reuses it after failed, canceled or ambiguous network attempts**. Selecting another file or changing alt text invalidates that ID, so a genuinely new submission does not claim the previous receipt. The local editor continues to insert only validated guide-matching receipts, and no application route enables uploads.
+
+Source regression tests cover exact replay without a second storage write, conflict on reused IDs, in-progress deletion, required header validation, API request IDs and panel retries. **Tests, migration execution and real integration verification are deferred.**
+
+**Important limitation:** idempotency prevents duplicate *successful retried requests*, not all orphaned assets. A file uploaded once and never inserted into a saved lesson is still unreferenced. Automatic cleanup must respect recoverable content, retention and operator review; the existing durable outbox only covers metadata deletion. Request identities also cease to exist after the metadata record is permanently deleted. Do not enable image uploads until Sharp, migration, generated contracts and proxy/HTTP checks pass.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
