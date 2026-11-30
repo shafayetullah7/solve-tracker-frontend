@@ -28,13 +28,12 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   const [uploaded, setUploaded] = createSignal(false);
   let controller: AbortController | undefined;
 
-  createEffect(() => {
-    const selected = file();
+  createEffect(file, (selected) => {
     if (!selected || validateStudyImageFile(selected)) { setPreview(undefined); return; }
     const url = URL.createObjectURL(selected);
     setPreview(url);
     onCleanup(() => URL.revokeObjectURL(url));
-  }, undefined);
+  });
   onCleanup(() => controller?.abort());
 
   function cancelUpload() {
