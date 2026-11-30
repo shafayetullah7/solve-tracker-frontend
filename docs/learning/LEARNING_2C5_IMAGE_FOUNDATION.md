@@ -1,3 +1,13 @@
+> **Superseded architecture (2026-11-30):** This document preserves the historical
+> local-filesystem / `assetId` implementation record. The active design reuses
+> the existing `POST /media` Cloudinary uploader, persists `mediaId` in image
+> blocks, and links blocks via `learning_media_links`. There is no separate
+> private image uploader, signed CDN URL, or `delivery_type` column.
+> Regular Cloudinary delivery URLs are public to anyone holding the URL.
+> Database migration snapshots, legacy-data backfill (if needed), and
+> integration verification are still outstanding. Do not follow the old
+> filesystem activation instructions below.
+
 # Study Guides — Phase 2C5A: Image asset foundation
 
 Status: **Image metadata, local private storage adapter, authenticated retrieval route, and test sources committed. No image uploads or editor rendering enabled. Not verified.**
