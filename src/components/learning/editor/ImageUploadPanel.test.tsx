@@ -84,6 +84,29 @@ describe("ImageUploadPanel", () => {
     expect(screen.getByRole("button", { name: "Upload and insert" })).toBeEnabled();
   });
 
+  it("uses the same request UUID when retrying an ambiguous upload error", async () => {
+    const upload = vi.fn()
+      .mockRejectedValueOnce(new Error("Connection interrupted"))
+      .mockResolvedValueOnce({
+        assetId, guideId, mimeType: "image/webp",
+        byteSize: 120, width: 200, height: 100, altText: "Circuit diagram",
+      });
+    const { onInserted } = setup(upload);
+    const file = new File(["bytes"], "file.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [file] } });
+    fireEvent.input(screen.getByLabelText("New image alternative text"), {
+      target: { value: "Circuit diagram" },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
+    await waitFor(() => expect(screen.getByText("Connection interrupted")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
+    await waitFor(() => expect(onInserted).toHaveBeenCalledTimes(1));
+    const firstId = upload.mock.calls[0]?.[3];
+    expect(firstId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(upload.mock.calls[1]?.[3]).toBe(firstId);
+  });
+
   it("inserts exactly once and frees temporary preview URLs on unmount", async () => {
     const { onInserted, onUpload, revokeObjectURL } = setup();
     const file = new File(["bytes"], "file.png", { type: "image/png" });
