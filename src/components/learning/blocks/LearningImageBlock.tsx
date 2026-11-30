@@ -34,7 +34,7 @@ export function LearningImageBlock(props: { guideId?: string; payload: LearningI
     <figure class="study-resource min-w-0 space-y-2">
       <Show when={src()} fallback={<p class="text-sm text-muted">Image preview is available in the saved study view.</p>}>
         {(url) => <img src={url()} alt={props.payload.altText}
-          loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          loading="lazy" decoding="async" referrerpolicy="no-referrer"
           class="h-auto max-w-full rounded-control" />}
       </Show>
       <Show when={props.payload.caption?.trim()}>
