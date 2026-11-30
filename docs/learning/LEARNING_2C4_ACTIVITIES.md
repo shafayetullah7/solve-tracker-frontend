@@ -1,6 +1,6 @@
 # Study Guides — Hands-on activity blocks (initial slice)
 
-Status: **Backend persistence contract and migration, frontend authoring and study rendering, and focused tests committed. Full execution/acceptance deferred.**
+Status: **Phase 2C4B lifecycle and portability coverage committed. Full execution/acceptance deferred.**
 
 ## Scope
 
@@ -20,9 +20,24 @@ Frontend: `ActivityBlock` renders authored Markdown through the existing safe re
 
 Markdown export intentionally produces a readable activity description, including instructions and expected outcome. Portable JSON is the exact structured representation; Markdown reimport does not reconstruct the typed activity.
 
+## Phase 2C4B — Activity lifecycle and portability
+
+The existing PostgreSQL/HTTP learning integration script has new activity-specific assertions. These **have not been executed**. The script now covers:
+
+- Saving an activity beside text, code, callout, math and diagram blocks, followed by typed PostgreSQL/API readback
+- Repeated operation IDs, stale content revision conflicts, and malformed activity requests that must not modify saved content
+- Portable JSON export, guide duplication, and import into a different guide without changing authored activity content
+- Readable Markdown export retaining instructions, expected outcome and estimate while disclosing that Markdown reimport loses typed activity metadata
+
+Frontend regression cases cover normalized read-after-write verification, detection of altered activity fields, acceptance of missing optional metadata, and blocking destructive rewrites of malformed stored activities.
+
+The backend Markdown export test now exercises actual newline-containing instructions and outcomes to ensure that user-authored headings inside an activity do not create extra curriculum steps on Markdown reimport.
+
+No learner-submission, grading or activity-specific completion state is introduced by this slice. These require their own planned API and data model.
+
 ## Next slice
 
-Add portable JSON/guide-copy PostgreSQL regression coverage and verify read-after-write in integration. Later work can support an explicit learner attempt/response workflow, but should not conflate that with step completion or grading.
+Authored the portable JSON/guide-copy PostgreSQL and readback assertions in Phase 2C4B; these still require execution. Later work can support explicit learner attempts or responses, with a separate privacy, progress and grading model.
 
 ## Deferred verification debt
 
