@@ -7,6 +7,8 @@ export interface ApiRequest {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   query?: Record<string, QueryValue | readonly QueryValue[]>;
   body?: unknown;
+  /** Explicit multipart payload; mutually exclusive with JSON body. */
+  formData?: FormData;
   headers?: Record<string, string>;
   signal?: AbortSignal;
   response?: "json" | "text" | "empty";
@@ -60,7 +62,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
   async function attempt(
     input: ApiRequest,
     url: string,
-    body: string | undefined,
+    body: string | FormData | undefined,
   ): Promise<unknown> {
     const controller = new AbortController();
     let timedOut = false;
@@ -75,7 +77,9 @@ export function createApiClient(options: ApiClientOptions = {}) {
       const method = input.method ?? "GET";
       const headers: Record<string, string> = { ...input.headers };
       if (method !== "GET") headers["X-Requested-With"] = "practice";
-      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (typeof body === "string") headers["Content-Type"] = "application/json";
+      if (body instanceof FormData && Object.keys(headers).some(key => key.toLowerCase() === "content-type"))
+        throw new ApiError("contract", "Multipart boundaries must be set by the browser.");
       const response = await (options.fetch ?? globalThis.fetch)(url, {
         method,
         headers,
@@ -131,11 +135,15 @@ export function createApiClient(options: ApiClientOptions = {}) {
       const initialEpoch = epoch();
       check(input.signal, initialEpoch);
       const url = apiUrl(input.path, input.query);
-      if ((input.method ?? "GET") === "GET" && input.body !== undefined)
+      if (input.body !== undefined && input.formData !== undefined)
+        throw new ApiError("contract", "Provide either JSON or multipart data, not both.");
+      if ((input.method ?? "GET") === "GET" && (input.body !== undefined || input.formData !== undefined))
         throw new ApiError("contract", "GET requests cannot have a body.");
-      let body: string | undefined;
+      if (input.formData !== undefined && !(input.formData instanceof FormData))
+        throw new ApiError("contract", "Multipart body must be FormData.");
+      let body: string | FormData | undefined;
       try {
-        body =
+        body = input.formData ??
           input.body === undefined
             ? undefined
             : JSON.stringify(input.body, (_key, value: unknown) => {
