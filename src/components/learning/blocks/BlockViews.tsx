@@ -4,6 +4,7 @@ import { learningAssessmentPath } from "../../../lib/learning/paths";
 import { ProblemBlockPanel } from "./ProblemBlockPanel";
 import { ReadingMarkup } from "./ReadingMarkup";
 import { CalloutBlock, type CalloutPayload } from "./CalloutBlock";
+import { ActivityBlock, isActivityPayload } from "./ActivityBlock";
 import { MathPreview, type MathPayload } from "./MathPreview";
 import { DiagramPreview, isDiagramPayload } from "./DiagramPreview";
 
@@ -108,6 +109,11 @@ export function BlockList(props: {
             <Show when={block.type === "math"}>
               <Show when={mathPayload(block.payload)} fallback={<p class="text-sm text-muted">Equation content unavailable.</p>}>
                 {(payload) => <MathPreview payload={payload()} />}
+              </Show>
+            </Show>
+            <Show when={block.type === "activity"}>
+              <Show when={isActivityPayload(block.payload)} fallback={<p class="text-sm text-muted">Activity content unavailable.</p>}>
+                <ActivityBlock payload={block.payload as import("./ActivityBlock").ActivityPayload} />
               </Show>
             </Show>
             <Show when={block.type === "diagram"}>
