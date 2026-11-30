@@ -1,0 +1,58 @@
+import { describe, expect, test, vi } from 'vitest';
+import { createLearningAssessmentAuthorApi } from './learning-assessment-author.api';
+import type { ApiClient } from '../client';
+
+const guideId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const assessmentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const draftRevisionId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const note = {
+  id: assessmentId, guideId, title: 'Rust embedded',
+  activeRevisionId: null, draftRevisionId,
+  draftFingerprint: 'a'.repeat(64), archivedAt: null,
+  createdAt: '2026-11-30T00:00:00.000Z', updatedAt: '2026-11-30T00:00:00.000Z',
+  draftQuestions: [],
+};
+
+describe('assessment author API', () => {
+  test('saves an exact draft revision and publishes with the same fingerprint', async () => {
+    const request = vi.fn(async () => note);
+    const api = createLearningAssessmentAuthorApi({ request } as unknown as ApiClient);
+    expect(await api.get(guideId, assessmentId)).toEqual(note);
+    await api.replaceQuestions(guideId, assessmentId, note.draftFingerprint, [
+      { kind: 'true_false', prompt: { stem: 'Rust is memory safe.' },
+        gradingConfig: { correctValue: true }, points: 1 },
+    ], 'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+    await api.publish(guideId, assessmentId, 7000, note.draftFingerprint,
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
+    expect(request).toHaveBeenNthCalledWith(2, {
+      path: `/learning/guides/${guideId}/assessments/${assessmentId}/draft/questions`,
+      method: 'PUT',
+      body: {
+        operationId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        expectedFingerprint: note.draftFingerprint,
+        questions: [{ kind: 'true_false', prompt: { stem: 'Rust is memory safe.' },
+          gradingConfig: { correctValue: true }, points: 1 }],
+      },
+      recoverAuth: true,
+    });
+    expect(request).toHaveBeenNthCalledWith(3, {
+      path: `/learning/guides/${guideId}/assessments/${assessmentId}/revisions`,
+      method: 'POST',
+      body: {
+        passingBasisPoints: 7000, feedbackPolicy: 'after_submit',
+        expectedFingerprint: note.draftFingerprint,
+        operationId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      },
+      recoverAuth: true,
+    });
+  });
+
+  test('rejects invalid revisions and malformed owner assessment payloads', async () => {
+    const request = vi.fn(async () => ({ ...note, draftFingerprint: 'invalid' }));
+    const api = createLearningAssessmentAuthorApi({ request } as unknown as ApiClient);
+    await expect(api.get(guideId, assessmentId)).rejects.toThrow('Invalid author assessment');
+    await expect(api.replaceQuestions(guideId, assessmentId, 'invalid', [], crypto.randomUUID()))
+      .rejects.toThrow('Invalid assessment draft replacement');
+    await expect(api.get(guideId, 'invalid')).rejects.toThrow('Invalid assessment identifier');
+  });
+});
