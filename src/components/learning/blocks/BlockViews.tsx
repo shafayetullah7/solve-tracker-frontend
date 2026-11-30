@@ -5,6 +5,7 @@ import { ProblemBlockPanel } from "./ProblemBlockPanel";
 import { ReadingMarkup } from "./ReadingMarkup";
 import { CalloutBlock, type CalloutPayload } from "./CalloutBlock";
 import { ActivityBlock, isActivityPayload } from "./ActivityBlock";
+import { ActivityResponsePanel } from "./ActivityResponsePanel";
 import { MathPreview, type MathPayload } from "./MathPreview";
 import { DiagramPreview, isDiagramPayload } from "./DiagramPreview";
 
@@ -113,7 +114,12 @@ export function BlockList(props: {
             </Show>
             <Show when={block.type === "activity"}>
               <Show when={isActivityPayload(block.payload)} fallback={<p class="text-sm text-muted">Activity content unavailable.</p>}>
-                <ActivityBlock payload={block.payload as import("./ActivityBlock").ActivityPayload} />
+                <>
+                  <ActivityBlock payload={block.payload as import("./ActivityBlock").ActivityPayload} />
+                  <Show when={props.guideId && typeof block.payload.activityId === "string"}>
+                    <ActivityResponsePanel guideId={props.guideId!} blockId={block.id} />
+                  </Show>
+                </>
               </Show>
             </Show>
             <Show when={block.type === "diagram"}>
