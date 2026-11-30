@@ -88,8 +88,8 @@ export function DiagramPreview(props: { payload: DiagramPayload }) {
                 fill="var(--color-surface, #ffffff)" stroke="currentColor" stroke-width="2" />
             )}
             <text x={node.x} y={node.y} text-anchor="middle" font-size="16" fill="currentColor">
-              <For each={diagramLabelLines(node.label, node.shape)}>{(line, index, lines) =>
-                <tspan x={node.x} y={node.y + (index() - (lines.length - 1) / 2) * 19 + 5}>{line}</tspan>
+              <For each={diagramLabelLines(node.label, node.shape)}>{(line, index) =>
+                <tspan x={node.x} y={node.y + (index() - (diagramLabelLines(node.label, node.shape).length - 1) / 2) * 19 + 5}>{line}</tspan>
               }</For>
             </text>
           </g>}</For>
