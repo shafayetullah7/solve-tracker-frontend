@@ -46,7 +46,7 @@ function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
     if (block.type === "image") {
       if (!isLearningImagePayload(block.payload)) throw new Error("Invalid image content.");
       return { type: "image" as const, payload: {
-        assetId: block.payload.assetId,
+        mediaId: block.payload.mediaId,
         altText: block.payload.altText,
         ...(block.payload.caption !== undefined ? { caption: block.payload.caption } : {}),
       } };
@@ -133,9 +133,9 @@ export type NodeContentEditorProps = {
   error?: string;
   onSave: (blocks: DraftBlock[], expectedContentRevision: string) => Promise<boolean>;
   onDirtyChange?: (dirty: boolean) => void;
-  /** Must be enabled only after backend image readiness is verified. */
+  /** The editor uses the existing shared Cloudinary media upload API. */
   imageUploadsEnabled?: boolean;
-  uploadImage?: (file: File, altText: string, signal: AbortSignal, requestId: string) => Promise<LearningImageUploadReceipt>;
+  uploadImage?: (file: File, signal?: AbortSignal) => Promise<LearningImageUploadReceipt>;
   disabled?: boolean;
 };
 
@@ -278,7 +278,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   }
 
   function insertUploadedImage(block: Extract<DraftBlock, { type: "image" }>) {
-    // The upload receipt must match this guide; validated by ImageUploadPanel.
+    // The media upload receipt is validated by ImageUploadPanel.
     // Never modify the lesson when the editor became disabled during upload.
     if (busy() || blocks().length >= 200 || !imageUploadAvailable()) return;
     setKeys((current) => [...current, nextKey++]);
@@ -469,7 +469,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       </header>
       <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
       <Show when={invalidActivity()}><FormAlert variant="error">Activity needs a title and instructions. Estimated time must be 1–480 minutes.</FormAlert></Show>
-      <Show when={invalidImage()}><FormAlert variant="error">Image requires a valid private asset and descriptive alternative text before saving.</FormAlert></Show>
+      <Show when={invalidImage()}><FormAlert variant="error">Image requires a valid media ID and descriptive alternative text before saving.</FormAlert></Show>
       <Show when={invalidDiagram()}><FormAlert variant="error">Diagram requires a title, nonempty node labels, and valid connections before saving.</FormAlert></Show>
       <Show when={invalidMath()}><FormAlert variant="error">Equation source cannot be empty or contain control characters. Fix it before saving.</FormAlert></Show>
       <Show when={formatWarning()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
@@ -582,7 +582,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             <Show when={(() => { const value = block(); return value.type === "image" ? value : false; })()}>
               {(imageBlock) => <div class="space-y-3">
                 <LearningImageBlock guideId={props.guideId} payload={imageBlock().payload} />
-                <p class="break-all text-xs text-muted">Private asset: {imageBlock().payload.assetId}</p>
+                <p class="break-all text-xs text-muted">Media ID: {imageBlock().payload.mediaId}</p>
                 <label class="block space-y-1 text-sm">
                   <span class="text-muted">Image alternative text</span>
                   <input class="ui-field w-full" aria-label="Image alternative text" maxlength={500}
