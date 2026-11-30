@@ -20,6 +20,7 @@ export type StudyShellProps = {
   node: NodeResponse;
   nodes: readonly NodeResponse[];
   blocks: readonly ContentBlock[];
+  contentRevision: string;
   progress: TreeResponse["progress"];
   contentLoading: boolean;
   completePending: boolean;
@@ -100,7 +101,7 @@ export function StudyShell(props: StudyShellProps) {
           </Show>
           <Show when={!props.contentLoading} fallback={<LoadingPlaceholder variant="block" />}>
             <Show when={props.blocks.length > 0 || children().length === 0}>
-              <BlockList blocks={props.blocks} guideId={props.guideId} returnNodeId={props.node.id} />
+              <BlockList blocks={props.blocks} guideId={props.guideId} returnNodeId={props.node.id} contentRevision={props.contentRevision} client={props.client} />
             </Show>
             <Show when={children().length > 0}>
               <section aria-labelledby="study-substeps" class="space-y-3">
