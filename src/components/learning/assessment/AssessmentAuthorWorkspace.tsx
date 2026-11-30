@@ -271,7 +271,7 @@ export function AssessmentAuthorWorkspace(props: {
     setPending('publish');
     setError('');
     try {
-      const result = await api().publish(props.guideId, row.id, basisPoints, crypto.randomUUID());
+      const result = await api().publish(props.guideId, row.id, basisPoints, row.draftFingerprint, crypto.randomUUID());
       if (alive) { setAssessment(result); setMessage('Published. Learners can now start a new attempt.'); }
     } catch (cause) {
       if (alive) setError(cause instanceof Error ? cause.message : 'Could not publish assessment.');
