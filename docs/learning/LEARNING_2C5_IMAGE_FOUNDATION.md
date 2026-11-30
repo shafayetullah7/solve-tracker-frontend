@@ -104,6 +104,22 @@ The SQL migration defining trigger and outbox, Drizzle schema, module service, m
 
 **Outstanding release work:** Verify trigger behavior with account deletion and transaction rollbacks, canonical Drizzle migration/snapshots, filesystem mount isolation, and crash/failure-recovery tests. Establish a scheduled operational worker with monitoring/alerts, backups, capacity limits, and policy for manually reviewed stale filesystem-only objects. Image uploads and editor insertion remain gated until Sharp and full end-to-end checks pass.
 
+## Phase 2C5J — Media integration readiness guard
+
+**Source committed, checks deliberately not run.** The backend now has `pnpm learning:images:readiness`, a read-only command that exits nonzero if Sharp is not pinned to an exact package version or the matching lockfile entry is absent, if required image migration SQL files are missing, if image upload/Sharp processing has already been enabled during the preflight, or if explicit operational verification flags are missing. The readiness tool makes **no database changes** and cannot itself certify correct native binaries or migration histories. It requires operator evidence for the migrations, real-image decoder fixtures, HTTP security, private storage/recovery, and regenerated API contracts.
+
+The ingestion service now refuses decoder output unless it is normalized to **WebP** and within the decoded-pixel cap, in addition to verifying the signature and reported dimensions. Ingestion test fixtures were updated to use WebP results, with a negative case for an unexpectedly unnormalized decoder. This is a defense-in-depth check; the decoder and image fixtures still require native execution.
+
+**Remaining blockers:**
+
+1. Pin and install a reviewed Sharp release using `pnpm add --save-exact sharp@<reviewed-version>` on Node 26, commit the resulting `package.json` and `pnpm-lock.yaml`, confirm native binary availability in the container image and a frozen installation. Do **not** synthesize a lockfile manually.
+2. Canonically generate/register the manually authored image migrations through the repo's Drizzle workflow, verify the migration history and apply the full chain on a dedicated disposable `*_test` database, including trigger/cascade and rollback scenarios. File presence alone does **not** establish migration registration.
+3. Run native malformed, animated, metadata, oversized and concurrent image fixtures plus content, storage, outbox and HTTP integration cases; fix any failures.
+4. Regenerate and check the OpenAPI snapshot and frontend generated API types, then run frontend typechecks and browser accessibility/security tests. The current checked-in artifacts were partly amended by hand pending canonical generation.
+5. Verify private storage mounts, backup/restore, quota/reconciliation operational behavior, retry alarms and multi-instance limitations before enabling uploads.
+
+**Gate remains closed.** Leave `LEARNING_IMAGE_UPLOAD_ENABLED` unset and `LEARNING_IMAGE_DECODER` disabled until every prerequisite is demonstrated. The next authoring UI insertion slice must not be treated as a substitute for backend verification.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
