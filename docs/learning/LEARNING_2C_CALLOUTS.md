@@ -20,6 +20,7 @@ The backend validates the payload with a strict Zod schema and preserves title/b
 
 - In the editor, **+ callout** inserts a note with an editable tone, title and Markdown body. Blocks can be reordered, deleted and saved through the existing revision-aware flow.
 - The draft preview and study view share the same `CalloutBlock` component and safe `ReadingMarkup` renderer. Raw HTML remains literal text.
+- Callout regions are named by both tone and heading (for example, `Warning Borrowing caution`); each instance uses its own IDs. Tone is shown in text as well as by a left-border accent, so colour alone never communicates severity.
 - Unknown tones, malformed fields, extra attributes and future schema versions remain write-blocked by the editor's content safety checks.
 
 ### Portability
@@ -34,6 +35,7 @@ The backend validates the payload with a strict Zod schema and preserves title/b
 - Keep the backend OpenAPI snapshot and the frontend generated API type declaration in sync.
 - Backend CI must pass Drizzle checks, OpenAPI contract, validation/unit tests and PostgreSQL/HTTP readback and portability assertions.
 - Frontend CI must pass type checks, callout renderer/editor tests and live frontend/backend PostgreSQL acceptance.
-- Browser acceptance remains outstanding: keyboard navigation, screen readers, preview parity, narrow layouts, theme contrast, existing content compatibility, and stale-save recovery.
+- Automated component assertions cover typed callout accessible names, distinct label IDs for multiple callouts, tone presentation, and editor preview content.
+- Manual browser acceptance remains outstanding: keyboard navigation, live screen-reader behavior, narrow layouts, theme contrast, existing content compatibility, and stale-save recovery. Automated component tests alone do not establish browser accessibility.
 
 No PR or merge into `main` is necessary for development. Later Phase 2C slices should consider math and diagrams separately with their own validated schemas.
