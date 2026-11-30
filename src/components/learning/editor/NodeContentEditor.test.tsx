@@ -22,7 +22,7 @@ describe("NodeContentEditor", () => {
   });
 
   test("inserts a validated guide-owned image only after successful upload", async () => {
-    const uploadImage = vi.fn(async (_file: File, _alt: string, _signal: AbortSignal) => ({
+    const uploadImage = vi.fn(async (_file: File, _alt: string, _signal: AbortSignal, _requestId: string) => ({
       assetId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
       guideId,
       mimeType: "image/webp" as const,
