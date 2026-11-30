@@ -14,7 +14,21 @@ describe("CalloutBlock", () => {
     expect(screen.getByRole("region", { name: "Warning callout" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Rust lifetime reminder" })).toBeInTheDocument();
     expect(view.container.querySelector("strong")).toHaveTextContent("Option<T>");
-    expect(view.container.querySelector("[data-callout-tone=warning]")).toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "Warning callout" });
+    expect(region).toHaveAttribute("aria-describedby");
+    expect(document.getElementById(region.getAttribute("aria-describedby")!)).toHaveTextContent("Rust lifetime reminder");
+    expect(view.container.querySelector("[data-callout-tone=warning]")).toHaveClass("border-l-amber-500");
+  });
+
+  it("distinguishes tone without depending on color alone", () => {
+    const view = render(() => <>
+      <CalloutBlock payload={{ tone: "note", title: "Context", body: "Details" }} />
+      <CalloutBlock payload={{ tone: "tip", title: "Suggestion", body: "Try this" }} />
+    </>);
+    expect(screen.getByRole("region", { name: "Note callout" })).toHaveClass("border-l-sky-500");
+    expect(screen.getByRole("region", { name: "Tip callout" })).toHaveClass("border-l-emerald-500");
+    expect(view.container.textContent).toContain("Note");
+    expect(view.container.textContent).toContain("Tip");
   });
 
   it("renders script-like source as inert text", () => {
