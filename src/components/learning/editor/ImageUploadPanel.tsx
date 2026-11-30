@@ -32,12 +32,19 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
 
   createEffect(() => {
     const selected = file();
-    if (!selected) { setPreview(undefined); return; }
+    if (!selected || validateStudyImageFile(selected)) { setPreview(undefined); return; }
     const url = URL.createObjectURL(selected);
     setPreview(url);
     onCleanup(() => URL.revokeObjectURL(url));
   });
   onCleanup(() => controller?.abort());
+
+  function cancelUpload() {
+    if (!uploading()) return;
+    controller?.abort();
+    setUploading(false);
+    setError("Upload canceled. The server may still be processing; check for unused images before retrying.");
+  }
 
   const validation = () => {
     const selected = file();
@@ -69,6 +76,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
         setError(cause instanceof Error ? cause.message : "Image upload failed. Try again.");
       }
     } finally {
+      if (controller?.signal.aborted) return;
       setUploading(false);
     }
   }
@@ -110,8 +118,11 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
       <div class="flex flex-wrap gap-2">
         <Button type="button" disabled={props.disabled || uploading() || uploaded() || Boolean(validation())}
           onClick={() => void upload()}>{uploading() ? "Uploading…" : "Upload and insert"}</Button>
-        <Button type="button" variant="secondary" disabled={uploading()}
-          onClick={props.onCancel}>Cancel</Button>
+        <Show when={uploading()} fallback={
+          <Button type="button" variant="secondary" onClick={props.onCancel}>Cancel</Button>
+        }>
+          <Button type="button" variant="secondary" onClick={cancelUpload}>Cancel upload</Button>
+        </Show>
       </div>
     </section>
   );
