@@ -16,6 +16,57 @@ function setup(onSave = vi.fn().mockResolvedValue(true)) {
 }
 
 describe("NodeContentEditor", () => {
+  test("keeps image insertion disabled unless explicitly gated on with a transport", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: "+ image" })).not.toBeInTheDocument();
+  });
+
+  test("inserts a validated guide-owned image only after successful upload", async () => {
+    const uploadImage = vi.fn(async (_file: File, _alt: string, _signal: AbortSignal) => ({
+      assetId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      guideId,
+      mimeType: "image/webp" as const,
+      byteSize: 120,
+      width: 200, height: 100,
+      altText: "Diagram of a sensor",
+    }));
+    const save = vi.fn().mockResolvedValue(true);
+    const url = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:learning-preview");
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    try {
+      render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
+        nodeTitle="Images" initialBlocks={[]} contentRevision="1"
+        savePending={false} saveState="idle" onSave={save}
+        imageUploadsEnabled uploadImage={uploadImage} />);
+      fireEvent.click(screen.getByRole("button", { name: "+ image" }));
+      const chosen = new File(["image-data"], "image.png", { type: "image/png" });
+      fireEvent.change(screen.getByLabelText("Image file"), {
+        target: { files: [chosen] },
+      });
+      fireEvent.input(screen.getByLabelText("New image alternative text"), {
+        target: { value: "Diagram of a sensor" },
+      });
+      await flush();
+      fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
+      await waitFor(() => expect(uploadImage).toHaveBeenCalled());
+      await waitFor(() => expect(screen.getByLabelText("Image alternative text")).toBeInTheDocument());
+      expect(screen.queryByRole("textbox", { name: "New image alternative text" })).not.toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Diagram of a sensor" })).toBeInTheDocument();
+      await flush();
+      fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+      await waitFor(() => expect(save).toHaveBeenCalledWith([{
+        type: "image",
+        payload: {
+          assetId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          altText: "Diagram of a sensor",
+        },
+      }], "1"));
+    } finally {
+      url.mockRestore();
+      revoke.mockRestore();
+    }
+  });
+
   test("includes resource edits in the saved snapshot", async () => {
     const save = setup();
     fireEvent.click(screen.getByRole("button", { name: "+ link" }));
