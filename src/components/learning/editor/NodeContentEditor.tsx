@@ -15,6 +15,7 @@ import { MathPreview } from "../blocks/MathPreview";
 import { DiagramPreview, isDiagramPayload, type DiagramPayload } from "../blocks/DiagramPreview";
 import { DiagramEditor } from "./DiagramEditor";
 import { ActivityBlock, isActivityPayload } from "../blocks/ActivityBlock";
+import { LearningImageBlock, isLearningImagePayload } from "../blocks/LearningImageBlock";
 
 type DraftBlock = ReplaceNodeContentInput["blocks"][number];
 
@@ -39,6 +40,14 @@ function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
     if (block.type === "activity") {
       if (!isActivityPayload(block.payload)) throw new Error("Invalid activity content.");
       return { type: "activity" as const, payload: block.payload };
+    }
+    if (block.type === "image") {
+      if (!isLearningImagePayload(block.payload)) throw new Error("Invalid image content.");
+      return { type: "image" as const, payload: {
+        assetId: block.payload.assetId,
+        altText: block.payload.altText,
+        ...(block.payload.caption !== undefined ? { caption: block.payload.caption } : {}),
+      } };
     }
     if (block.type === "diagram") {
       if (!isDiagramPayload(block.payload)) throw new Error("Invalid diagram content.");
@@ -352,6 +361,18 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     setBlocks((current) => enableLegacyActivityResponse(current, index, () => crypto.randomUUID()));
   }
 
+  function updateImage(index: number, field: "altText" | "caption", value: string) {
+    if (busy()) return;
+    setBlocks((current) => current.map((block, i) =>
+      i === index && block.type === "image"
+        ? { ...block, payload: {
+          ...block.payload,
+          [field]: field === "caption" && !value ? undefined : value,
+        } }
+        : block,
+    ));
+  }
+
   function updateActivity(index: number, field: "title" | "instructions" | "expectedOutcome" | "estimatedMinutes", value: string) {
     setBlocks((current) => current.map((block, i) => {
       if (i !== index || block.type !== "activity") return block;
@@ -527,6 +548,24 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                   </label>
                 </div>
               )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "image" ? value : false; })()}>
+              {(imageBlock) => <div class="space-y-3">
+                <LearningImageBlock guideId={props.guideId} payload={imageBlock().payload} />
+                <p class="break-all text-xs text-muted">Private asset: {imageBlock().payload.assetId}</p>
+                <label class="block space-y-1 text-sm">
+                  <span class="text-muted">Image alternative text</span>
+                  <input class="ui-field w-full" aria-label="Image alternative text" maxlength={500}
+                    value={imageBlock().payload.altText}
+                    onInput={(event) => updateImage(index(), "altText", event.currentTarget.value)} />
+                </label>
+                <label class="block space-y-1 text-sm">
+                  <span class="text-muted">Image caption (optional)</span>
+                  <input class="ui-field w-full" aria-label="Image caption" maxlength={500}
+                    value={imageBlock().payload.caption ?? ""}
+                    onInput={(event) => updateImage(index(), "caption", event.currentTarget.value)} />
+                </label>
+              </div>}
             </Show>
             <Show when={(() => { const value = block(); return value.type === "activity" ? value : false; })()}>
               {(activity) => <div class="space-y-3">
@@ -729,6 +768,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             <div class="min-w-0">
               <Show when={block.type === "text" ? block : false}>{(row) => <ReadingMarkup body={row().payload.body} />}</Show>
               <Show when={block.type === "callout" ? block : false}>{(row) => <CalloutBlock payload={row().payload} />}</Show>
+              <Show when={block.type === "image" ? block : false}>{(row) =>
+                <LearningImageBlock guideId={props.guideId} payload={row().payload} />}</Show>
               <Show when={block.type === "activity" ? block : false}>{(row) => <ActivityBlock payload={row().payload} />}</Show>
               <Show when={block.type === "diagram" ? block : false}>{(row) => <DiagramPreview payload={row().payload} />}</Show>
               <Show when={block.type === "math" ? block : false}>{(row) => <MathPreview payload={row().payload} />}</Show>
