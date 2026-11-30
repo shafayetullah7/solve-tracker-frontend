@@ -78,10 +78,10 @@ export function createLearningAssessmentAuthorApi(client: ApiClient) {
         body: { operationId, expectedFingerprint, questions }, recoverAuth: true,
       }));
     },
-    async publish(guideId: string, assessmentId: string, passingBasisPoints: number, operationId: string) {
+    async publish(guideId: string, assessmentId: string, passingBasisPoints: number, expectedFingerprint: string, operationId: string) {
       return decode(await client.request({
         path: base(guideId, assessmentId) + '/revisions', method: 'POST',
-        body: { passingBasisPoints, feedbackPolicy: 'after_submit', operationId }, recoverAuth: true,
+        body: { passingBasisPoints, feedbackPolicy: 'after_submit', expectedFingerprint, operationId }, recoverAuth: true,
       }));
     },
   };
