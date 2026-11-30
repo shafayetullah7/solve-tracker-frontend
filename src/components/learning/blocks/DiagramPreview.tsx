@@ -26,6 +26,7 @@ export function isDiagramPayload(value: unknown): value is DiagramPayload {
       typeof n.id !== "string" || !validId.test(n.id) || ids.has(n.id) ||
       typeof n.label !== "string" || !n.label.trim() || n.label.length > 80 ||
       !["box", "decision", "terminal"].includes(String(n.shape)) ||
+      typeof n.x !== "number" || typeof n.y !== "number" ||
       !Number.isInteger(n.x) || !Number.isInteger(n.y) ||
       (n.x as number) < 60 || (n.x as number) > 940 ||
       (n.y as number) < 45 || (n.y as number) > 955) return false;
