@@ -3,6 +3,7 @@ import { useBeforeLeave } from "@solidjs/router";
 import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
 import { unreadableContentBlocks } from "../../../lib/learning/content-editor-safety";
+import { duplicateLearningBlock } from "../../../lib/learning/duplicate-learning-block";
 import { applyReadingFormat, type ReadingFormat } from "../../../lib/learning/reading-formatting";
 import { ReadingFormatToolbar } from "./ReadingFormatToolbar";
 import { Button } from "../../ui/Button";
@@ -258,6 +259,23 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     ]);
   }
 
+  function duplicateAt(index: number) {
+    if (props.disabled || unreadable.length > 0 || blocks().length >= 200) return;
+    const source = blocks()[index];
+    if (!source) return;
+    const cloned = duplicateLearningBlock(source, () => crypto.randomUUID());
+    setKeys((current) => {
+      const next = current.slice();
+      next.splice(index + 1, 0, nextKey++);
+      return next;
+    });
+    setBlocks((current) => {
+      const next = current.slice();
+      next.splice(index + 1, 0, cloned);
+      return next;
+    });
+  }
+
   function removeAt(index: number) {
     setKeys((current) => current.filter((_, i) => i !== index));
     setBlocks((current) => current.filter((_, i) => i !== index));
@@ -448,6 +466,10 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                   onClick={() => move(index(), 1)}
                 >
                   Down
+                </Button>
+                <Button type="button" variant="ghost"
+                  disabled={blocks().length >= 200} onClick={() => duplicateAt(index())}>
+                  Duplicate
                 </Button>
                 <Button type="button" variant="ghost" class="text-danger" onClick={() => removeAt(index())}>
                   Remove
