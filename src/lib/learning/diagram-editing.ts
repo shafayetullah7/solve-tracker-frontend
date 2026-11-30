@@ -2,7 +2,7 @@ import type { DiagramPayload } from "../../components/learning/blocks/DiagramPre
 
 type Edge = DiagramPayload["edges"][number];
 
-function available(payload: DiagramPayload, from: string, to: string, except = -1) {
+export function canUseDiagramConnection(payload: DiagramPayload, from: string, to: string, except = -1) {
   return from !== to && payload.nodes.some((n) => n.id === from) &&
     payload.nodes.some((n) => n.id === to) &&
     !payload.edges.some((edge, i) => i !== except && edge.from === from && edge.to === to);
@@ -12,7 +12,7 @@ export function nextUnusedConnection(payload: DiagramPayload): Edge | undefined 
   if (payload.edges.length >= 80) return;
   for (const from of payload.nodes) {
     for (const to of payload.nodes) {
-      if (available(payload, from.id, to.id)) return { from: from.id, to: to.id };
+      if (canUseDiagramConnection(payload, from.id, to.id)) return { from: from.id, to: to.id };
     }
   }
 }
@@ -26,7 +26,7 @@ export function changeConnection(
   const current = payload.edges[index];
   if (!current) return payload;
   const changed = { ...current, [field]: id };
-  if (!available(payload, changed.from, changed.to, index)) return payload;
+  if (!canUseDiagramConnection(payload, changed.from, changed.to, index)) return payload;
   return {
     ...payload,
     edges: payload.edges.map((edge, i) => i === index ? changed : edge),
