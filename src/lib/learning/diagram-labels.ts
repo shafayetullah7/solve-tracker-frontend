@@ -1,37 +1,22 @@
-/** Limit visual node text to three centered lines, retaining full source in the text alternative. */
+/** Wrap visual node text to at most three centered lines.
+ * The accessible node/edge listing retains the full authored label.
+ */
 export function diagramLabelLines(label: string, shape: "box" | "decision" | "terminal"): string[] {
   const limit = shape === "decision" ? 12 : 20;
-  const words = label.trim().split(/\s+/).filter(Boolean);
+  let remaining = label.trim().replace(/\s+/g, " ");
   const lines: string[] = [];
-  for (const word of words) {
-    if (!lines.length) lines.push("");
-    let rest = word;
-    while (rest) {
-      let current = lines.length - 1;
-      const prefix = lines[current] ? " " : "";
-      const space = limit - lines[current]!.length - prefix.length;
-      if (rest.length <= space) {
-        lines[current] += prefix + rest;
-        break;
-      }
-      if (lines[current] && lines.length < 3) {
-        lines.push("");
-        continue;
-      }
-      // Split a long unbroken token rather than overflowing the visual shape.
-      const count = Math.max(1, limit - lines[current]!.length - prefix.length);
-      lines[current] += prefix + rest.slice(0, count);
-      rest = rest.slice(count);
-      if (!rest) break;
-      if (lines.length === 3) return truncate(lines);
-      lines.push("");
+  while (remaining && lines.length < 3) {
+    if (remaining.length <= limit) {
+      lines.push(remaining);
+      break;
     }
-    if (lines.length === 3 && word !== words[words.length - 1]) return truncate(lines);
+    const space = remaining.lastIndexOf(" ", limit);
+    const cut = space >= Math.floor(limit / 2) ? space : limit;
+    lines.push(remaining.slice(0, cut));
+    remaining = remaining.slice(cut).trimStart();
+    if (lines.length === 3 && remaining) {
+      lines[2] = lines[2]!.slice(0, limit - 1).trimEnd() + "…";
+    }
   }
-  return lines;
-}
-function truncate(lines: string[]): string[] {
-  const last = lines.length - 1;
-  lines[last] = lines[last]!.slice(0, -1) + "…";
   return lines;
 }
