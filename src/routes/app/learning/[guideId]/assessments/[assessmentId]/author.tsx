@@ -16,7 +16,7 @@ export default function AssessmentAuthorPage() {
       <AppPageContainer layout="wide">
         <Show when={auth.status() === 'authenticated'}>
           <Show when={`${params.guideId}/${params.assessmentId}`} keyed>
-            {() => <AssessmentAuthorWorkspace
+            {(_routeKey) => <AssessmentAuthorWorkspace
               guideId={params.guideId}
               assessmentId={params.assessmentId}
               client={auth.productClient}
