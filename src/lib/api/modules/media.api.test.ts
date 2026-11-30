@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createMediaApi } from "./media.api";
+import { createApiClient } from "../client";
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const image = { id, url: "https://res.cloudinary.com/demo/image/upload/sample.webp" };
@@ -16,6 +17,24 @@ describe("shared media API for learning blocks", () => {
       `/api/media/${id}`,
       expect.objectContaining({ credentials: "same-origin", method: "GET" }),
     );
+  });
+
+  it("uses the authenticated product client for editor uploads", async () => {
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify(image), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    }));
+    const client = createApiClient({ fetch: fetcher as typeof fetch });
+    const media = createMediaApi({ client });
+    const file = new File(["png"], "diagram.png", { type: "image/png" });
+    await expect(media.uploadImage(file)).resolves.toEqual(image);
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(url).toBe("/api/media");
+    if (!init || !(init.body instanceof FormData))
+      throw new Error("Expected authenticated multipart upload.");
+    expect(init.method).toBe("POST");
+    expect(init.headers).toMatchObject({ "X-Requested-With": "practice" });
+    expect(init.body.get("file")).toBe(file);
   });
 
   it("rejects malformed ids without issuing a request", async () => {
