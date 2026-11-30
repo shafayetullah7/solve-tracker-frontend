@@ -22,6 +22,12 @@ A pure helper and editor regression tests were added to check identity uniquenes
 
 **Safety:** This feature does not migrate private draft history, because legacy activities had no stable identity for responses. Invalid activities remain blocked by the existing content guards. Concurrent saves still use normal content revisions and may produce an expected conflict. Enabling responses on multiple activities requires separate unique IDs.
 
+## Portable JSON hierarchy validation hardening
+
+The portable guide schema now rejects duplicate curriculum `localKey` values, missing parent references, self-parenting and cyclic ancestry during import preview normalization. Validation accepts out-of-order parent declarations and uses an iterative traversal to support deeply nested curricula. This guards the importer's local-key-to-UUID mapping from ambiguous or invalid structures **before any preview or guide insert**.
+
+A focused schema suite covers duplicate keys, missing references, self/cyclic links, out-of-order parents and 1,200-level ancestry. The HTTP/PostgreSQL integration fixture now checks that malformed portable JSON is rejected with a validation error before preview storage. None of these tests has been executed under the agreed deferred-check policy.
+
 ## Next gaps to prioritize before feature expansion
 
 1. **Verification baseline:** canonical Drizzle migrations/snapshots, generated OpenAPI/client contracts, TypeScript checks, regression tests, database integration, browser accessibility, and CI. These are accumulated debt, not assumed to pass.
