@@ -11,6 +11,7 @@ describe("unreadableContentBlocks", () => {
     expect(unreadableContentBlocks([
       block("text", { body: "Hello" }),
       block("code", { body: "fn main() {}", language: "rust" }),
+      block("math", { mode: "display", source: "a^2+b^2=c^2" }),
       block("link", { url: "https://example.com", label: "Example" }),
       block("problem", { url: "https://leetcode.com/problems/two-sum/" }),
       block("assessment", { assessmentId: "22222222-2222-4222-8222-222222222222" }),
@@ -39,6 +40,16 @@ describe("unreadableContentBlocks", () => {
       block("callout", { tone: "note", title: "Malformed" }),
       block("callout", { tone: "note", title: "Unknown field", body: "Text", html: "<script>" }),
     ])).toEqual([0, 1, 2]);
+  });
+
+  test("rejects malformed math payloads without overwriting server content", () => {
+    expect(unreadableContentBlocks([
+      block("math", { mode: "inline", source: "x" }),
+      block("math", { mode: "block", source: "x" }),
+      block("math", { mode: "inline", source: " " }),
+      block("math", { mode: "inline", source: "x", html: "<b>x</b>" }),
+      block("math", { mode: "inline", source: "x", caption: "a".repeat(241) }),
+    ])).toEqual([1, 2, 3, 4]);
   });
 
   test("blocks unsupported types and corrupt payloads before save", () => {
