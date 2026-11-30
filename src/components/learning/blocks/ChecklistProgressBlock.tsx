@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import type { ApiClient } from '../../../lib/api/client';
 import { createLearningChecklistProgressApi } from '../../../lib/api/modules/learning-checklist-progress.api';
 
@@ -8,7 +8,7 @@ export function ChecklistProgressBlock(props: {
   guideId: string; nodeId: string; contentRevision: string;
   items: readonly Item[]; client: ApiClient;
 }) {
-  const api = createLearningChecklistProgressApi(props.client);
+  const api = createMemo(() => createLearningChecklistProgressApi(props.client));
   const [checked, setChecked] = createSignal<ReadonlySet<string>>(new Set());
   const [loading, setLoading] = createSignal(true);
   const [pending, setPending] = createSignal<string>();
@@ -18,13 +18,13 @@ export function ChecklistProgressBlock(props: {
   onCleanup(() => { active = false; });
 
   createEffect(
-    () => [props.guideId, props.nodeId, props.contentRevision, retry()] as const,
+    () => [props.guideId, props.nodeId, props.contentRevision, props.client, retry()] as const,
     ([guideId, nodeId]) => {
       const controller = new AbortController();
       setChecked(new Set<string>());
       setLoading(true);
       setError('');
-      void api.get(guideId, nodeId, controller.signal).then(ids => {
+      void api().get(guideId, nodeId, controller.signal).then(ids => {
         if (!controller.signal.aborted) setChecked(new Set(ids));
       }).catch((cause: unknown) => {
         if (!controller.signal.aborted)
@@ -44,7 +44,7 @@ export function ChecklistProgressBlock(props: {
     setPending(itemId);
     setError('');
     try {
-      await api.set(guideId, nodeId, itemId, complete, revision);
+      await api().set(guideId, nodeId, itemId, complete, revision);
       if (!active || props.guideId !== guideId || props.nodeId !== nodeId ||
         props.contentRevision !== revision) return;
       setChecked(previous => {
