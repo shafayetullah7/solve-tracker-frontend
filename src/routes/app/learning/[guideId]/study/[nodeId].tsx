@@ -1,5 +1,5 @@
 import { Meta, Title } from "@solidjs/meta";
-import { useParams } from "@solidjs/router";
+import { useBeforeLeave, useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
 import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
@@ -29,6 +29,7 @@ export default function LearningStudyPage() {
   const [error, setError] = createSignal<string>();
   const [resumeWarning, setResumeWarning] = createSignal<string>();
   const [completePending, setCompletePending] = createSignal(false);
+  const [notesUnsafe, setNotesUnsafe] = createSignal(false);
   const [retry, setRetry] = createSignal(0);
   const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
   let loadAbort: AbortController | undefined;
@@ -111,6 +112,12 @@ export default function LearningStudyPage() {
     },
   );
 
+  useBeforeLeave((event) => {
+    if (!notesUnsafe()) return;
+    event.preventDefault();
+    if (window.confirm("Leave this step with unsaved notes or a pending notes save?")) event.retry(true);
+  });
+
   async function toggleComplete() {
     const guideId = params.guideId;
     const nodeId = params.nodeId;
@@ -143,6 +150,7 @@ export default function LearningStudyPage() {
         <Match when={status() === "ready" && guide() && tree() && node()}>
           <StudyShell
             client={auth.productClient}
+            onNotesDirtyChange={setNotesUnsafe}
             guideId={guide()!.id}
             guideTitle={guide()!.title}
             node={node()!}
