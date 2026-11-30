@@ -1,5 +1,6 @@
 import { For, createMemo, createUniqueId } from "solid-js";
 import { diagramEdgeEndpoints } from "../../../lib/learning/diagram-geometry";
+import { diagramLabelLines } from "../../../lib/learning/diagram-labels";
 
 /** Constrained graph data: never accept SVG markup, HTML or user-authored scripts. */
 export type DiagramPayload = {
@@ -86,9 +87,10 @@ export function DiagramPreview(props: { payload: DiagramPayload }) {
                 width={WIDTH} height={HEIGHT} rx={node.shape === "terminal" ? 36 : 10}
                 fill="var(--color-surface, #ffffff)" stroke="currentColor" stroke-width="2" />
             )}
-            <text x={node.x} y={node.y} text-anchor="middle"
-              dominant-baseline="middle" font-size="16" fill="currentColor">
-              {node.label.length > 22 ? node.label.slice(0, 21) + "…" : node.label}
+            <text x={node.x} y={node.y} text-anchor="middle" font-size="16" fill="currentColor">
+              <For each={diagramLabelLines(node.label, node.shape)}>{(line, index, lines) =>
+                <tspan x={node.x} y={node.y + (index() - (lines.length - 1) / 2) * 19 + 5}>{line}</tspan>
+              }</For>
             </text>
           </g>}</For>
         </svg>
