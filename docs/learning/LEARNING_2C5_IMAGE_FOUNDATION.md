@@ -24,6 +24,14 @@ An OpenAPI snapshot addition and focused filesystem/controller tests were commit
 
 **Still disabled:** public image creation/upload API, file decoding/re-encoding, verified metadata registration, editor image block, image rendering, portable asset import/export, and cloud storage. No client-facing upload form should be introduced until those dependencies are implemented and verified.
 
+## Phase 2C5C — Guarded image ingestion foundation
+
+**Authored, not executed:** The backend now has `LearningImageIngestionService` with a deliberate decoder dependency (`LEARNING_IMAGE_DECODER`). Its registered default implementation is `DisabledLearningImageDecoder`, which rejects all ingestion. This is intentional: the project does not currently declare a trusted raster decoding/re-encoding dependency in its package/lockfiles. Signature checks alone cannot safely process arbitrary image content.
+
+The internal ingestion service performs initial MIME/size checks, validates required alt text, calls a decoder expected to **fully decode and safely re-encode** bytes, validates returned format/dimensions, verifies guide ownership and archive/deletion status under the existing user-row transaction lock, enforces a limit of **100 assets per guide**, writes to private storage, and registers server-derived metadata in PostgreSQL. It attempts file cleanup when the insert **or transaction commit** fails, and never exposes the private storage key in its receipt. Tests with a fake decoder cover fail-closed behavior, invalid requests, authorization, quota, successful metadata staging and commit failure cleanup. **The fake decoder tests validate orchestration only, not actual image safety.**
+
+**Not complete or enabled:** no multipart/raw upload endpoint, no real decoder, no generated decoder-native safe output, no image block, no UI. Before enabling, integrate a pinned, reviewed image decoder (for example a maintained native raster library), regenerate and verify the package lockfile, impose decoder pixel/resource limits, strip metadata and animation, validate actual encoding and dimensions, and add malicious-file tests. Rate limiting, durable orphan-file reconciliation, storage quota accounting, backups, private retrieval acceptance, and migration/OpenAPI generation are outstanding. An owner row lock does not eliminate crashed-process orphan files; background reconciliation or transactional outbox cleanup is needed.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
