@@ -38,6 +38,25 @@ export function createActivityResponsesApi(client: ApiClient) {
         path: route(guideId, blockId), signal, recoverAuth: true,
       }));
     },
+    async history(guideId: string, blockId: string): Promise<{
+      items: { revision: string; body: string; savedAt: string }[];
+    }> {
+      const value = await client.request({
+        path: route(guideId, blockId) + "/history",
+        recoverAuth: true,
+      });
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new ApiError("contract", "Invalid activity response history.");
+      }
+      const items = (value as Record<string, unknown>).items;
+      if (!Array.isArray(items) || items.length > 50 || !items.every((entry) =>
+        entry && typeof entry === "object" && !Array.isArray(entry) &&
+        typeof entry.revision === "string" && /^[1-9][0-9]*$/.test(entry.revision) &&
+        typeof entry.body === "string" && entry.body.length <= 16000 &&
+        typeof entry.savedAt === "string"
+      )) throw new ApiError("contract", "Invalid activity response history.");
+      return { items: items as { revision: string; body: string; savedAt: string }[] };
+    },
     async save(guideId: string, blockId: string, expectedRevision: string, body: string) {
       if (body.length > 16_000) throw new ApiError("contract", "Response is too long.");
       return decode(await client.request({
