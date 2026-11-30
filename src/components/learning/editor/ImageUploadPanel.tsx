@@ -101,7 +101,6 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
         <input class="ui-field w-full" aria-label="New image alternative text" maxlength={500}
           disabled={props.disabled || uploading() || uploaded()}
           value={altText()} onInput={(event) => {
-            retryRequestId = undefined;
             setAltText(event.currentTarget.value);
           }} />
       </label>
