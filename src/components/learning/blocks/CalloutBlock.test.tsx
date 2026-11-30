@@ -11,12 +11,13 @@ describe("CalloutBlock", () => {
       title: "Rust lifetime reminder",
       body: "Use **Option<T>** rather than a dangling reference.",
     }} />);
-    expect(screen.getByRole("region", { name: "Warning callout" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Warning Rust lifetime reminder" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Rust lifetime reminder" })).toBeInTheDocument();
     expect(view.container.querySelector("strong")).toHaveTextContent("Option<T>");
-    const region = screen.getByRole("region", { name: "Warning callout" });
-    expect(region).toHaveAttribute("aria-describedby");
-    expect(document.getElementById(region.getAttribute("aria-describedby")!)).toHaveTextContent("Rust lifetime reminder");
+    const region = screen.getByRole("region", { name: "Warning Rust lifetime reminder" });
+    const labelIds = region.getAttribute("aria-labelledby")?.split(" ") ?? [];
+    expect(labelIds).toHaveLength(2);
+    expect(labelIds.map((id) => document.getElementById(id)?.textContent)).toEqual(["Warning", "Rust lifetime reminder"]);
     expect(view.container.querySelector("[data-callout-tone=warning]")).toHaveClass("border-l-amber-500");
   });
 
@@ -25,10 +26,13 @@ describe("CalloutBlock", () => {
       <CalloutBlock payload={{ tone: "note", title: "Context", body: "Details" }} />
       <CalloutBlock payload={{ tone: "tip", title: "Suggestion", body: "Try this" }} />
     </>);
-    expect(screen.getByRole("region", { name: "Note callout" })).toHaveClass("border-l-sky-500");
-    expect(screen.getByRole("region", { name: "Tip callout" })).toHaveClass("border-l-emerald-500");
+    expect(screen.getByRole("region", { name: "Note Context" })).toHaveClass("border-l-sky-500");
+    expect(screen.getByRole("region", { name: "Tip Suggestion" })).toHaveClass("border-l-emerald-500");
     expect(view.container.textContent).toContain("Note");
     expect(view.container.textContent).toContain("Tip");
+    const regions = screen.getAllByRole("region");
+    const ids = regions.flatMap((region) => (region.getAttribute("aria-labelledby") ?? "").split(" "));
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("renders script-like source as inert text", () => {
