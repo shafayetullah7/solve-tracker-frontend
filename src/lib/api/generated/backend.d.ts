@@ -1396,6 +1396,22 @@ export interface paths {
         patch: operations["AssessmentsController_patch"];
         trace?: never;
     };
+    "/learning/guides/{guideId}/assessments/{assessmentId}/draft/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AssessmentsController_replaceDraftQuestions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learning/guides/{guideId}/assessments/{assessmentId}/questions": {
         parameters: {
             query?: never;
@@ -6700,6 +6716,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6765,6 +6782,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6830,6 +6848,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6903,6 +6922,140 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
+                        draftQuestions: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            /** @enum {string} */
+                            kind: "single_choice" | "true_false" | "multiple_choice" | "numerical";
+                            prompt: {
+                                [key: string]: unknown;
+                            };
+                            gradingConfig: {
+                                [key: string]: unknown;
+                            };
+                            points: number;
+                        }[];
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    AssessmentsController_replaceDraftQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                assessmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    operationId: string;
+                    expectedFingerprint: string;
+                    questions: ({
+                        /** @enum {string} */
+                        kind: "single_choice";
+                        prompt: {
+                            stem: string;
+                            options: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                        };
+                        gradingConfig: {
+                            /** Format: uuid */
+                            correctOptionId: string;
+                        };
+                        /** @default 1 */
+                        points?: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "true_false";
+                        prompt: {
+                            stem: string;
+                        };
+                        gradingConfig: {
+                            correctValue: boolean;
+                        };
+                        /** @default 1 */
+                        points?: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "multiple_choice";
+                        prompt: {
+                            stem: string;
+                            options: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                        };
+                        gradingConfig: {
+                            correctOptionIds: string[];
+                        };
+                        /** @default 1 */
+                        points?: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "numerical";
+                        prompt: {
+                            stem: string;
+                            unit?: string;
+                        };
+                        gradingConfig: {
+                            correctValueScaled: number;
+                            /** @default 0 */
+                            toleranceScaled?: number;
+                        };
+                        /** @default 1 */
+                        points?: number;
+                    })[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        guideId: string;
+                        title: string;
+                        /** Format: uuid */
+                        activeRevisionId: string | null;
+                        /** Format: date-time */
+                        archivedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: uuid */
+                        draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -7038,6 +7191,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -7083,6 +7237,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    expectedFingerprint?: string;
                     /** @default 7000 */
                     passingBasisPoints?: number;
                     /**
@@ -7117,6 +7272,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -7162,6 +7318,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    expectedFingerprint?: string;
                     /** @default 7000 */
                     passingBasisPoints?: number;
                     /**
@@ -7196,6 +7353,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
