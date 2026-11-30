@@ -40,6 +40,33 @@ describe("ImageUploadPanel", () => {
     await flush();
     expect(screen.getByRole("button", { name: "Upload and insert" })).toBeDisabled();
     expect(onUpload).not.toHaveBeenCalled();
+    expect(screen.queryByAltText("Selected image preview")).not.toBeInTheDocument();
+  });
+
+  it("aborts an in-flight upload and ignores a late success", async () => {
+    let complete!: (value: { assetId: string; guideId: string; mimeType: "image/webp"; byteSize: number; width: number; height: number; altText: string }) => void;
+    const upload = vi.fn((_file: File, _alt: string, _signal: AbortSignal) =>
+      new Promise<{
+        assetId: string; guideId: string; mimeType: "image/webp";
+        byteSize: number; width: number; height: number; altText: string;
+      }>(resolve => { complete = resolve; }));
+    const { onInserted, onUpload } = setup(upload);
+    const file = new File(["bytes"], "file.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [file] } });
+    fireEvent.input(screen.getByLabelText("New image alternative text"), {
+      target: { value: "Circuit diagram" },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
+    await waitFor(() => expect(onUpload).toHaveBeenCalledTimes(1));
+    const signal = onUpload.mock.calls[0]![2];
+    fireEvent.click(screen.getByRole("button", { name: "Cancel upload" }));
+    expect(signal.aborted).toBe(true);
+    complete({ assetId, guideId, mimeType: "image/webp", byteSize: 120,
+      width: 100, height: 100, altText: "Circuit diagram" });
+    await flush();
+    expect(onInserted).not.toHaveBeenCalled();
+    expect(screen.getByText(/server may still be processing/)).toBeInTheDocument();
   });
 
   it("keeps the form open on upload failures and never inserts a block", async () => {
