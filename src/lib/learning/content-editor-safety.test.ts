@@ -52,6 +52,23 @@ describe("unreadableContentBlocks", () => {
     ])).toEqual([1, 2, 3, 4]);
   });
 
+  test("accepts valid structured diagrams and blocks unsafe or broken graphs", () => {
+    const diagram = {
+      title: "Pipeline",
+      nodes: [
+        { id: "a", label: "Start", shape: "terminal", x: 200, y: 100 },
+        { id: "b", label: "Check", shape: "decision", x: 500, y: 400 },
+      ],
+      edges: [{ from: "a", to: "b", label: "Proceed" }],
+    };
+    expect(unreadableContentBlocks([block("diagram", diagram)])).toEqual([]);
+    expect(unreadableContentBlocks([
+      block("diagram", { ...diagram, svg: "<script/>" }),
+      block("diagram", { ...diagram, edges: [{ from: "a", to: "missing" }] }),
+      block("diagram", { ...diagram, nodes: [diagram.nodes[0], diagram.nodes[0]] }),
+    ])).toEqual([0, 1, 2]);
+  });
+
   test("blocks unsupported types and corrupt payloads before save", () => {
     expect(unreadableContentBlocks([
       block("text", { body: "Valid" }),
