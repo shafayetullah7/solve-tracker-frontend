@@ -9,9 +9,7 @@ import {
 export type ImageUploadPanelProps = {
   guideId: string;
   disabled?: boolean;
-  onUpload: (
-    file: File, altText: string, signal: AbortSignal, requestId: string,
-  ) => Promise<LearningImageUploadReceipt>;
+  onUpload: (file: File, signal?: AbortSignal) => Promise<LearningImageUploadReceipt>;
   onInserted: (block: ReturnType<typeof imageBlockFromUpload>) => void;
   onCancel: () => void;
 };
@@ -29,7 +27,6 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   const [uploading, setUploading] = createSignal(false);
   const [uploaded, setUploaded] = createSignal(false);
   let controller: AbortController | undefined;
-  let retryRequestId: string | undefined;
 
   createEffect(() => {
     const selected = file();
@@ -56,7 +53,6 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   function selectedFile(value?: File) {
     if (uploading() || uploaded()) return;
     setFile(value);
-    retryRequestId = undefined;
     setError("");
   }
 
@@ -66,13 +62,12 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
     if (!selected) return;
     const attempt = new AbortController();
     controller = attempt;
-    retryRequestId ??= crypto.randomUUID();
     setUploading(true);
     setError("");
     try {
-      const receipt = await props.onUpload(selected, altText().trim(), attempt.signal, retryRequestId);
+      const receipt = await props.onUpload(selected, attempt.signal);
       if (attempt.signal.aborted || controller !== attempt) return;
-      const block = imageBlockFromUpload(receipt, props.guideId, caption());
+      const block = imageBlockFromUpload(receipt, props.guideId, altText(), caption());
       setUploaded(true);
       props.onInserted(block);
     } catch (cause) {
@@ -88,8 +83,8 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   }
 
   return (
-    <section class="space-y-3 rounded-panel border border-line p-4" aria-label="Insert private image">
-      <p class="text-sm font-semibold">Add a private image</p>
+    <section class="space-y-3 rounded-panel border border-line p-4" aria-label="Insert image">
+      <p class="text-sm font-semibold">Add image</p>
       <label class="block space-y-1 text-sm">
         <span class="text-muted">Select image (PNG, JPEG or WebP, up to 5 MiB)</span>
         <input class="ui-field w-full" type="file" aria-label="Image file"
@@ -120,7 +115,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
         {(message) => <FormAlert variant="error">{message()}</FormAlert>}
       </Show>
       <p class="text-xs text-muted" role="status">
-        {uploading() ? "Uploading and processing image…" :
+        {uploading() ? "Uploading image…" :
           uploaded() ? "Image added to the draft. Save the lesson to keep the reference." :
           file() ? validation() ?? "Ready to upload." : "Select an image to begin."}
       </p>
