@@ -143,8 +143,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
         throw new ApiError("contract", "Multipart body must be FormData.");
       let body: string | FormData | undefined;
       try {
-        body = input.formData ??
-          input.body === undefined
+        body = input.formData ?? (input.body === undefined
             ? undefined
             : JSON.stringify(input.body, (_key, value: unknown) => {
                 if (
@@ -163,7 +162,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
                 )
                   throw new Error("Unsupported JSON object");
                 return value;
-              });
+              }));
       } catch {
         throw new ApiError("contract", "API body must be JSON serializable.");
       }
