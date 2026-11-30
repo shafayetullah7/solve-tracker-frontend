@@ -62,22 +62,25 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
     if (props.disabled || uploading() || uploaded() || validation()) return;
     const selected = file();
     if (!selected) return;
-    controller = new AbortController();
+    const attempt = new AbortController();
+    controller = attempt;
     setUploading(true);
     setError("");
     try {
-      const receipt = await props.onUpload(selected, altText().trim(), controller.signal);
-      if (controller.signal.aborted) return;
+      const receipt = await props.onUpload(selected, altText().trim(), attempt.signal);
+      if (attempt.signal.aborted || controller !== attempt) return;
       const block = imageBlockFromUpload(receipt, props.guideId, caption());
       setUploaded(true);
       props.onInserted(block);
     } catch (cause) {
-      if (!controller.signal.aborted) {
+      if (!attempt.signal.aborted && controller === attempt) {
         setError(cause instanceof Error ? cause.message : "Image upload failed. Try again.");
       }
     } finally {
-      if (controller?.signal.aborted) return;
-      setUploading(false);
+      if (controller === attempt) {
+        controller = undefined;
+        setUploading(false);
+      }
     }
   }
 
