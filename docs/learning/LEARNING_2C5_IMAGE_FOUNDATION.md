@@ -130,6 +130,16 @@ After upload succeeds, a new image block enters the **unsaved local lesson draft
 
 Tests are committed for selection limits, alt text and receipt tampering, default-disabled insertion, and insertion after successful callback, but have **not run**. The panel currently exposes an indeterminate processing status, not measured network byte progress. Before wiring the route, verify the real multipart client, errors, CSRF/session behavior, canceled requests, private storage quota, and save failure/retry behavior.
 
+## Phase 2C5L — Authenticated multipart API transport
+
+**Source committed; tests and deployment checks not executed.** The shared API client now supports an explicit `formData` request property, mutually exclusive with its existing JSON `body` property. It reuses the same validated `/api` path construction, same-origin cookies, `X-Requested-With: practice` write header, abort/timeout behavior, authentication epoch checks, one-time refresh recovery, terminal-session invalidation, and structured errors. It deliberately **does not** set a multipart `Content-Type`; the browser generates the boundary. Hand-provided multipart content-type headers are rejected, as are GET multipart bodies and requests attempting to send both JSON and multipart content.
+
+`createLearningGuidesApi(client).uploadImage(guideId, file, altText, signal)` validates the guide ID, local file type/size and alt text, sends exactly two multipart fields (`file`, `altText`) through the shared API client, and verifies the returned asset is a valid guide-owned normalized WebP receipt before returning it. The existing upload panel's `onUpload` callback can eventually be supplied by this method **only after the backend image release gate passes**.
+
+The editor currently receives neither `imageUploadsEnabled` nor `uploadImage` from its route, so users still cannot invoke the upload interface. This phase does not turn on `LEARNING_IMAGE_UPLOAD_ENABLED`, install Sharp, run database migrations, or expose any new public route. The transport is prepared, not released.
+
+New source-level regression tests cover browser-managed multipart headers, conflicting bodies, session refresh and retry, aborts, guide/image validation, and forged or cross-guide receipts. **No tests were executed.** Before release, verify multipart behavior through the SolidStart proxy (including request-size and CSRF headers), avoid duplicate uploads after ambiguous network failures, confirm native decoder availability and persisted filesystem mounts, and resolve the generated types/migration readiness blockers from Phase 2C5J.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
