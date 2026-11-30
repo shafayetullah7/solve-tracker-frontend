@@ -64,6 +64,16 @@ Guide JSON/Markdown export and whole-guide copy deliberately return `409 LEARNIN
 
 Source-level backend tests cover strict payloads and nonportable JSON; the PostgreSQL integration fixture includes missing and cross-guide image-reference rejections. Frontend tests cover authenticated path construction, inaccessible/missing display contexts, accessible captions, authoring preservation, and invalid-alt-text prevention. **None has been executed.** The enum migration, OpenAPI snapshot and generated TypeScript declaration updates must be canonically regenerated and verified before release.
 
+## Phase 2C5G — Reference-aware deletion and retryable cleanup
+
+**Authored, not executed:** Added `DELETE /learning/guides/:guideId/images/:assetId`, protected by the existing session, authorization and CSRF guards. The deletion service holds the owner's transaction lock, verifies the image is in the requested owner's guide, and counts every `image` content block referencing the asset **including blocks in soft-deleted/recoverable steps**. An asset still referenced by any step returns `409 LEARNING_IMAGE_IN_USE`; authors must remove those references first. A guide or step soft-delete does not immediately dispose of its media.
+
+Unreferenced images enter a durable `deleting_at` pending state (additive schema migration). New content saves and subtree copies reject assets pending deletion; authenticated image retrieval excludes them. The service then attempts to unlink the file and, only after successful cleanup, finalizes metadata removal. If filesystem deletion fails, the pending metadata and private storage key remain for a later retry through the same endpoint. Already-missing objects are treated as a successful cleanup on retry. Regression tests cover ownership failures, in-use references, pending transitions, storage failures and retry behavior.
+
+**Important outstanding gaps:** There is no scheduled reconciliation worker yet. A process crash can leave a pending row indefinitely until a retry occurs. An owner/account hard-delete or permanent guide purge could still cascade-delete metadata before deleting its private object, causing an untracked orphan. Automatic garbage collection must therefore be designed around a durable outbox or storage inventory reconciliation, with retention and backup rules. Per-asset deletion is not a substitute for full provider lifecycle management.
+
+This slice requires running the `learning_image_assets.deleting_at` migration and generating canonical Drizzle snapshots, generated OpenAPI/types, and regression/security tests before being enabled in a deployable environment. **None has been executed.**
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
