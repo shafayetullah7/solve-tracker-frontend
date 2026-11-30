@@ -1,4 +1,5 @@
 import type { ContentBlock } from "../api/modules/learning-guides.api";
+import { isDiagramPayload } from "../../components/learning/blocks/DiagramPreview";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -33,6 +34,9 @@ export function unreadableContentBlocks(blocks: readonly ContentBlock[]): number
           typeof payload.title === "string" && payload.title.length <= 160 &&
           typeof payload.body === "string" && payload.body.length <= 64000 &&
           onlyKeys(payload, ["tone", "title", "body"]);
+        break;
+      case "diagram":
+        supported = isDiagramPayload(payload);
         break;
       case "math":
         supported = (payload.mode === "inline" || payload.mode === "display") &&
