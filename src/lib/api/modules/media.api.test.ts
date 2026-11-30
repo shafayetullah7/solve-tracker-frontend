@@ -6,7 +6,7 @@ const image = { id, url: "https://res.cloudinary.com/demo/image/upload/sample.we
 
 describe("shared media API for learning blocks", () => {
   it("resolves an owned media id through the authenticated API", async () => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(image), {
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify(image), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     }));
@@ -26,7 +26,7 @@ describe("shared media API for learning blocks", () => {
   });
 
   it("reuses the same multipart upload endpoint for avatars and guide images", async () => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(image), {
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify(image), {
       status: 201,
       headers: { "Content-Type": "application/json" },
     }));
