@@ -402,8 +402,10 @@ export function createLearningGuidesApi(client: ApiClient) {
       file: File,
       altText: string,
       signal?: AbortSignal,
+      requestId: string = crypto.randomUUID(),
     ): Promise<LearningImageUploadReceipt> {
       const id = guideId(guideIdValue);
+      if (!GUIDE_ID.test(requestId)) throw new ApiError("contract", "Invalid upload request ID.");
       const problem = validateStudyImageFile(file) ?? validateStudyImageAlt(altText);
       if (problem) throw new ApiError("contract", problem);
       const formData = new FormData();
@@ -413,6 +415,7 @@ export function createLearningGuidesApi(client: ApiClient) {
         path: `/learning/guides/${id}/images`,
         method: "POST",
         formData,
+        headers: { "X-Upload-Request-Id": requestId },
         signal,
         recoverAuth: true,
       });
