@@ -28,6 +28,14 @@ The portable guide schema now rejects duplicate curriculum `localKey` values, mi
 
 A focused schema suite covers duplicate keys, missing references, self/cyclic links, out-of-order parents and 1,200-level ancestry. The PostgreSQL integration fixture checks malformed JSON through the portability service boundary (bypassing the HTTP rate limiter) and asserts a validation error before preview storage. None of these tests has been executed under the agreed deferred-check policy.
 
+## Media manifest integrity boundary
+
+Portable JSON v1 currently has no first-class image/file block, asset upload API, media storage import or asset-ID remapping. Previously the parser accepted nonempty `mediaManifest` arrays while the importer ignored them and export always returned `[]`. That allowed a successful-looking import to silently discard asset metadata.
+
+The portable guide schema now accepts omitted or **empty** manifests for backwards compatibility, but rejects every nonempty manifest instead of pretending media was imported. Validation fails during JSON preview normalization, before a preview is persisted or a guide created. Focused schema tests and service-boundary integration assertions cover both `missing: true` and declared-present manifest entries. Tests are authored but remain unexecuted.
+
+A future media implementation must introduce an explicit asset model and ownership, MIME/content validation, storage lifecycle, portable asset manifest mapping, and export semantics. It must replace this restriction only when assets can genuinely round-trip; remote link blocks are not media assets.
+
 ## Next gaps to prioritize before feature expansion
 
 1. **Verification baseline:** canonical Drizzle migrations/snapshots, generated OpenAPI/client contracts, TypeScript checks, regression tests, database integration, browser accessibility, and CI. These are accumulated debt, not assumed to pass.
