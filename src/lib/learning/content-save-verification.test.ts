@@ -66,6 +66,38 @@ describe("verifiesSavedContent", () => {
     })])).toBe(false);
   });
 
+  test("confirms normalized activities and rejects changed instructions or estimates", () => {
+    const draft: Draft = {
+      type: "activity",
+      payload: {
+        title: "  Build a sensor driver  ",
+        instructions: "  Read the register.  ",
+        expectedOutcome: "  A valid output. ",
+        estimatedMinutes: 35,
+      },
+    };
+    const saved = {
+      title: "Build a sensor driver",
+      instructions: "Read the register.",
+      expectedOutcome: "A valid output.",
+      estimatedMinutes: 35,
+    };
+    expect(verifiesSavedContent([draft], [stored("activity", saved)])).toBe(true);
+    expect(verifiesSavedContent([draft], [stored("activity", {
+      ...saved, instructions: "Read a different register.",
+    })])).toBe(false);
+    expect(verifiesSavedContent([draft], [stored("activity", {
+      ...saved, estimatedMinutes: 30,
+    })])).toBe(false);
+  });
+
+  test("confirms an activity without optional metadata", () => {
+    const draft: Draft = { type: "activity", payload: {
+      title: "Hands-on practice", instructions: "Try an exercise.",
+    } };
+    expect(verifiesSavedContent([draft], [stored("activity", draft.payload)])).toBe(true);
+  });
+
   test("rejects differing server content", () => {
     expect(verifiesSavedContent([{ type: "text", payload: { body: "Mine" } }], [stored("text", { body: "Other" })])).toBe(false);
   });
