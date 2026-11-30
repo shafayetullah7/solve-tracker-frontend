@@ -1,6 +1,6 @@
 # Phase 2C3 — Structured diagrams
 
-Status: **Phase 2C3C authoring improvements committed**; execution and acceptance remain deferred. Diagrams have a backend block type, migration, API contract, portability, editor and study renderer.
+Status: **Phase 2C3D authoring/readability improvements committed**; execution and acceptance remain deferred. Diagrams have a backend block type, migration, API contract, portability, editor and study renderer.
 
 ## Representation
 
@@ -20,6 +20,15 @@ The backend Zod contract rejects duplicate IDs, orphaned/self edges, unknown att
 Phase 2C3C adds a deterministic **Auto arrange** action that groups directed graph steps into tiers without changing node IDs or connections, and shifts connectors from shape centers to approximate boundaries so arrows do not cut through labels. Newly added connections prefer unused directed node pairs. The accessible node/edge list retains full labels.
 
 This is **not** a professional graph layout engine: cycles and dense graphs have simple fallback placement, nodes may overlap in crowded tiers, line routing does not avoid other nodes or existing edges, rounded-terminal intersections are approximate, and long SVG labels are still truncated. These limitations should be addressed as needed before release.
+
+## Phase 2C3D — Diagram readability and connection editing
+
+- SVG node labels now wrap across at most three centered lines instead of always truncating after one line. Decision diamonds use narrower line lengths; the complete author text remains available in the accessible node/edge listing.
+- New connector creation and endpoint editing reject self-references, unknown endpoints and duplicate directed pairs without silently corrupting the diagram. Ineligible endpoint choices are disabled in the editor.
+- The editor detects likely overlapping nodes and displays a placement warning, without rewriting the author's saved coordinates. Auto arrange remains available.
+- Targeted tests cover long labels, diagram previews, endpoint changes, duplicate/self-links, graph crowding and safe fallback behavior.
+
+These are **incremental ergonomics**, not full edge routing or collision elimination. Crowded diagrams may still need manual coordinate changes; labels of arbitrary length are shortened in the SVG view only.
 
 ## Next development slice
 
