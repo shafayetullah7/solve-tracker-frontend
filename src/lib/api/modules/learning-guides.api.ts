@@ -1,5 +1,6 @@
 import type { ApiClient } from "../client";
 import { ApiError } from "../errors";
+import { imageBlockFromUpload, validateStudyImageAlt, validateStudyImageFile, type LearningImageUploadReceipt } from "../../learning/learning-image-upload";
 import type { operations } from "../generated/backend";
 
 type JsonInput<
@@ -395,6 +396,29 @@ export function createLearningGuidesApi(client: ApiClient) {
           recoverAuth: true,
         }),
       );
+    },
+    async uploadImage(
+      guideIdValue: string,
+      file: File,
+      altText: string,
+      signal?: AbortSignal,
+    ): Promise<LearningImageUploadReceipt> {
+      const id = guideId(guideIdValue);
+      const problem = validateStudyImageFile(file) ?? validateStudyImageAlt(altText);
+      if (problem) throw new ApiError("contract", problem);
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("altText", altText.trim());
+      const response = await client.request({
+        path: `/learning/guides/${id}/images`,
+        method: "POST",
+        formData,
+        signal,
+        recoverAuth: true,
+      });
+      // Validate the receipt before returning it to the authoring panel.
+      imageBlockFromUpload(response, id);
+      return response as LearningImageUploadReceipt;
     },
     async nodeContent(
       guideIdValue: string,
