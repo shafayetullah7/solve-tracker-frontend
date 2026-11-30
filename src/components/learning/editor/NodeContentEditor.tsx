@@ -9,6 +9,7 @@ import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 import { ReadingMarkup } from "../blocks/ReadingMarkup";
 import { CalloutBlock, type CalloutTone } from "../blocks/CalloutBlock";
+import { MathPreview } from "../blocks/MathPreview";
 
 type DraftBlock = ReplaceNodeContentInput["blocks"][number];
 
@@ -29,6 +30,13 @@ function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
           body: block.payload.body as string,
         },
       };
+    }
+    if (block.type === "math") {
+      return { type: "math" as const, payload: {
+        mode: block.payload.mode as "inline" | "display",
+        source: block.payload.source as string,
+        ...(typeof block.payload.caption === "string" ? { caption: block.payload.caption } : {}),
+      } };
     }
     if (block.type === "code") {
       return {
@@ -175,6 +183,10 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       setBlocks((current) => [...current, { type: "text", payload: { body: "" } }]);
       return;
     }
+    if (type === "math") {
+      setBlocks((current) => [...current, { type: "math", payload: { mode: "display", source: "x^2" } }]);
+      return;
+    }
     if (type === "code") {
       setBlocks((current) => [...current, { type: "code", payload: { body: "" } }]);
       return;
@@ -276,6 +288,18 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     }));
   }
 
+  function updateMath(index: number, field: "mode" | "source" | "caption", value: string) {
+    setBlocks((current) => current.map((block, i) => {
+      if (i !== index || block.type !== "math") return block;
+      if (field === "mode") {
+        if (value !== "inline" && value !== "display") return block;
+        return { ...block, payload: { ...block.payload, mode: value } };
+      }
+      if (field === "source") return { ...block, payload: { ...block.payload, source: value } };
+      return { ...block, payload: { ...block.payload, caption: value || undefined } };
+    }));
+  }
+
   function updateChecklistLabel(blockIndex: number, itemIndex: number, label: string) {
     setBlocks((current) =>
       current.map((block, i) => {
@@ -338,7 +362,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled || unreadable.length > 0}>
           <div class="author-insert flex flex-wrap items-center gap-2">
             <span class="mr-1 text-xs font-medium text-muted">Insert</span>
-            <For each={["text", "code", "callout", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+            <For each={["text", "code", "callout", "math", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
           </div>
           <Show when={blocks().length === 0}><p class="rounded-panel border border-dashed border-line p-8 text-center text-muted">Start by inserting a content block.</p></Show>
       <For each={keys()}>
@@ -413,6 +437,38 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
                       onInput={(event) => updateCallout(index(), "body", event.currentTarget.value)}
                     />
                   </label>
+                </div>
+              )}
+            </Show>
+            <Show when={(() => { const value = block(); return value.type === "math" ? value : false; })()}>
+              {(mathBlock) => (
+                <div class="space-y-3">
+                  <label class="block space-y-1 text-sm">
+                    <span class="text-muted">Equation layout</span>
+                    <select class="ui-field w-full" aria-label="Equation layout"
+                      value={mathBlock().payload.mode}
+                      onChange={(event) => updateMath(index(), "mode", event.currentTarget.value)}
+                    >
+                      <option value="display">Display equation</option>
+                      <option value="inline">Inline equation</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1 text-sm">
+                    <span class="text-muted">Equation source (limited TeX)</span>
+                    <textarea class="ui-field min-h-[6rem] w-full resize-y font-mono"
+                      aria-label="Equation source" maxlength={8000}
+                      value={mathBlock().payload.source}
+                      onInput={(event) => updateMath(index(), "source", event.currentTarget.value)}
+                    />
+                  </label>
+                  <label class="block space-y-1 text-sm">
+                    <span class="text-muted">Equation caption (optional)</span>
+                    <input class="ui-field w-full" aria-label="Equation caption" maxlength={240}
+                      value={mathBlock().payload.caption ?? ""}
+                      onInput={(event) => updateMath(index(), "caption", event.currentTarget.value)}
+                    />
+                  </label>
+                  <MathPreview payload={mathBlock().payload} />
                 </div>
               )}
             </Show>
@@ -549,6 +605,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             <div class="min-w-0">
               <Show when={block.type === "text" ? block : false}>{(row) => <ReadingMarkup body={row().payload.body} />}</Show>
               <Show when={block.type === "callout" ? block : false}>{(row) => <CalloutBlock payload={row().payload} />}</Show>
+              <Show when={block.type === "math" ? block : false}>{(row) => <MathPreview payload={row().payload} />}</Show>
               <Show when={block.type === "code" ? block : false}>{(row) => <div class="study-code"><p class="border-b border-line px-4 py-2 text-xs text-muted">{row().payload.language || "Code"}</p><pre><code>{row().payload.body}</code></pre></div>}</Show>
               <Show when={block.type === "checklist" ? block : false}>{(row) => <section class="study-activity"><h2 class="font-semibold">Checklist</h2><ul class="mt-2 list-disc space-y-2 pl-5"><For each={row().payload.items}>{(item) => <li>{item.label}</li>}</For></ul></section>}</Show>
               <Show when={block.type === "link" || block.type === "problem" ? block : false}>{(row) => <div class="study-resource"><p class="text-xs uppercase text-muted">{row().type}</p><p class="font-medium">{row().payload.label}</p><p class="break-all text-sm text-muted">{row().payload.url}</p></div>}</Show>
