@@ -100,6 +100,63 @@ describe("NodeContentEditor", () => {
     expect(draft[0]?.payload.activityId).not.toBe(draft[1]?.payload.activityId);
   });
 
+  test("preserves a private image asset when editing its caption", async () => {
+    const save = vi.fn().mockResolvedValue(true);
+    const assetId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const initialBlocks: ContentBlock[] = [
+      {
+        id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        position: 0,
+        schemaVersion: 1,
+        type: "image",
+        payload: { assetId, altText: "MCU pin layout", caption: "Original" },
+      },
+      {
+        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        position: 1,
+        schemaVersion: 1,
+        type: "text",
+        payload: { body: "Read the pins." },
+      },
+    ];
+    render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
+      nodeTitle="Pins" initialBlocks={initialBlocks} contentRevision="1"
+      savePending={false} saveState="idle" onSave={save} />);
+    expect(screen.getByRole("img", { name: "MCU pin layout" }))
+      .toHaveAttribute("src", `/api/learning/guides/${guideId}/images/${assetId}`);
+    expect(screen.queryByRole("button", { name: "+ image" })).not.toBeInTheDocument();
+    fireEvent.input(screen.getByRole("textbox", { name: "Image caption" }), {
+      target: { value: "Updated caption" },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    const [draft] = save.mock.calls.at(-1)!;
+    expect(draft[0]).toEqual({
+      type: "image",
+      payload: { assetId, altText: "MCU pin layout", caption: "Updated caption" },
+    });
+    expect(draft[1]).toEqual({ type: "text", payload: { body: "Read the pins." } });
+  });
+
+  test("does not save an image with empty alternative text", async () => {
+    const save = vi.fn().mockResolvedValue(true);
+    render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
+      nodeTitle="Pins" contentRevision="1" savePending={false} saveState="idle"
+      initialBlocks={[{
+        id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        position: 0, schemaVersion: 1, type: "image",
+        payload: { assetId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", altText: "Diagram" },
+      }]} onSave={save} />);
+    fireEvent.input(screen.getByRole("textbox", { name: "Image alternative text" }), {
+      target: { value: " " },
+    });
+    await flush();
+    expect(screen.getByText(/Image requires a valid private asset/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save now" })).toBeDisabled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   test("shows unsaved content in the draft preview", async () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
