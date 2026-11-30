@@ -50,6 +50,24 @@ describe("activity response API", () => {
     })).history(GUIDE, BLOCK)).rejects.toThrow("Invalid activity response history");
   });
 
+  it("deletes a private response only with its current revision", async () => {
+    const c = client({ deleted: true });
+    await createActivityResponsesApi(c).delete(GUIDE, BLOCK, "3");
+    expect(c.request).toHaveBeenCalledWith({
+      path: `/learning/guides/${GUIDE}/activities/${BLOCK}/response`,
+      method: "DELETE",
+      body: { expectedRevision: "3" },
+      recoverAuth: true,
+    });
+    await expect(createActivityResponsesApi(c).delete(GUIDE, BLOCK, "0"))
+      .rejects.toThrow("Invalid saved response revision");
+  });
+
+  it("rejects malformed private deletion receipts", async () => {
+    await expect(createActivityResponsesApi(client({ deleted: false })).delete(GUIDE, BLOCK, "1"))
+      .rejects.toThrow("Invalid response deletion receipt");
+  });
+
   it("rejects malformed responses and oversized writes", async () => {
     await expect(createActivityResponsesApi(client({ body: "Bad" })).get(GUIDE, BLOCK))
       .rejects.toThrow("Invalid activity response");
