@@ -1,6 +1,6 @@
-# Phase 2C3A — Structured diagram foundation
+# Phase 2C3 — Structured diagrams
 
-Status: **Phase 2C3B integration authored**, but execution and acceptance are deferred. Diagrams now have a backend block type, migration, API contract, portability, editor and study renderer.
+Status: **Phase 2C3C authoring improvements committed**; execution and acceptance remain deferred. Diagrams have a backend block type, migration, API contract, portability, editor and study renderer.
 
 ## Representation
 
@@ -17,7 +17,9 @@ The backend Zod contract rejects duplicate IDs, orphaned/self edges, unknown att
 
 `DiagramPreview.tsx` constructs SVG only from fixed JSX elements and escaped text nodes; no `innerHTML`, user-supplied XML, external images or script evaluation. It also exposes a readable node/edge listing as a text alternative.
 
-The preview and editor have **simple straight center-to-center edges**, bounded coordinate inputs, and truncated labels in the visual. They lack auto-layout, edge routing and polished text wrapping. The accessible node/edge list retains full labels. These limits should be revisited before general-purpose diagram authoring is promoted.
+Phase 2C3C adds a deterministic **Auto arrange** action that groups directed graph steps into tiers without changing node IDs or connections, and shifts connectors from shape centers to approximate boundaries so arrows do not cut through labels. Newly added connections prefer unused directed node pairs. The accessible node/edge list retains full labels.
+
+This is **not** a professional graph layout engine: cycles and dense graphs have simple fallback placement, nodes may overlap in crowded tiers, line routing does not avoid other nodes or existing edges, rounded-terminal intersections are approximate, and long SVG labels are still truncated. These limitations should be addressed as needed before release.
 
 ## Next development slice
 
@@ -25,7 +27,8 @@ The preview and editor have **simple straight center-to-center edges**, bounded 
 2. **Authored:** preserve structured graphs in portable JSON; Markdown exports readable node and connection lists, losing graph coordinates and typed editability on reimport.
 3. **Partially authored:** OpenAPI snapshot and frontend declaration manually aligned, and unknown-block write protection added. Canonical regeneration/checks remain deferred.
 4. **Authored:** node and edge editing, live SVG preview, study rendering, revision-aware save/recovery, and invalid-graph save blocking.
-5. **Outstanding:** run and expand JSON import/duplicate tests, build checks, browser accessibility and layout review.
+5. **Phase 2C3C authored:** deterministic bounded arrangement, boundary connector geometry, and focused regression tests; no full auto-routing or collision avoidance.
+6. **Outstanding:** run and expand JSON import/duplicate tests, build checks, browser accessibility and layout review.
 
 ## Deferred verification
 
