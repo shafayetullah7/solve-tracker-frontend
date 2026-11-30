@@ -28,6 +28,39 @@ describe("NodeContentEditor", () => {
     await waitFor(() => expect(screen.getByText("All changes saved")).toBeInTheDocument());
   });
 
+  test("explicitly upgrades a legacy activity without changing its instructions", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    const activity = {
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      position: 0,
+      schemaVersion: 1,
+      type: "activity",
+      payload: {
+        title: "Build a driver",
+        instructions: "Read a register and verify the value.",
+        expectedOutcome: "The value matches.",
+      },
+    } as ContentBlock;
+    render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
+      nodeTitle="Interrupts" initialBlocks={[activity]} contentRevision="1"
+      savePending={false} saveState="idle" onSave={onSave} />);
+    expect(screen.getByRole("button", { name: "Enable learner responses" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Enable learner responses" }));
+    await flush();
+    expect(screen.queryByRole("button", { name: "Enable learner responses" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const [draft, revision] = onSave.mock.calls.at(-1)!;
+    expect(revision).toBe("1");
+    expect(draft[0]).toMatchObject({ type: "activity", payload: {
+      title: "Build a driver",
+      instructions: "Read a register and verify the value.",
+      expectedOutcome: "The value matches.",
+    } });
+    expect(draft[0].payload.activityId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(activity.payload).not.toHaveProperty("activityId");
+  });
+
   test("duplicates reading blocks immediately after their source", async () => {
     const save = setup();
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
