@@ -48,6 +48,24 @@ describe("verifiesSavedContent", () => {
     )).toBe(true);
   });
 
+  test("verifies diagram saves while retaining stable node IDs and edges", () => {
+    const diagram: Draft = {
+      type: "diagram",
+      payload: {
+        title: "Pipeline",
+        nodes: [
+          { id: "start", label: "Start", shape: "terminal", x: 200, y: 120 },
+          { id: "check", label: "Check", shape: "decision", x: 500, y: 420 },
+        ],
+        edges: [{ from: "start", to: "check" }],
+      },
+    };
+    expect(verifiesSavedContent([diagram], [stored("diagram", diagram.payload)])).toBe(true);
+    expect(verifiesSavedContent([diagram], [stored("diagram", {
+      ...diagram.payload, edges: [],
+    })])).toBe(false);
+  });
+
   test("rejects differing server content", () => {
     expect(verifiesSavedContent([{ type: "text", payload: { body: "Mine" } }], [stored("text", { body: "Other" })])).toBe(false);
   });
