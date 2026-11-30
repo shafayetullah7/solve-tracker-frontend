@@ -4,6 +4,7 @@ import { learningAssessmentPath } from "../../../lib/learning/paths";
 import { ProblemBlockPanel } from "./ProblemBlockPanel";
 import { ReadingMarkup } from "./ReadingMarkup";
 import { CalloutBlock, type CalloutPayload } from "./CalloutBlock";
+import { MathPreview, type MathPayload } from "./MathPreview";
 
 function textBody(payload: Record<string, unknown>): string {
   return typeof payload.body === "string" ? payload.body : "";
@@ -14,6 +15,14 @@ function calloutPayload(payload: Record<string, unknown>): CalloutPayload | unde
   if ((tone !== "note" && tone !== "tip" && tone !== "warning") ||
     typeof payload.title !== "string" || typeof payload.body !== "string") return;
   return { tone, title: payload.title, body: payload.body };
+}
+
+function mathPayload(payload: Record<string, unknown>): MathPayload | undefined {
+  if ((payload.mode !== "inline" && payload.mode !== "display") ||
+    typeof payload.source !== "string" || !payload.source.trim() ||
+    payload.source.length > 8000 ||
+    (payload.caption !== undefined && typeof payload.caption !== "string")) return;
+  return { mode: payload.mode, source: payload.source, ...(typeof payload.caption === "string" ? { caption: payload.caption } : {}) };
 }
 
 function codeBody(payload: Record<string, unknown>): { language?: string; body: string } {
@@ -93,6 +102,11 @@ export function BlockList(props: {
             <Show when={block.type === "callout"}>
               <Show when={calloutPayload(block.payload)} fallback={<p class="text-sm text-muted">Callout content unavailable.</p>}>
                 {(payload) => <CalloutBlock payload={payload()} />}
+              </Show>
+            </Show>
+            <Show when={block.type === "math"}>
+              <Show when={mathPayload(block.payload)} fallback={<p class="text-sm text-muted">Equation content unavailable.</p>}>
+                {(payload) => <MathPreview payload={payload()} />}
               </Show>
             </Show>
             <Show when={block.type === "link"}>
