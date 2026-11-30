@@ -135,6 +135,10 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     }
   }
   const snapshot = createMemo(() => JSON.stringify(blocks()));
+  const invalidMath = () => blocks().some((block) =>
+    block.type === "math" &&
+    (!block.payload.source.trim() || block.payload.source.length > 8000 ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(block.payload.source)));
   const dirty = () => snapshot() !== savedSnapshot();
   const busy = () => saving() || props.savePending || Boolean(props.disabled) || unreadable.length > 0;
 
@@ -155,7 +159,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   });
 
   async function save() {
-    if (busy() || !dirty()) return;
+    if (busy() || !dirty() || invalidMath()) return;
     const draft = blocks();
     const submitted = JSON.stringify(draft);
     setAttemptedSnapshot(submitted);
@@ -170,7 +174,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   createEffect(
     () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot()] as const,
     ([value, pending, saved, attempted]) => {
-      if (pending || value === saved || value === attempted) return;
+      if (pending || value === saved || value === attempted || invalidMath()) return;
       const timer = setTimeout(() => void save(), 1500);
       return () => clearTimeout(timer);
     },
@@ -344,11 +348,12 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
         <div class="flex flex-wrap items-center gap-2">
           <span class="author-save-status mr-auto text-xs text-muted" data-state={saveTone()} role="status">{saveLabel()}</span>
           <Button variant="secondary" disabled={unreadable.length > 0} onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
-          <Button disabled={busy() || !dirty()} onClick={() => void save()}>Save now</Button>
+          <Button disabled={busy() || !dirty() || invalidMath()} onClick={() => void save()}>Save now</Button>
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
       </header>
       <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
+      <Show when={invalidMath()}><FormAlert variant="error">Equation source cannot be empty or contain control characters. Fix it before saving.</FormAlert></Show>
       <Show when={formatWarning()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
       <Show when={unreadable.length > 0}>
         <div class="space-y-2">
