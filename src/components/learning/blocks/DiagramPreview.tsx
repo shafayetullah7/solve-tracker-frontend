@@ -1,4 +1,5 @@
 import { For, createMemo, createUniqueId } from "solid-js";
+import { diagramEdgeEndpoints } from "../../../lib/learning/diagram-geometry";
 
 /** Constrained graph data: never accept SVG markup, HTML or user-authored scripts. */
 export type DiagramPayload = {
@@ -63,13 +64,16 @@ export function DiagramPreview(props: { payload: DiagramPayload }) {
             </marker>
           </defs>
           <For each={props.payload.edges}>{(edge) => {
-            const a = () => byId().get(edge.from);
-            const b = () => byId().get(edge.to);
+            const path = createMemo(() => {
+              const a = byId().get(edge.from);
+              const b = byId().get(edge.to);
+              return a && b ? diagramEdgeEndpoints(a, b) : null;
+            });
             return <g>
-              <line x1={a()?.x} y1={a()?.y} x2={b()?.x} y2={b()?.y}
+              <line x1={path()?.x1} y1={path()?.y1} x2={path()?.x2} y2={path()?.y2}
                 stroke="currentColor" stroke-width="2" marker-end={`url(#${markerId})`} />
-              <text x={((a()?.x ?? 0) + (b()?.x ?? 0)) / 2}
-                y={((a()?.y ?? 0) + (b()?.y ?? 0)) / 2 - 12}
+              <text x={((path()?.x1 ?? 0) + (path()?.x2 ?? 0)) / 2}
+                y={((path()?.y1 ?? 0) + (path()?.y2 ?? 0)) / 2 - 12}
                 text-anchor="middle" font-size="18" fill="currentColor">{edge.label ?? ""}</text>
             </g>;
           }}</For>
