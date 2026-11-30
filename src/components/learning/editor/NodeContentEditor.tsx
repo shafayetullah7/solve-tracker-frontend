@@ -202,6 +202,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     }
     if (type === "activity") {
       setBlocks((current) => [...current, { type: "activity", payload: {
+        activityId: crypto.randomUUID(),
         title: "Hands-on practice", instructions: "Describe the task to complete.",
       } }]);
       return;
