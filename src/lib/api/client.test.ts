@@ -50,6 +50,69 @@ describe("API transport", () => {
       },
     });
   });
+  test("sends multipart FormData with browser-managed boundary and auth headers", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({ ok: true }));
+    const formData = new FormData();
+    formData.append("altText", "Circuit diagram");
+    formData.append("file", new File(["bytes"], "diagram.png", { type: "image/png" }));
+    await createApiClient({ fetch: fetcher }).request({
+      path: "/learning/guides/example/images",
+      method: "POST", formData, recoverAuth: true,
+    });
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(url).toBe("/api/learning/guides/example/images");
+    expect(init?.body).toBe(formData);
+    expect(init?.credentials).toBe("same-origin");
+    expect(init?.redirect).toBe("error");
+    expect(init?.headers).toMatchObject({ "X-Requested-With": "practice" });
+    expect(init?.headers).not.toHaveProperty("Content-Type");
+  });
+
+  test("rejects ambiguous multipart and manually provided Content-Type", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const client = createApiClient({ fetch: fetcher });
+    const formData = new FormData();
+    await expect(client.request({
+      path: "/upload", method: "POST", formData, body: {},
+    })).rejects.toMatchObject({ kind: "contract" });
+    await expect(client.request({
+      path: "/upload", method: "POST", formData,
+      headers: { "content-type": "multipart/form-data" },
+    })).rejects.toMatchObject({ kind: "contract" });
+    await expect(client.request({ path: "/upload", formData }))
+      .rejects.toMatchObject({ kind: "contract" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  test("recovers session once for multipart and reuses exactly the same upload body", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(expired())
+      .mockResolvedValueOnce(json({ assetId: "x" }));
+    const recoverSession = vi.fn(async () => true);
+    const formData = new FormData();
+    formData.append("altText", "Diagram");
+    await createApiClient({ fetch: fetcher, recoverSession }).request({
+      path: "/upload", method: "POST", formData, recoverAuth: true,
+    });
+    expect(recoverSession).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[0]?.[1]?.body).toBe(formData);
+    expect(fetcher.mock.calls[1]?.[1]?.body).toBe(formData);
+  });
+
+  test("aborts multipart upload while waiting for server response", async () => {
+    const controller = new AbortController();
+    const fetcher: typeof fetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(new DOMException("Aborted", "AbortError")));
+        controller.abort();
+      });
+    await expect(createApiClient({ fetch: fetcher }).request({
+      path: "/upload", method: "POST", formData: new FormData(),
+      signal: controller.signal,
+    })).rejects.toMatchObject({ kind: "cancelled" });
+  });
+
   test("supports explicitly requested text", async () => {
     const client = createApiClient({
       fetch: vi.fn<typeof fetch>().mockResolvedValue(new Response("hello")),
