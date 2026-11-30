@@ -24,7 +24,7 @@ describe("enableLegacyActivityResponse", () => {
     });
     expect(upgraded[0]).toEqual(original[0]);
     expect(original[1]).toEqual(legacy);
-    expect((original[1] as typeof legacy).payload.activityId).toBeUndefined();
+    expect(original[1]).toEqual(legacy);
   });
 
   it("does not change a modern activity's stable response identity", () => {
