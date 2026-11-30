@@ -14,9 +14,9 @@ export type ImageUploadPanelProps = {
   onCancel: () => void;
 };
 
-/** This component never enables uploads by itself. The editor must inject an
- * explicit, readiness-gated transport. A successful upload is not a saved
- * lesson block until the editor's normal save flow succeeds.
+/** Uses the existing shared media uploader provided by the editor.
+ * An uploaded Cloudinary file is not an authored lesson block until the
+ * editor's normal content-save operation successfully links its mediaId.
  */
 export function ImageUploadPanel(props: ImageUploadPanelProps) {
   const [file, setFile] = createSignal<File>();
