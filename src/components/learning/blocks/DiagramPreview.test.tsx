@@ -31,6 +31,17 @@ describe("DiagramPreview", () => {
     expect(view.container.textContent).toContain("<script>alert(1)</script>");
   });
 
+  it("wraps long labels into SVG tspans and keeps the full accessible text", () => {
+    const fullLabel = "Validate the entire request before processing";
+    const payload = { ...sample, nodes: [{ ...sample.nodes[0], label: fullLabel }, sample.nodes[1]] };
+    const view = render(() => <DiagramPreview payload={payload} />);
+    const wraps = [...view.container.querySelectorAll("svg tspan")].map((part) => part.textContent ?? "");
+    expect(wraps.length).toBeGreaterThan(1);
+    expect(wraps.every((line) => line.length <= 20)).toBe(true);
+    expect(view.container.querySelector("svg")?.textContent).toContain("Validate");
+    expect(view.container.querySelector("ul")?.textContent).toContain(fullLabel);
+  });
+
   it("blocks untrusted SVG fields and malformed graph references", () => {
     expect(isDiagramPayload(sample)).toBe(true);
     expect(isDiagramPayload({ ...sample, svg: "<svg />" })).toBe(false);
