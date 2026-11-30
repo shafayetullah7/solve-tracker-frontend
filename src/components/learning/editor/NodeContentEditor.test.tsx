@@ -28,6 +28,45 @@ describe("NodeContentEditor", () => {
     await waitFor(() => expect(screen.getByText("All changes saved")).toBeInTheDocument());
   });
 
+  test("duplicates reading blocks immediately after their source", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), {
+      target: { value: "Ownership and borrowing" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    await flush();
+    const inputs = screen.getAllByRole("textbox", { name: "Reading text" }) as HTMLTextAreaElement[];
+    expect(inputs).toHaveLength(2);
+    expect(inputs.map((input) => input.value)).toEqual([
+      "Ownership and borrowing", "Ownership and borrowing",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith([
+      { type: "text", payload: { body: "Ownership and borrowing" } },
+      { type: "text", payload: { body: "Ownership and borrowing" } },
+    ], "1"));
+  });
+
+  test("duplicates activities without copying their stable response identity", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ activity" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    const [draft] = save.mock.calls.at(-1)!;
+    expect(draft).toHaveLength(2);
+    expect(draft[0]?.type).toBe("activity");
+    expect(draft[1]?.type).toBe("activity");
+    expect(draft[0]?.payload.title).toBe(draft[1]?.payload.title);
+    expect(draft[0]?.payload.activityId).toBeTruthy();
+    expect(draft[1]?.payload.activityId).toBeTruthy();
+    expect(draft[0]?.payload.activityId).not.toBe(draft[1]?.payload.activityId);
+  });
+
   test("shows unsaved content in the draft preview", async () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
