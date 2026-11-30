@@ -130,6 +130,19 @@ describe("NodeContentEditor", () => {
     ], "1"));
   });
 
+  test("prevents saving an empty math source while retaining the draft", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ math" }));
+    await flush();
+    fireEvent.input(screen.getByRole("textbox", { name: "Equation source" }), {
+      target: { value: " " },
+    });
+    await flush();
+    expect(screen.getByText(/Equation source cannot be empty/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save now" })).toBeDisabled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
