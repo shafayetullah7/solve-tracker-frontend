@@ -1,6 +1,6 @@
 # Phase 2C3 — Structured diagrams
 
-Status: **Phase 2C3D authoring/readability improvements committed**; execution and acceptance remain deferred. Diagrams have a backend block type, migration, API contract, portability, editor and study renderer.
+Status: **Phase 2C3E portability and lifecycle coverage committed**; execution and acceptance remain deferred. Diagrams have a backend block type, migration, API contract, portability, editor and study renderer.
 
 ## Representation
 
@@ -38,6 +38,21 @@ These are **incremental ergonomics**, not full edge routing or collision elimina
 4. **Authored:** node and edge editing, live SVG preview, study rendering, revision-aware save/recovery, and invalid-graph save blocking.
 5. **Phase 2C3C authored:** deterministic bounded arrangement, boundary connector geometry, and focused regression tests; no full auto-routing or collision avoidance.
 6. **Outstanding:** run and expand JSON import/duplicate tests, build checks, browser accessibility and layout review.
+
+## Phase 2C3E — Portability and lifecycle
+
+The existing PostgreSQL/HTTP learning integration script now includes a structured diagram alongside reading, callout, code and math content. Added assertions cover:
+
+- PostgreSQL save/readback preserving the full graph, stable embedded IDs, ordered edges, coordinates, shape types and schema version
+- Idempotent save replay and stale-revision conflict rejection
+- Rejection of duplicate node IDs, dangling/self edges, unknown SVG markup and invalid coordinates, with no persisted revision change
+- Portable JSON export and import round-trip through the existing mutation repository; guide step IDs are remapped while embedded graph IDs remain stable
+- Guide duplication into a distinct guide with the same graph
+- Markdown export retaining a readable node/connection listing
+
+The Markdown exporter now flattens embedded newlines in diagram node and connection labels to keep them from being parsed as new curriculum headings on reimport. A dedicated unit regression covers this structural-injection case. Markdown remains intentionally **lossy** (diagram shapes and coordinates are retained in portable JSON, not Markdown).
+
+These tests are **authored, not executed**. Canonical API regeneration, database migration execution, automated suites and live browser acceptance are still deferred.
 
 ## Deferred verification
 
