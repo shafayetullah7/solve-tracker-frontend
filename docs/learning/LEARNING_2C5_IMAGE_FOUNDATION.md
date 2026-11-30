@@ -54,6 +54,16 @@ A dedicated guard runs before multipart buffering. It requires **both** `LEARNIN
 
 The multipart controller and upload guard have source-level regression tests. These checks, the generated OpenAPI snapshot, type generation and all migrations remain **unexecuted** under our deferred-verification policy.
 
+## Phase 2C5F — Private image content blocks
+
+**Authored, not executed:** Learning steps now support a first-class `image` block with strictly typed `{ assetId, altText, caption? }`. No storage key, arbitrary URL, data URL or embed is accepted in the payload. The backend validates the shape and checks that every referenced asset belongs to the **same guide** before replacing lesson content, inside the content-revision/owner transaction. Subtree copy stays within that guide and checks its image references; it can reuse those guide-owned assets without duplicating private file objects.
+
+The image block type has an additive PostgreSQL enum migration. The frontend study view renders only same-origin `/api/learning/guides/:guideId/images/:assetId` URLs built from validated UUIDs; the existing API proxy supplies session cookies. Images use alt text, lazy loading and an optional caption. The authoring editor preserves existing image blocks, edits alt text/captions, previews them, and blocks invalid image drafts from autosaving. Image blocks can be duplicated within the same guide as independent content references to the same private asset. **No +image insertion action is enabled yet**, because upload processing and activation are not verified.
+
+Guide JSON/Markdown export and whole-guide copy deliberately return `409 LEARNING_PORTABILITY_UNSUPPORTED` for image blocks: portable v1 has no private asset package/remapping model. JSON import continues to reject image blocks and nonempty media manifests. This ensures content or asset references are not silently dropped or leaked. Removing an image block currently does **not** delete the asset; reference tracking, explicit asset deletion, orphan reconciliation and export/import of media bytes are follow-on work.
+
+Source-level backend tests cover strict payloads and nonportable JSON; the PostgreSQL integration fixture includes missing and cross-guide image-reference rejections. Frontend tests cover authenticated path construction, inaccessible/missing display contexts, accessible captions, authoring preservation, and invalid-alt-text prevention. **None has been executed.** The enum migration, OpenAPI snapshot and generated TypeScript declaration updates must be canonically regenerated and verified before release.
+
 ## Required follow-on before enabling UI
 
 1. Choose a private provider integration with scoped credentials and predictable deletion/retention, and implement server-controlled storage keys.
