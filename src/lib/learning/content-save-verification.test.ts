@@ -8,7 +8,7 @@ function stored(type: ContentBlock["type"], payload: ContentBlock["payload"], po
 }
 
 describe("verifiesSavedContent", () => {
-  test("accepts server normalization of text, code and problem URLs", () => {
+  test("accepts exact reading source and normalized code and problem URLs", () => {
     const draft: Draft[] = [
       { type: "text", payload: { body: "  <b>Hello</b>  " } },
       { type: "code", payload: { language: " rust ", body: "  let x = 1;\n" } },
@@ -17,10 +17,37 @@ describe("verifiesSavedContent", () => {
     const url = "https://leetcode.com/problems/two-sum/";
     expect(verifiesSavedContent(draft, [
       stored("problem", { url, normalizedUrl: url, label: "Two sum" }, 2),
-      stored("text", { body: "Hello" }, 0),
+      stored("text", { body: "  <b>Hello</b>  " }, 0),
       stored("code", { language: "rust", body: "  let x = 1;\n" }, 1),
     ])).toBe(true);
   });
+  test("confirms native callout and math blocks after PostgreSQL readback", () => {
+    const callout: Draft = {
+      type: "callout",
+      payload: { tone: "warning", title: "Borrowing", body: "Use **Option<T>**" },
+    };
+    const math: Draft = {
+      type: "math",
+      payload: { mode: "display", source: "a^2+b^2=c^2", caption: "Pythagoras" },
+    };
+    expect(verifiesSavedContent([callout, math], [
+      stored("math", math.payload, 1),
+      stored("callout", callout.payload, 0),
+    ])).toBe(true);
+    expect(verifiesSavedContent([callout, math], [
+      stored("callout", callout.payload, 0),
+      stored("math", { ...math.payload, source: "a^2-b^2=c^2" }, 1),
+    ])).toBe(false);
+  });
+
+  test("confirms reading content without trimming or stripping angle brackets", () => {
+    const source = "  Rust Option<T> and <script>literal</script>  ";
+    expect(verifiesSavedContent(
+      [{ type: "text", payload: { body: source } }],
+      [stored("text", { body: source })],
+    )).toBe(true);
+  });
+
   test("rejects differing server content", () => {
     expect(verifiesSavedContent([{ type: "text", payload: { body: "Mine" } }], [stored("text", { body: "Other" })])).toBe(false);
   });
