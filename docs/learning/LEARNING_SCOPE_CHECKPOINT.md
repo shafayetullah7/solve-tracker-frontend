@@ -14,10 +14,18 @@ Status: **Source-level checkpoint; not a passing acceptance review.** This lists
 
 `duplicateLearningBlock` creates a structurally independent copy. It regenerates the activity UUID so the copy cannot inherit response drafts; regenerates checklist item IDs; preserves a diagram's *internal* node and edge references while copying graph objects; and copies the other typed payloads without sharing mutable references. The editor inserts the copy immediately below its source and refuses to exceed the 200-block limit. Tests cover reading and activity duplication in the editor, and individual identity/payload behaviors.
 
+## Next slice: legacy activity compatibility
+
+Existing activity blocks authored before the response feature can lack `activityId`. They remain readable and editable. Rather than silently changing their identity when opened, the content editor shows **Enable learner responses** on legacy activities only. The action assigns a new UUID, leaves the title, Markdown instructions, outcome and estimate unchanged, and requires the normal content save before responses become available. The study view explains the missing response editor and directs the author to the upgrade action.
+
+A pure helper and editor regression tests were added to check identity uniqueness, no mutation of original content, preserving an already-assigned ID, and explicit save behavior. These tests are authored but not executed.
+
+**Safety:** This feature does not migrate private draft history, because legacy activities had no stable identity for responses. Invalid activities remain blocked by the existing content guards. Concurrent saves still use normal content revisions and may produce an expected conflict. Enabling responses on multiple activities requires separate unique IDs.
+
 ## Next gaps to prioritize before feature expansion
 
 1. **Verification baseline:** canonical Drizzle migrations/snapshots, generated OpenAPI/client contracts, TypeScript checks, regression tests, database integration, browser accessibility, and CI. These are accumulated debt, not assumed to pass.
-2. **Existing content consistency:** ensure older activities without stable IDs have a safe upgrade path before expecting learner drafts; check imports and copied links/assessments under real database constraints.
+2. **Existing content consistency:** legacy activities now have an explicit author-controlled ID upgrade, but end-to-end verification remains outstanding; check imports and copied links/assessments under real database constraints.
 3. **Authoring and recovery:** verify draft protection, block reordering, duplications, guide/node restoration and unusual invalid-content cases together.
 4. **Scope still requiring planning:** first-class image/media content with secure ingestion, import/export behavior for assets, and any explicit learner-submission/grading workflow. Do not invent external file embedding or execute arbitrary rich content.
 5. **Release readiness:** manual walkthrough of private study and editing modes, backups/retention, unauthorized access, mobile ergonomics and failure recovery.
