@@ -29,6 +29,10 @@ Preserve the original TeX source and provide an accessible copy/source fallback.
 
 No PR or merge into `main` is needed to develop on the feature branches.
 
+## Save verification stabilization
+
+The frontend read-after-write verifier now accounts for both `math` and `callout` payloads. It also checks reading Markdown byte-for-byte, matching backend normalization rather than stripping or trimming text. Regression tests cover successful math/callout verification, differing equations, and preserved angle-bracket source. These assertions have been committed but are **not yet confirmed passing in CI**.
+
 ## Phase 2C2 PostgreSQL integration acceptance
 
 The backend `scripts/test-learning-integration.mjs` now contains math-specific HTTP/PostgreSQL assertions. It runs Drizzle migrations twice on a dedicated `*_test` database, checks the PostgreSQL enum contains `math`, and exercises math saving beside existing text, code, and callout blocks. Checks cover immutable readback, idempotent replay, stale revision rejection, malformed request rejection without data loss, portable JSON export/import, Markdown source retention, and guide duplication.
