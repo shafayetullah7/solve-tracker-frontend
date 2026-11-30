@@ -5,6 +5,7 @@ import { ProblemBlockPanel } from "./ProblemBlockPanel";
 import { ReadingMarkup } from "./ReadingMarkup";
 import { CalloutBlock, type CalloutPayload } from "./CalloutBlock";
 import { ActivityBlock, isActivityPayload } from "./ActivityBlock";
+import { LearningImageBlock, isLearningImagePayload } from "./LearningImageBlock";
 import { ActivityResponsePanel } from "./ActivityResponsePanel";
 import { MathPreview, type MathPayload } from "./MathPreview";
 import { DiagramPreview, isDiagramPayload } from "./DiagramPreview";
@@ -110,6 +111,13 @@ export function BlockList(props: {
             <Show when={block.type === "math"}>
               <Show when={mathPayload(block.payload)} fallback={<p class="text-sm text-muted">Equation content unavailable.</p>}>
                 {(payload) => <MathPreview payload={payload()} />}
+              </Show>
+            </Show>
+            <Show when={block.type === "image"}>
+              <Show when={isLearningImagePayload(block.payload)}
+                fallback={<p class="text-sm text-muted">Image content unavailable.</p>}>
+                <LearningImageBlock guideId={props.guideId}
+                  payload={block.payload as import("./LearningImageBlock").LearningImagePayload} />
               </Show>
             </Show>
             <Show when={block.type === "activity"}>
