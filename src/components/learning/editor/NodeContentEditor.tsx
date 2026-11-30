@@ -1,4 +1,7 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import type { ApiClient } from "../../../lib/api/client";
+import { createLearningAssessmentAuthorApi, type ListedAssessment } from "../../../lib/api/modules/learning-assessment-author.api";
+import { learningAssessmentAuthorPath, learningAssessmentLibraryPath } from "../../../lib/learning/paths";
 import { useBeforeLeave } from "@solidjs/router";
 import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
@@ -124,6 +127,7 @@ function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
 
 export type NodeContentEditorProps = {
   guideId: string;
+  client?: ApiClient;
   nodeId: string;
   nodeTitle: string;
   contentRevision: string;
@@ -154,6 +158,39 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const [preview, setPreview] = createSignal(false);
   const [copyStatus, setCopyStatus] = createSignal("");
   const [showImageUpload, setShowImageUpload] = createSignal(false);
+  const [assessments, setAssessments] = createSignal<ListedAssessment[]>([]);
+  const [assessmentLoadError, setAssessmentLoadError] = createSignal('');
+  const [assessmentSelection, setAssessmentSelection] = createSignal('');
+  const publishedAssessments = createMemo(() => assessments().filter(item => item.activeRevisionId !== null));
+  createEffect(
+    () => [props.guideId, props.client] as const,
+    ([guideId, client]) => {
+      if (!client) return;
+      const controller = new AbortController();
+      setAssessmentLoadError('');
+      void createLearningAssessmentAuthorApi(client).list(guideId, controller.signal).then(items => {
+        if (controller.signal.aborted) return;
+        setAssessments(items);
+        const published = items.find(item => item.activeRevisionId);
+        setAssessmentSelection(published?.id ?? '');
+      }).catch(cause => {
+        if (!controller.signal.aborted)
+          setAssessmentLoadError(cause instanceof Error ? cause.message : 'Assessments could not be loaded.');
+      });
+      return () => controller.abort();
+    },
+  );
+  function attachPublishedAssessment() {
+    if (busy() || blocks().length >= 200) return;
+    const selected = publishedAssessments().find(item => item.id === assessmentSelection());
+    if (!selected) return;
+    setKeys(current => [...current, nextKey++]);
+    setBlocks(current => [...current, {
+      type: 'assessment' as const,
+      payload: { assessmentId: selected.id, label: selected.title },
+    }]);
+  }
+
   // Unsaved images have no learning_media_links entry yet. Preview with the
   // just-uploaded Cloudinary URL; never persist it inside authored content.
   const [imagePreviews, setImagePreviews] = createSignal<Record<string, string>>({});
@@ -490,6 +527,28 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <div class="author-insert flex flex-wrap items-center gap-2">
             <span class="mr-1 text-xs font-medium text-muted">Insert</span>
             <For each={["text", "code", "callout", "math", "diagram", "activity", "checklist", "link", "problem"] as const}>{(type) => <Button type="button" variant="secondary" disabled={props.disabled || blocks().length >= 200} onClick={() => addBlock(type)}>+ {type}</Button>}</For>
+            <Show when={props.client}>
+              <div class="flex flex-wrap items-center gap-2">
+                <select class="ui-field max-w-56 text-sm" aria-label="Select published assessment"
+                  value={assessmentSelection()}
+                  onChange={event => setAssessmentSelection(event.currentTarget.value)}
+                  disabled={busy() || publishedAssessments().length === 0}>
+                  <Show when={publishedAssessments().length === 0}>
+                    <option value="">No published assessments</option>
+                  </Show>
+                  <For each={publishedAssessments()}>{item => <option value={item.id}>{item.title}</option>}</For>
+                </select>
+                <Button type="button" variant="secondary"
+                  disabled={busy() || blocks().length >= 200 || !assessmentSelection()}
+                  onClick={attachPublishedAssessment}>+ assessment</Button>
+                <a class="text-xs text-brand hover:underline" href={learningAssessmentLibraryPath(props.guideId)}>
+                  Author assessments
+                </a>
+              </div>
+            </Show>
+            <Show when={assessmentLoadError()}>
+              {message => <p class="text-xs text-danger" role="alert">{message()}</p>}
+            </Show>
             <Show when={imageUploadAvailable()}>
               <Button type="button" variant="secondary"
                 disabled={busy() || blocks().length >= 200}
@@ -762,11 +821,16 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             </Show>
             <Show when={(() => { const value = block(); return value.type === "assessment" ? value : false; })()}>
               {(assessmentBlock) => (
-                <p class="text-sm text-muted">
-                  Assessment block linked to{" "}
-                  <span class="font-mono text-ink">{assessmentBlock().payload.assessmentId}</span>. Full
-                  assessment authoring is not available in this editor; the existing link is preserved on save.
-                </p>
+                <div class="space-y-2">
+                  <p class="text-sm font-medium">Linked assessment: {assessmentBlock().payload.label || 'Knowledge check'}</p>
+                  <p class="text-xs text-muted">
+                    This step links to a published assessment. Author revisions separately; saved attempts retain their original revision.
+                  </p>
+                  <a class="text-sm text-brand hover:underline"
+                    href={learningAssessmentAuthorPath(props.guideId, assessmentBlock().payload.assessmentId)}>
+                    Open assessment authoring
+                  </a>
+                </div>
               )}
             </Show>
             <Show when={(() => { const value = block(); return value.type === "checklist" ? value : false; })()}>
