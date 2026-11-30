@@ -1,4 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
+import type { ApiClient } from "../../../lib/api/client";
+import { ChecklistProgressBlock } from "./ChecklistProgressBlock";
 import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
 import { learningAssessmentPath } from "../../../lib/learning/paths";
 import { ProblemBlockPanel } from "./ProblemBlockPanel";
@@ -88,6 +90,8 @@ export function BlockList(props: {
   blocks: readonly ContentBlock[];
   guideId?: string;
   returnNodeId?: string;
+  contentRevision?: string;
+  client?: ApiClient;
 }) {
   return (
     <div class="study-content">
@@ -153,12 +157,23 @@ export function BlockList(props: {
               })()}
             </Show>
             <Show when={block.type === "checklist"}>
-              <section class="study-activity">
-                <h2 class="mb-3 text-base font-semibold">Checklist</h2>
-                <ul class="list-disc space-y-2 pl-5 text-body leading-relaxed text-ink">
-                  <For each={checklistItems(block.payload)}>{(item) => <li class="break-words">{item.label}</li>}</For>
-                </ul>
-              </section>
+              <Show when={props.guideId && props.returnNodeId && props.contentRevision && props.client}
+                fallback={
+                  <section class="study-activity">
+                    <h2 class="mb-3 text-base font-semibold">Checklist</h2>
+                    <ul class="list-disc space-y-2 pl-5 text-body leading-relaxed text-ink">
+                      <For each={checklistItems(block.payload)}>{(item) => <li class="break-words">{item.label}</li>}</For>
+                    </ul>
+                  </section>
+                }>
+                <ChecklistProgressBlock
+                  guideId={props.guideId!}
+                  nodeId={props.returnNodeId!}
+                  contentRevision={props.contentRevision!}
+                  client={props.client!}
+                  items={checklistItems(block.payload)}
+                />
+              </Show>
             </Show>
             <Show when={block.type === "problem"}>
               <section class="study-activity">
