@@ -26,10 +26,10 @@ export function learningImageUrl(guideId: string, mediaId: string): string | und
   return `/api/learning/guides/${guideId}/images/${mediaId}`;
 }
 
-export function LearningImageBlock(props: { guideId?: string; payload: LearningImagePayload }) {
-  const src = () => props.guideId
+export function LearningImageBlock(props: { guideId?: string; payload: LearningImagePayload; previewUrl?: string }) {
+  const src = () => props.previewUrl ?? (props.guideId
     ? learningImageUrl(props.guideId, props.payload.mediaId)
-    : undefined;
+    : undefined);
   return (
     <figure class="study-resource min-w-0 space-y-2">
       <Show when={src()} fallback={<p class="text-sm text-muted">Image preview is available in the saved study view.</p>}>
