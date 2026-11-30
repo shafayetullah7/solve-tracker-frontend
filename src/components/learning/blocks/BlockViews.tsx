@@ -119,6 +119,9 @@ export function BlockList(props: {
                   <Show when={props.guideId && typeof block.payload.activityId === "string"}>
                     <ActivityResponsePanel guideId={props.guideId!} blockId={block.id} />
                   </Show>
+                  <Show when={props.guideId && !block.payload.activityId}>
+                    <p class="mt-3 text-sm text-muted">Saved responses are not enabled for this older activity. Open its step editor and choose Enable learner responses, then save the step.</p>
+                  </Show>
                 </>
               </Show>
             </Show>
