@@ -22,7 +22,7 @@ describe('assessment author API', () => {
       { kind: 'true_false', prompt: { stem: 'Rust is memory safe.' },
         gradingConfig: { correctValue: true }, points: 1 },
     ], 'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
-    await api.publish(guideId, assessmentId, 7000, note.draftFingerprint,
+    await api.publish(guideId, assessmentId, 7000, 'after_submit', note.draftFingerprint,
       'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
     expect(request).toHaveBeenNthCalledWith(2, {
       path: `/learning/guides/${guideId}/assessments/${assessmentId}/draft/questions`,
