@@ -22,13 +22,9 @@ describe("NodeContentEditor", () => {
   });
 
   test("inserts a validated guide-owned image only after successful upload", async () => {
-    const uploadImage = vi.fn(async (_file: File, _alt: string, _signal: AbortSignal, _requestId: string) => ({
-      assetId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-      guideId,
-      mimeType: "image/webp" as const,
-      byteSize: 120,
-      width: 200, height: 100,
-      altText: "Diagram of a sensor",
+    const uploadImage = vi.fn(async (_file: File, _signal?: AbortSignal) => ({
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      url: "https://res.cloudinary.com/demo/image/upload/sensor.webp",
     }));
     const save = vi.fn().mockResolvedValue(true);
     const RealURL = URL;
@@ -52,7 +48,7 @@ describe("NodeContentEditor", () => {
       await flush();
       fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
       await waitFor(() => expect(uploadImage).toHaveBeenCalled());
-      expect(uploadImage.mock.calls[0]?.[3]).toMatch(/^[0-9a-f-]{36}$/i);
+      expect(uploadImage.mock.calls[0]?.[1]).toBeInstanceOf(AbortSignal);
       await waitFor(() => expect(screen.getByLabelText("Image alternative text")).toBeInTheDocument());
       expect(screen.queryByRole("textbox", { name: "New image alternative text" })).not.toBeInTheDocument();
       expect(screen.getByRole("img", { name: "Diagram of a sensor" })).toBeInTheDocument();
@@ -61,7 +57,7 @@ describe("NodeContentEditor", () => {
       await waitFor(() => expect(save).toHaveBeenCalledWith([{
         type: "image",
         payload: {
-          assetId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          mediaId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
           altText: "Diagram of a sensor",
         },
       }], "1"));
@@ -155,16 +151,16 @@ describe("NodeContentEditor", () => {
     expect(draft[0]?.payload.activityId).not.toBe(draft[1]?.payload.activityId);
   });
 
-  test("preserves a private image asset when editing its caption", async () => {
+  test("preserves a media image when editing its caption", async () => {
     const save = vi.fn().mockResolvedValue(true);
-    const assetId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const mediaId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
     const initialBlocks: ContentBlock[] = [
       {
         id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
         position: 0,
         schemaVersion: 1,
         type: "image",
-        payload: { assetId, altText: "MCU pin layout", caption: "Original" },
+        payload: { mediaId, altText: "MCU pin layout", caption: "Original" },
       },
       {
         id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
@@ -178,7 +174,7 @@ describe("NodeContentEditor", () => {
       nodeTitle="Pins" initialBlocks={initialBlocks} contentRevision="1"
       savePending={false} saveState="idle" onSave={save} />);
     expect(screen.getByRole("img", { name: "MCU pin layout" }))
-      .toHaveAttribute("src", `/api/learning/guides/${guideId}/images/${assetId}`);
+      .toHaveAttribute("src", `/api/learning/guides/${guideId}/images/${mediaId}`);
     expect(screen.queryByRole("button", { name: "+ image" })).not.toBeInTheDocument();
     fireEvent.input(screen.getByRole("textbox", { name: "Image caption" }), {
       target: { value: "Updated caption" },
@@ -189,7 +185,7 @@ describe("NodeContentEditor", () => {
     const [draft] = save.mock.calls.at(-1)!;
     expect(draft[0]).toEqual({
       type: "image",
-      payload: { assetId, altText: "MCU pin layout", caption: "Updated caption" },
+      payload: { mediaId, altText: "MCU pin layout", caption: "Updated caption" },
     });
     expect(draft[1]).toEqual({ type: "text", payload: { body: "Read the pins." } });
   });
@@ -201,13 +197,13 @@ describe("NodeContentEditor", () => {
       initialBlocks={[{
         id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
         position: 0, schemaVersion: 1, type: "image",
-        payload: { assetId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", altText: "Diagram" },
+        payload: { mediaId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", altText: "Diagram" },
       }]} onSave={save} />);
     fireEvent.input(screen.getByRole("textbox", { name: "Image alternative text" }), {
       target: { value: " " },
     });
     await flush();
-    expect(screen.getByText(/Image requires a valid private asset/)).toBeInTheDocument();
+    expect(screen.getByText(/Image requires a valid media ID/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save now" })).toBeDisabled();
     expect(save).not.toHaveBeenCalled();
   });
