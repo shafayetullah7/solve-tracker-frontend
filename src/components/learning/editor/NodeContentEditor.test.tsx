@@ -105,6 +105,31 @@ describe("NodeContentEditor", () => {
     ], "1"));
   });
 
+  test("authors, previews, and saves a mathematical equation", async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole("button", { name: "+ math" }));
+    await flush();
+    fireEvent.change(screen.getByRole("combobox", { name: "Equation layout" }), {
+      target: { value: "inline" },
+    });
+    fireEvent.input(screen.getByRole("textbox", { name: "Equation source" }), {
+      target: { value: "a^2+b^2=c^2" },
+    });
+    fireEvent.input(screen.getByRole("textbox", { name: "Equation caption" }), {
+      target: { value: "Pythagorean equation" },
+    });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
+    await flush();
+    expect(screen.getByRole("math", { name: "Pythagorean equation" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith([
+      { type: "math", payload: { mode: "inline", source: "a^2+b^2=c^2", caption: "Pythagorean equation" } },
+    ], "1"));
+  });
+
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
     fireEvent.click(screen.getByRole("button", { name: "+ text" }));
