@@ -10,7 +10,7 @@ export type ImageUploadPanelProps = {
   guideId: string;
   disabled?: boolean;
   onUpload: (file: File, signal?: AbortSignal) => Promise<LearningImageUploadReceipt>;
-  onInserted: (block: ReturnType<typeof imageBlockFromUpload>) => void;
+  onInserted: (block: ReturnType<typeof imageBlockFromUpload>, previewUrl: string) => void;
   onCancel: () => void;
 };
 
@@ -69,7 +69,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
       if (attempt.signal.aborted || controller !== attempt) return;
       const block = imageBlockFromUpload(receipt, props.guideId, altText(), caption());
       setUploaded(true);
-      props.onInserted(block);
+      props.onInserted(block, receipt.url);
     } catch (cause) {
       if (!attempt.signal.aborted && controller === attempt) {
         setError(cause instanceof Error ? cause.message : "Image upload failed. Try again.");
