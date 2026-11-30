@@ -1,6 +1,6 @@
 # Study Guides — Phase 2C5A: Image asset foundation
 
-Status: **Backend policy, metadata schema, migration, and unit-test source committed. No upload or image display enabled. Not verified.**
+Status: **Image metadata, local private storage adapter, authenticated retrieval route, and test sources committed. No image uploads or editor rendering enabled. Not verified.**
 
 ## Architecture decision
 
@@ -11,6 +11,18 @@ The initial PostgreSQL table `learning_image_assets` contains its ID, guide ID, 
 ## First-pass admission policy
 
 Only PNG, JPEG and WebP are eligible, with a compressed-size limit of **5 MiB**, maximum **8192 × 8192** decoded dimensions, and required nonblank alt text (up to 500 characters). SVG and other active/vector formats are excluded. A signature check rejects mismatched declared types before decoding. **The current signature check is not proof of a valid image**: a future upload endpoint must use a trusted decoder to validate the whole file, verify actual dimensions and resource limits, reject decompression bombs and dangerous metadata, re-encode to safe output, and compute the SHA-256 itself. Never trust client-supplied dimensions or hashes.
+
+## Phase 2C5B — Private local storage and authenticated reads
+
+**Authored, not executed:** A private, opt-in single-host filesystem adapter and authenticated retrieval endpoint have been added on the backend.
+
+Set `LEARNING_IMAGE_STORAGE_DIR` to an absolute directory outside any public/static web root. If the environment variable is absent or relative, storage reads and writes fail closed. The adapter generates random 128-bit, path-safe object keys; creates files exclusively with restrictive permissions; rejects traversal keys and symbolic-link targets where supported; and verifies the stored file size, PNG/JPEG/WebP signature, and SHA-256 digest before returning bytes. Only internal code can currently call the write method. **It must receive already fully decoded and safely re-encoded raster bytes**; the filename/header checks are insufficient for raw user uploads.
+
+`GET /learning/guides/:guideId/images/:assetId` is protected by the existing authentication/security guards and verifies the asset belongs to a guide owned by the requesting account and not soft-deleted. It returns image bytes with a supported MIME type and `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, and `Cross-Origin-Resource-Policy: same-origin`. Non-owned assets return 404; missing/corrupt/unconfigured storage returns a generic 503 without leaking provider paths.
+
+An OpenAPI snapshot addition and focused filesystem/controller tests were committed. **These tests and the database migration have not been executed.** The provider remains intentionally single-host and not appropriate for multi-instance or ephemeral deployments. Backup, quotas, retained-file cleanup, and provider reconciliation remain necessary.
+
+**Still disabled:** public image creation/upload API, file decoding/re-encoding, verified metadata registration, editor image block, image rendering, portable asset import/export, and cloud storage. No client-facing upload form should be introduced until those dependencies are implemented and verified.
 
 ## Required follow-on before enabling UI
 
