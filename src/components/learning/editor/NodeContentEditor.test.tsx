@@ -51,7 +51,8 @@ describe("NodeContentEditor", () => {
       expect(uploadImage.mock.calls[0]?.[1]).toBeInstanceOf(AbortSignal);
       await waitFor(() => expect(screen.getByLabelText("Image alternative text")).toBeInTheDocument());
       expect(screen.queryByRole("textbox", { name: "New image alternative text" })).not.toBeInTheDocument();
-      expect(screen.getByRole("img", { name: "Diagram of a sensor" })).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Diagram of a sensor" }))
+        .toHaveAttribute("src", "https://res.cloudinary.com/demo/image/upload/sensor.webp");
       await flush();
       fireEvent.click(screen.getByRole("button", { name: "Save now" }));
       await waitFor(() => expect(save).toHaveBeenCalledWith([{
