@@ -58,7 +58,7 @@ describe("shared Cloudinary ImageUploadPanel", () => {
     expect(onUpload).toHaveBeenCalledWith(file, expect.any(AbortSignal));
     expect(onInserted).toHaveBeenCalledWith({
       type: "image", payload: { mediaId, altText: "Circuit diagram" },
-    });
+    }, receipt.url);
     cleanup();
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:image-preview");
   });
