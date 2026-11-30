@@ -83,5 +83,8 @@ jobs:
           git add src/lib/api/generated/backend.d.ts
           if ! git diff --cached --quiet; then
             git commit -m "chore(learning): regenerate frontend types from backend OpenAPI"
+            # Other commits may have landed while types were generating.
+            git fetch origin feature/learning-experience
+            git rebase origin/feature/learning-experience
             git push origin HEAD:feature/learning-experience
           fi
