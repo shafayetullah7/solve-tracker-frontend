@@ -30,7 +30,7 @@ export default function LearningNodeEditPage() {
   const auth = useAuth();
   const navigate = useNavigate();
   const api = createLearningGuidesApi(auth.productClient);
-  const mediaApi = createMediaApi();
+  const mediaApi = createMediaApi({ client: auth.productClient });
 
   const [status, setStatus] = createSignal<LoadStatus>("idle");
   const [guide, setGuide] = createSignal<GuideResponse>();
