@@ -135,7 +135,12 @@ async function run() {
   const page = activePage;
   page.setDefaultTimeout(10000);
   const pageErrors = [];
-  page.on("pageerror", error => pageErrors.push(error.message));
+  const browserConsoleErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack ?? error.message));
+  page.on("console", message => {
+    if (message.type() === "error")
+      browserConsoleErrors.push(message.text().slice(0, 1500));
+  });
   let guideId;
   let nodeId;
 
@@ -298,6 +303,9 @@ async function run() {
     } finally { await stranger.close(); }
   });
 
+  if (browserConsoleErrors.length) {
+    console.error("Browser console error messages:", JSON.stringify(browserConsoleErrors.slice(-12)));
+  }
   if (pageErrors.length) {
     console.error("Browser JavaScript errors:", JSON.stringify(pageErrors));
     report.push({ name: "browser JavaScript exceptions", result: "failed",
