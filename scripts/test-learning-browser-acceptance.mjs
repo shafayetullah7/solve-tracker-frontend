@@ -190,6 +190,18 @@ async function run() {
       === "Borrowing is checked at compile time.", "lesson editor did not restore persisted content");
   });
 
+  await check("coding problem reference saves through the lesson editor", async () => {
+    await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
+    await page.getByRole("button", { name: "+ problem" }).click();
+    await page.getByLabel("Problem URL", { exact: true })
+      .fill("https://codeforces.com/problemset/problem/4/A");
+    await eventually(async () => {
+      const row = await jsonApi(page, `/learning/guides/${guideId}/nodes/${nodeId}/content`);
+      return row.blocks.some(block => block.type === "problem" &&
+        block.payload.url.includes("codeforces.com"));
+    }, "problem reference was not persisted", 20000);
+  });
+
   await check("study view renders saved content and supports navigation", async () => {
     await page.goto(base + `/app/learning/${guideId}/study/${nodeId}`);
     await page.getByRole("heading", { name: "Borrowing and ownership" }).waitFor();
