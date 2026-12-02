@@ -1,50 +1,27 @@
-import { cleanup, render, screen, waitFor } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { LANDING_PLATFORMS } from "./landing-copy";
 import { LandingPlatforms } from "./LandingPlatforms";
 import { landingPlatformListFixture } from "./landing-platforms-fixture";
 import { LandingTestAuth } from "./landing-test-auth";
 
 afterEach(cleanup);
-
 describe("LandingPlatforms", () => {
-  test("shows all judges from API in one grid", async () => {
+  test("renders representative platforms immediately and enhances from API", async () => {
     const listPlatforms = vi.fn().mockResolvedValue(landingPlatformListFixture);
-    render(() => (
-      <LandingTestAuth>
-        <LandingPlatforms listPlatforms={listPlatforms} />
-      </LandingTestAuth>
-    ));
-
+    render(() => <LandingTestAuth><LandingPlatforms listPlatforms={listPlatforms} /></LandingTestAuth>);
+    expect(screen.getByRole("heading", { name: "Coding platforms" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "AtCoder" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("img", { name: "SPOJ" })).toBeInTheDocument());
     expect(listPlatforms).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Problems stay on their sites")).toBeNull();
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("region", { name: LANDING_PLATFORMS.sectionAriaLabel }),
-      ).toBeTruthy();
-      for (const name of ["AtCoder", "SPOJ", "LeetCode", "CSES", "GeeksforGeeks"]) {
-        expect(screen.getByRole("img", { name })).toBeTruthy();
-      }
-      const leetcodeLinks = screen.getAllByRole("link", { name: /LeetCode/i });
-      expect(
-        leetcodeLinks.some((a) => a.getAttribute("href") === "https://leetcode.com"),
-      ).toBe(true);
-      expect(screen.getAllByRole("img", { name: "LeetCode" }).length).toBe(1);
-    });
+    expect(screen.getByRole("link", { name: /LeetCode/i })).toHaveAttribute("href", "https://leetcode.com");
   });
-
-  test("shows error only when API fails", async () => {
-    const listPlatforms = vi.fn().mockRejectedValue(new Error("offline"));
-    render(() => (
-      <LandingTestAuth>
-        <LandingPlatforms listPlatforms={listPlatforms} />
-      </LandingTestAuth>
-    ));
-
-    await waitFor(() => {
-      expect(screen.getByText(/couldn't load the full list/i)).toBeTruthy();
-    });
-    expect(screen.queryByRole("img", { name: "AtCoder" })).toBeNull();
+  test("retains platform fallback and lets visitors retry after network failure", async () => {
+    const listPlatforms = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(landingPlatformListFixture);
+    render(() => <LandingTestAuth><LandingPlatforms listPlatforms={listPlatforms} /></LandingTestAuth>);
+    await waitFor(() => expect(screen.getByText(/couldn't refresh the full platform list/i)).toBeInTheDocument());
+    expect(screen.getByRole("img", { name: "AtCoder" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("img", { name: "SPOJ" })).toBeInTheDocument());
+    expect(listPlatforms).toHaveBeenCalledTimes(2);
   });
 });
