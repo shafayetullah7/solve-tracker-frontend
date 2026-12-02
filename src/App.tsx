@@ -34,9 +34,10 @@ function AppRouterContent(props: ParentProps) {
           aria-label="Main navigation"
           class="sticky top-0 z-20 shrink-0 border-b border-line bg-surface/90 backdrop-blur-md"
         >
-          <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+          <div class="mx-auto grid min-h-14 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-5 py-2 sm:flex sm:h-14 sm:gap-3 sm:px-8 sm:py-0">
             <PracticeBrandLink href={paths()} />
-            <div class="flex items-center gap-2 sm:gap-3"><AppearanceSelector /><AuthNav /></div>
+            <div class="sm:order-3"><AuthNav /></div>
+            <div class="col-span-2 justify-self-end sm:order-2 sm:ml-auto"><AppearanceSelector /></div>
           </div>
         </nav>
       </Show>
