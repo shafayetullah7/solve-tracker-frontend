@@ -90,6 +90,17 @@ describe("GuideOutline", () => {
     expect(view.getByText("Leaf step")).toBeInTheDocument();
   });
 
+  test("distinguishes a completed parent from its incomplete subtree", async () => {
+    const nodes = fourLevelTree("Pending leaf");
+    nodes[0] = { ...nodes[0]!, completed: true };
+    const view = render(() => <GuideOutline guideId={guideId} nodes={nodes} currentNodeId={ids[0]} />);
+    await flush();
+    expect(view.getByText("Done")).toBeInTheDocument();
+    expect(view.getByRole("progressbar", { name: "Level one — root completion" })).toHaveAttribute("aria-valuenow", "1");
+    expect(view.getByRole("progressbar", { name: "Level one — root completion" })).toHaveAttribute("aria-valuemax", "4");
+    expect(view.getByRole("link", { name: /Level one/ }).closest("[data-current]")).toHaveAttribute("data-current", "true");
+  });
+
   test("very long leaf title renders without error", async () => {
     const longTitle = `${"DeepTitleSegment".repeat(15)}-end`;
     const nodes = fourLevelTree(longTitle);
