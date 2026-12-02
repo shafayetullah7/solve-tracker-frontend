@@ -144,15 +144,8 @@ async function run() {
     await page.goto(base + `/app/learning/${guideId}/structure?step=${nodeId}`);
     const title = page.getByLabel("Step title");
     await title.waitFor();
-    await title.fill("Temporary unsaved title");
-    await page.getByRole("button", { name: "Add child" }).click({
-      timeout: 8000,
-    }).catch(async error => {
-      // A native confirmation is handled below; no popup is expected on this operation.
-      throw error;
-    });
-    // Restore the original selection before checking the title guard.
-    await page.getByRole("button", { name: /Borrowing and ownership/ }).click().catch(() => {});
+    await page.getByRole("button", { name: "Add child" }).click();
+    // The selected parent remains active; edit it before switching to the child.
     await title.fill("Uncommitted curriculum title");
     const tree = await jsonApi(page, "/learning/guides/" + guideId + "/tree");
     const child = tree.nodes.find(x => x.parentId === nodeId);
