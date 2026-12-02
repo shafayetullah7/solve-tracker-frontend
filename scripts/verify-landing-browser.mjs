@@ -198,6 +198,7 @@ try {
       await page.getByRole("button", { name: "Retry", exact: true }).click();
       await page.getByRole("link", { name: /SPOJ.*opens in a new tab/ }).waitFor();
       await noHorizontalOverflow(page, "expanded catalog");
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: captures + "/expanded-catalog.png", fullPage: true });
       await page.getByRole("button", { name: "Show featured platforms" }).click();
       await page.getByRole("link", { name: /SPOJ.*opens in a new tab/ }).waitFor({ state: "detached" });
