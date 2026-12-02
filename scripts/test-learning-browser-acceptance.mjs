@@ -349,7 +349,7 @@ async function run() {
     await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
     const appearance = page.getByRole("combobox", { name: "Appearance" });
     await appearance.selectOption("dark");
-    await eventually(async () => await page.locator(".workspace-shell").getAttribute("data-appearance")
+    await eventually(async () => await page.locator("html").getAttribute("data-theme")
       === "dark", "dark mode did not apply");
     await page.reload();
     assert.equal(await appearance.inputValue(), "dark", "appearance did not survive reload");
