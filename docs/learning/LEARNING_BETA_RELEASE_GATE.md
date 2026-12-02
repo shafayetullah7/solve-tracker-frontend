@@ -1,53 +1,63 @@
-# Learning experience — private-beta release gate
+# Learning Experience — release gate and current disposition
 
-**Status:** Gate definition only. No release sign-off is implied by the existence of tests or workflows.
+**Updated:** 2026-12-02.  
+**Engineering verification:** Complete for the agreed development milestone.  
+**Staging and operational verification:** **Explicitly deferred by user.**  
+**Deployment/private-beta approval:** **NOT granted.**
 
-**Branches:** Both repositories use `feature/learning-experience`. Keep `main` unchanged until the release decision.
+Canonical [development closeout with requirement-by-requirement caveats](./LEARNING_DEVELOPMENT_SIGNOFF_2026-12-02.md). Historical [browser failures and repros](./LEARNING_STEP3_BROWSER_ACCEPTANCE.md) were resolved in Step 4.
 
-## Required automatic gates
+## Verified application revisions (do not substitute documentation-only HEADs)
 
-Record the **exact commit SHA, run URL and outcome** for each gate on the latest heads. A passing run on an earlier commit does not sign off a later one.
+| Gate | Application SHA | Last verified result |
+| --- | --- | --- |
+| Frontend lint, typecheck, unit and production build | `1ea130e9318f5ff24690c23e93a5d814a7aaf71a` | **PASS** — [frontend workflow 46824012637](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46824012637) |
+| Same-origin HTTP acceptance, PostgreSQL migration and API contracts | Frontend SHA above + backend `9538ec7c629db9d09a7795bd0abc7357513496d1` | **PASS** — same [workflow 46824012637](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46824012637); backend checked out by branch, exact runner SHA recorded in job summary |
+| Real Chrome UI acceptance | Frontend SHA above / backend feature branch | **PASS — 10/10 scenarios** — [workflow 46824012637](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46824012637) |
+| Backend QA, unit/integration/security/API checks | `9538ec7c629db9d09a7795bd0abc7357513496d1` | **PASS** — [backend workflow 46818476292](https://github.com/shafayetullah7/solve-tracker-backend/actions/runs/46818476292) |
+| Backend refactor/migration/integration checks | Same backend SHA | **PASS** — [backend workflow 46818476456](https://github.com/shafayetullah7/solve-tracker-backend/actions/runs/46818476456) |
 
-- [ ] Frontend: `.github/workflows/learning-experience-qa.yml` — typecheck, lint, Vitest, production build
-- [ ] Frontend: same workflow's live acceptance — matching backend SHA, clean PostgreSQL migrations, API snapshots and generated types, same-origin HTTP workflow
-- [ ] Backend: `.github/workflows/learning-assessment-contract.yml` — lint, build, unit/e2e tests, Drizzle check, image-reference integrity, learning operations, data rights, privacy and API contract
-- [ ] Backend: `.github/workflows/learning-refactor-check.yml` — separate build, disposable database migration rehearsal and complete learning HTTP integration suite
-- [ ] Confirm each run checked out the intended backend/frontend SHAs, and repeat both frontend and backend gates after the **last** code change
+Automated fixtures use disposable PostgreSQL `_test` databases. Subsequent documentation-only commits do not amount to a new application verification. Any change to application code requires new acceptance evidence before deployment.
 
-The automatic acceptance database must be disposable, and its name must end in `_test`. Do not point any fixture, migration rehearsal or integration script at a development or production database.
+## Chrome browser scenarios verified
 
-## Manual staging acceptance (still required even if CI is green)
+- Authenticated guide creation and root curriculum step.
+- Nested curriculum interaction and canceled/confirmed unsaved title discard.
+- Lesson content editing, database autosave and reload.
+- Saving a coding problem URL from the editor.
+- Studying the saved content with navigation.
+- Assessment question authoring, publication, learner attempt and result.
+- Portable JSON export, preview and import through the UI.
+- Light/dark/system appearance persistence and basic keyboard focus.
+- Mobile guide overview/editor without unintended horizontal overflow.
+- Second-account inability to read another account's private guide.
 
-Use a non-production environment and at least two separate test accounts.
+These ten smoke journeys do **not** prove exhaustive rich-block authoring, manual short-answer grading, full WCAG 2.2 AA compliance, multi-browser compatibility, performance or production-like operations.
 
-| Journey | Evidence needed |
-| --- | --- |
-| New learner | Create, search, archive/restore and resume a private guide; nested curriculum and required-step progress |
-| Authoring | Add/reorder/duplicate blocks, images, diagrams, math, callouts, activities, checklists and code; reload persisted content |
-| Failure recovery | Network loss during save/reload, stale two-tab revisions, reload confirmation and session expiration; no unintended draft discard |
-| Assessments | Create/save/publish, attempt, partial answer, grading, retake, republish while an old attempt is open; old attempt remains immutable |
-| Coding problems | Link existing problem, add missing problem, view step backlinks, mark solved and unsolved, delete/recreate a problem; gated completion reflects current resolution |
-| Portability | JSON/Markdown preview/import/export for supported content; unsupported images and assessment references fail visibly without silent data loss |
-| Privacy | User B cannot read or mutate User A guides, notes, answers, attempts, images referenced by private APIs, or linked activity |
-| Workspace and accessibility | Mobile/narrow screen, high zoom, keyboard-only navigation, focus restoration, contrast, light/dark appearance, long code and deep trees |
-| Operations | Database backup and restore rehearsal, schema migration history, safe media deletion, rate limiting, health checks, log redaction and rollback/forward-fix |
+## Current product limitations / honest scope
 
-For each scenario capture expected vs actual, environment, viewport, screenshot or recording, commit SHA, and defect severity. Block launch on any unresolved critical access-control, data-loss, migration or accessibility failure.
+- **Supported:** Objective assessment definitions in portable structured JSON and same-owner guide duplication. The earlier statement that *assessments cannot be exported or duplicated* is **obsolete**.
+- **Unsupported:** Embedded media bytes and cross-account image remapping in portable JSON. An image-containing guide cannot silently export losing its images; export fails explicitly. Image editor uploads and same-owner media duplication are separate features.
+- **Unsupported:** Persistent browser-crash restoration of unsaved local drafts. Autosave, explicit save, revision checks, navigation guards and in-memory retry are present but are not a crash-recovery service.
+- **Media privacy:** Cloudinary delivery URLs may be accessible to anyone with the URL; API ownership checks are not equivalent to private CDN delivery.
+- **Broader original requirements:** Dedicated undo, manual/self-graded short answer, and comprehensive assistive technology/a11y and high-zoom validation are **not** represented as fully certified.
+- **Not in scope:** Public guides, collaborative authoring, AI features and similar Phase 8 extensions.
 
-## Explicit current limitations (do not misrepresent as complete)
+## Operational gates intentionally left open
 
-- Portable JSON v1 does not package or remap Cloudinary image assets, and cannot export/duplicate guide-scoped assessment references. The backend intentionally rejects these operations instead of silently dropping data.
-- Persistent unsaved browser-crash draft restoration is not provided by the basic assessment editor. Navigation guards and in-memory error recovery are not equivalent to crash recovery.
-- Shared Cloudinary delivery URLs are public to anyone who knows the URL. Guide API privacy does not make the CDN delivery itself private.
-- Tests in CI do not establish real browser interaction quality, backup restore correctness or operational health in a deployed environment.
+- [ ] Staging deploy using matching frontend/backend revisions.
+- [ ] Representative migration history, isolated backup/restore, rollback or forward-fix rehearsal.
+- [ ] Real image upload/delivery/deletion and ownership verification in staging.
+- [ ] Deployed logs, rate limits, health/alerts, incident ownership and recovery paths.
+- [ ] Remaining manual visual/a11y/privacy spot-checks and performance benchmarks appropriate for the release.
+- [ ] Explicit deployment owner and private-beta go approval.
 
-## Release decision
+These checkboxes are **not** failures of the agreed coding closeout; they are deliberately deferred release gates.
 
-- [ ] All latest-head automatic gates green (linked run URLs and SHAs captured)
-- [ ] Manual staging matrix completed and reviewed
-- [ ] No unresolved P0/P1 defects
-- [ ] Known exclusions acknowledged in beta announcement and help copy
-- [ ] Restore procedure demonstrated; monitoring, escalation and rollout/rollback owners named
-- [ ] Small beta rollout approved; do not silently switch to public release
+## Decision
 
-**Current status:** Not signed off. Resolve open checks above, then update this document with evidence before merging or deploying.
+- **Engineering development sign-off:** **COMPLETE**, at the pinned application SHAs, with stated exclusions.
+- **Staging and operations:** **DEFERRED**, not passed.
+- **Private-beta/public launch:** **NOT APPROVED**. Neither a green Actions badge nor this document authorizes deployment or merging into `main`.
+
+See [staging execution instructions](./LEARNING_STAGING_EXECUTION.md) if the deferred release work is later resumed.
