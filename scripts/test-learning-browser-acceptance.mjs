@@ -164,13 +164,13 @@ async function run() {
   await check("lesson authoring autosaves and survives browser reload", async () => {
     await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
     await page.getByRole("button", { name: "+ text" }).click();
-    await page.getByLabel("Reading text").fill("Borrowing is checked at compile time.");
+    await page.getByRole("textbox", { name: "Reading text", exact: true }).fill("Borrowing is checked at compile time.");
     await eventually(async () => {
       const row = await jsonApi(page, `/learning/guides/${guideId}/nodes/${nodeId}/content`);
       return row.blocks.some(b => b.type === "text" && b.payload.body === "Borrowing is checked at compile time.");
     }, "autosaved content missing from PostgreSQL", 20000);
     await page.reload();
-    await eventually(async () => await page.getByLabel("Reading text").inputValue()
+    await eventually(async () => await page.getByRole("textbox", { name: "Reading text", exact: true }).inputValue()
       === "Borrowing is checked at compile time.", "lesson editor did not restore persisted content");
   });
 
