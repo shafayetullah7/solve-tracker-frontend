@@ -20,8 +20,11 @@ describe("LandingPage", () => {
     expect(screen.getByRole("region", { name: LANDING_PREVIEW_ARIA })).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Example guide progress" })).toHaveAttribute("aria-valuenow", "3");
     expect(screen.getByText("Embedded Rust foundations")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Show all platforms" }));
     await waitFor(() => expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument());
-    expect(request).toHaveBeenCalledWith(expect.objectContaining({ path: "/platforms", recoverAuth: false }));
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ path: "/platforms", recoverAuth: false, signal: expect.any(AbortSignal) }));
   });
   test("authenticated landing offers workspace, never registration or sign-in", () => {
     render(() => <LandingTestAuth value={landingAuthStub({ status: () => "authenticated" })}><LandingPage /></LandingTestAuth>);
