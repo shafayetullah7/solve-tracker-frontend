@@ -256,9 +256,9 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   }
 
   createEffect(
-    () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot()] as const,
-    ([value, pending, saved, attempted]) => {
-      if (pending || value === saved || value === attempted || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()) return;
+    () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot(), invalidMath(), invalidDiagram(), invalidActivity(), invalidImage()] as const,
+    ([value, pending, saved, attempted, badMath, badDiagram, badActivity, badImage]) => {
+      if (pending || value === saved || value === attempted || badMath || badDiagram || badActivity || badImage) return;
       const timer = setTimeout(() => void save(), 1500);
       return () => clearTimeout(timer);
     },
