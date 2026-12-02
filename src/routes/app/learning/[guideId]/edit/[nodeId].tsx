@@ -245,8 +245,10 @@ export default function LearningNodeEditPage() {
               </div>
             </header>
             <aside id="author-outline" class="author-outline" aria-label="Curriculum">
+              <div class="author-outline-scroll">
               <h2 class="mb-3 font-semibold">Curriculum</h2>
               <GuideOutline searchable guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
+              </div>
             </aside>
             <section class="author-editor" aria-label="Content editor">
               <Show when={params.nodeId + ":" + editorSession()} keyed>
@@ -263,9 +265,11 @@ export default function LearningNodeEditPage() {
               </Show>
             </section>
             <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
+              <div class="author-inspector-scroll">
               <h2 class="mb-3 font-semibold">Step settings</h2>
               <Show when={dirty()}><p class="mb-3 text-xs text-muted">Save your content edits before changing the curriculum.</p></Show>
               <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={reloadStructure} api={structureApi()} />
+              </div>
             </aside>
           </div>
         </Match>
