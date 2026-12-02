@@ -225,8 +225,8 @@ export default function DashboardPage() {
 
           <section aria-labelledby="overview-coding-progress" class="space-y-4">
             <header>
-              <h2 id="overview-coding-progress" class="text-xl font-semibold tracking-tight">Coding practice</h2>
-              <p class="mt-1 text-sm text-muted">Your problem-solving progress and next steps.</p>
+              <h2 id="overview-coding-progress" class="text-xl font-semibold tracking-tight">Problem progress</h2>
+              <p class="mt-1 text-sm text-muted">Solved and remaining problems in your library.</p>
             </header>
             <Switch>
             <Match when={summaryStatus() === "ready" && overall()}>
@@ -264,19 +264,31 @@ export default function DashboardPage() {
           </Switch>
           </section>
 
+          <DashboardActivitySection
+            status={activityStatus()}
+            data={activity()}
+            errorMessage={activityError()}
+            onRetry={() => void loadActivity()}
+          />
+
           <Show when={isDiscoverFullEnabled()}>
             <DiscoverLaunchBanner />
             <DiscoverBenchmarkCard />
           </Show>
 
-          <DashboardQueueGrid
-            status={previewsStatus()}
-            focus={previews()?.focus ?? []}
-            recentAdded={previews()?.recentAdded ?? []}
-            recentSolved={previews()?.recentSolved ?? []}
-            errorMessage={previewsError()}
-            onRetry={() => void loadPreviews()}
-          />
+          <section aria-labelledby="dashboard-recent-history" class="space-y-4">
+            <div>
+              <h2 id="dashboard-recent-history" class="text-xl font-semibold tracking-tight">Recent problem history</h2>
+              <p class="mt-1 text-sm text-muted">Review what you added and what you finished.</p>
+            </div>
+            <DashboardQueueGrid
+              status={previewsStatus()}
+              recentAdded={previews()?.recentAdded ?? []}
+              recentSolved={previews()?.recentSolved ?? []}
+              errorMessage={previewsError()}
+              onRetry={() => void loadPreviews()}
+            />
+          </section>
 
           <section aria-labelledby="overview-breakdown" class="space-y-4">
             <h2 id="overview-breakdown" class="text-xl font-semibold tracking-tight">Your practice by topic and platform</h2>
