@@ -63,15 +63,25 @@ describe("shared Cloudinary ImageUploadPanel", () => {
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:image-preview");
   });
 
-  it("does not claim insertion when the editor rejects an already uploaded image", async () => {
-    const { onInserted } = setup();
-    onInserted.mockReturnValue(false);
+  it("retries a rejected insertion without repeating the completed upload", async () => {
+    const { onUpload, onInserted } = setup();
+    onInserted.mockReturnValueOnce(false).mockReturnValueOnce(true);
     selectValidImage();
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
     await waitFor(() => expect(onInserted).toHaveBeenCalledTimes(1));
     expect(screen.getByText(/lesson draft could not accept it/)).toBeInTheDocument();
     expect(screen.queryByText(/Image added to the draft/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Upload and insert" })).not.toBeInTheDocument();
+    expect(onUpload).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry insertion" }));
+    await flush();
+    expect(onInserted).toHaveBeenCalledTimes(2);
+    expect(onInserted.mock.calls[1]).toEqual(onInserted.mock.calls[0]);
+    expect(onUpload).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Retry insertion" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Image added to the draft/)).toBeInTheDocument();
   });
 
   it("preserves the form and draft on upload failure", async () => {
