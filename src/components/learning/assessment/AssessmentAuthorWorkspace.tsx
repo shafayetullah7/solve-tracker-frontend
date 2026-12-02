@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from 'solid-js';
 import { useBeforeLeave } from '@solidjs/router';
 import type { ApiClient } from '../../../lib/api/client';
 import { ApiError } from '../../../lib/api/errors';
@@ -108,12 +108,12 @@ export function AssessmentAuthorWorkspace(props: {
   let publishRetry: { digest: string; operationId: string } | undefined;
 
   createEffect(
-    () => [props.guideId, props.assessmentId, props.client, reload()] as const,
-    ([guideId, assessmentId]) => {
+    () => [props.guideId, props.assessmentId, api(), reload()] as const,
+    ([guideId, assessmentId, assessmentApi]) => {
       const controller = new AbortController();
       // On a reload, keep the existing draft visible until the replacement
       // arrives. A failed refresh must not hide unsaved authoring work.
-      const hadDraft = state() === 'ready' && Boolean(assessment()?.id === assessmentId);
+      const hadDraft = untrack(() => state() === 'ready' && assessment()?.id === assessmentId);
       if (!hadDraft) {
         setAssessment(undefined);
         setRows([]);
@@ -123,7 +123,7 @@ export function AssessmentAuthorWorkspace(props: {
       setRefreshing(hadDraft);
       setError('');
       setMessage('');
-      void api().get(guideId, assessmentId, controller.signal).then(row => {
+      void assessmentApi.get(guideId, assessmentId, controller.signal).then(row => {
         if (!alive || controller.signal.aborted) return;
         const prepared = readQuestions(row);
         saveRetry = undefined;
@@ -142,7 +142,7 @@ export function AssessmentAuthorWorkspace(props: {
         setRefreshing(false);
         if (!hadDraft) setState('error');
       });
-      onCleanup(() => controller.abort());
+      return () => controller.abort();
     },
   );
   onCleanup(() => { alive = false; });
