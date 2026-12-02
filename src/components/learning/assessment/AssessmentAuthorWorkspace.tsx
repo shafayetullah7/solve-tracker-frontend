@@ -84,6 +84,10 @@ export function AssessmentAuthorWorkspace(props: {
   guideId: string; assessmentId: string; client: ApiClient;
 }) {
   const api = createMemo(() => createLearningAssessmentAuthorApi(props.client));
+  const [assessment, setAssessment] = createSignal<AuthorAssessment>();
+  const [rows, setRows] = createSignal<Editable[]>([]);
+  const [baseline, setBaseline] = createSignal('[]');
+  const [selected, setSelected] = createSignal(0);
   const [state, setState] = createSignal<'loading' | 'ready' | 'error'>('loading');
   const [pending, setPending] = createSignal<'save' | 'publish' | 'rename'>();
   const [error, setError] = createSignal('');
