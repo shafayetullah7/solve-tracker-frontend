@@ -1,0 +1,40 @@
+name: Temporary SEO Step 2 QA
+on:
+  push:
+    branches: [fix/production-seo-hardening]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_PUBLIC_SITE_URL: https://practice.example
+      API_PROXY_TARGET: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install
+        run: |
+          npm install --global pnpm@12.18.0
+          pnpm install --frozen-lockfile
+      - name: Check syntax and existing SEO tests
+        run: |
+          node --check scripts/verify-seo.mjs
+          pnpm exec vitest run config/seo-middleware.test.ts
+      - name: Build
+        run: pnpm build
+      - name: Run SEO HTTP verification
+        run: |
+          set -e
+          HOST=127.0.0.1 PORT=3001 NODE_ENV=production node dist/server/node.js >/tmp/seo-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid 2>/dev/null || true' EXIT
+          for i in $(seq 1 35); do
+            if curl -fsS http://127.0.0.1:3001/robots.txt >/dev/null 2>&1; then break; fi
+            if ! kill -0 $server_pid 2>/dev/null; then cat /tmp/seo-server.log; exit 1; fi
+            sleep 1
+          done
+          node scripts/verify-seo.mjs
