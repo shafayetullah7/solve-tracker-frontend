@@ -41,7 +41,9 @@ describe("NodeContentEditor", () => {
     expect(screen.getByText("Unsaved lesson edits found in this browser tab")).toBeInTheDocument();
     expect(screen.queryByLabelText("Reading text")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Restore lesson edits" }));
-    expect(screen.getByLabelText("Reading text")).toHaveValue("Recover this unsaved explanation");
+    await flush();
+    await waitFor(() => expect(screen.getByLabelText("Reading text"))
+      .toHaveValue("Recover this unsaved explanation"));
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
   });
 
