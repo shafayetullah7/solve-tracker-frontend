@@ -19,7 +19,7 @@ export function LandingAuthActions(props: { placement: Placement }) {
         <a class="ui-button" data-variant="secondary" href={paths.login()}>Sign in</a>
       </Show>
       <Show when={status() === "checking"}>
-        <span class="inline-flex min-h-11 items-center text-sm text-muted" role="status">Checking session…</span>
+        <a class="ui-button" data-variant="secondary" href="/#landing-features-heading">Explore features</a>
       </Show>
       <Show when={status() === "unavailable"}>
         <button class="ui-button" data-variant="secondary" type="button" onClick={() => void auth.retryBootstrap()}>
