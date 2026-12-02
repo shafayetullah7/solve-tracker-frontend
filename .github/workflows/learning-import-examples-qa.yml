@@ -47,7 +47,7 @@ jobs:
           node scripts/verify-landing-ssr.mjs
       - name: Install isolated Chromium browser runner
         run: |
-          npm install --prefix /tmp/practice-browser-qa --no-save --no-audit --no-fund playwright@1.55.1
+          npm install --prefix /tmp/practice-browser-qa --no-save --no-audit --no-fund playwright@1.65.1
           node /tmp/practice-browser-qa/node_modules/playwright/cli.js install chromium --with-deps
       - name: Landing page Chromium acceptance
         run: |
