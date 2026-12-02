@@ -31,7 +31,7 @@ describe("LandingPlatforms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show featured platforms" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Show all platforms" }));
-    expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument());
     expect(listPlatforms).toHaveBeenCalledTimes(1);
   });
 
