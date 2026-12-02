@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+/**
+ * Real Chromium browser acceptance for the private learning experience.
+ * Run ONLY with a disposable PostgreSQL _test database, built frontend and
+ * backend, and an isolated Playwright installation supplied by CI.
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { pathToFileURL, fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const back = resolve(root, "backend");
+const database = process.env.TEST_DATABASE_URL ?? "";
+const output = resolve(process.env.BROWSER_ACCEPTANCE_OUTPUT ?? resolve(root, "browser-acceptance-artifacts"));
+const base = "http://localhost:3001";
+if (!new URL(database).pathname.endsWith("_test"))
+  throw new Error("Refusing browser acceptance outside a disposable _test database");
+if (!existsSync(resolve(root, "dist/server/node.js")) || !existsSync(resolve(back, "dist/main.js")))
+  throw new Error("Build frontend and backend before running browser acceptance");
+if (!process.env.PLAYWRIGHT_MODULE)
+  throw new Error("PLAYWRIGHT_MODULE must point to the isolated Playwright index.mjs");
+
+mkdirSync(output, { recursive: true });
+const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+const servers = [];
+let browser;
+let context;
+let activePage;
+let stage = "bootstrap";
+const report = [];
+const password = "Learning Browser Test 2026!";
+const ownerEmail = `browser-owner-${randomUUID()}@example.test`;
+const strangerEmail = `browser-stranger-${randomUUID()}@example.test`;
+
+function launch(name, cwd, entry, port) {
+  const child = spawn(process.execPath, [entry], {
+    cwd,
+    env: { ...process.env, NODE_ENV: "test", DATABASE_URL: database,
+      PORT: String(port), HOST: "127.0.0.1", API_PROXY_TARGET: "http://127.0.0.1:3000" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let tail = "";
+  for (const stream of [child.stdout, child.stderr])
+    stream.on("data", data => { tail = (tail + String(data)).slice(-5500); });
+  servers.push({ name, child, tail: () => tail });
+}
+async function ready(url, codes) {
+  for (let i = 0; i < 85; i++) {
+    const dead = servers.find(x => x.child.exitCode !== null);
+    if (dead) throw new Error(`${dead.name} exited: ${dead.tail()}`);
+    try {
+      const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(1300) });
+      if (codes.includes(res.status)) return;
+    } catch {}
+    await new Promise(r => setTimeout(r, 350));
+  }
+  throw new Error("Service did not become ready: " + url + "\n" +
+    servers.map(x => x.name + ": " + x.tail()).join("\n"));
+}
+async function register(email) {
+  const res = await fetch(base + "/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Origin": base, "X-Requested-With": "practice" },
+    body: JSON.stringify({ name: "Browser Acceptance", email, password }),
+  });
+  assert.equal(res.status, 201, "test account registration: " + await res.text());
+}
+async function login(page, email) {
+  await page.goto(base + "/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(url => url.pathname.startsWith("/app"), { timeout: 12000 });
+}
+async function check(name, fn) {
+  stage = name;
+  await fn();
+  report.push({ name, result: "passed" });
+  console.log("PASS " + name);
+}
+async function jsonApi(page, path) {
+  const res = await page.context().request.get(base + "/api" + path,
+    { headers: { Origin: base } });
+  assert.equal(res.status(), 200, path + " HTTP " + res.status());
+  return res.json();
+}
+async function eventually(fn, message, timeout = 15000) {
+  const deadline = Date.now() + timeout;
+  let last;
+  while (Date.now() < deadline) {
+    try { const result = await fn(); if (result) return result; }
+    catch (error) { last = error; }
+    await new Promise(r => setTimeout(r, 320));
+  }
+  throw new Error(message + (last ? ": " + last.message : ""));
+}
+async function noOverflow(page) {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth,
+  }));
+  assert.ok(scrollWidth <= innerWidth + 3, `Horizontal overflow: ${scrollWidth}px in ${innerWidth}px viewport`);
+}
+async function run() {
+  launch("backend", back, "dist/main.js", 3000);
+  await ready("http://127.0.0.1:3000/auth/session", [401, 403]);
+  launch("frontend", root, "dist/server/node.js", 3001);
+  await ready(base + "/login", [200]);
+  await register(ownerEmail);
+  await register(strangerEmail);
+
+  browser = await chromium.launch({ headless: true });
+  context = await browser.newContext({ viewport: { width: 1440, height: 900 },
+    acceptDownloads: true, reducedMotion: "reduce" });
+  await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
+  activePage = await context.newPage();
+  const page = activePage;
+  page.setDefaultTimeout(10000);
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  let guideId;
+  let nodeId;
+
+  await check("browser login and private guide creation", async () => {
+    await login(page, ownerEmail);
+    await page.goto(base + "/app/learning/new");
+    await page.getByLabel("Title", { exact: true }).fill("Browser acceptance Rust foundations");
+    await page.getByRole("button", { name: "Create guide" }).click();
+    await page.waitForURL(/\/app\/learning\/[0-9a-f-]{36}\/?$/);
+    guideId = new URL(page.url()).pathname.split("/").at(-1);
+    assert.match(guideId, /^[0-9a-f-]{36}$/);
+    await page.getByLabel("Root step title").fill("Borrowing and ownership");
+    await page.getByRole("button", { name: "Add step" }).click();
+    const tree = await eventually(async () => {
+      const value = await jsonApi(page, "/learning/guides/" + guideId + "/tree");
+      return value.nodes.length === 1 ? value : null;
+    }, "root step never appeared");
+    nodeId = tree.nodes[0].id;
+  });
+
+  await check("curriculum title discard and confirmed navigation", async () => {
+    await page.goto(base + `/app/learning/${guideId}/structure?step=${nodeId}`);
+    const title = page.getByLabel("Step title");
+    await title.waitFor();
+    await title.fill("Temporary unsaved title");
+    await page.getByRole("button", { name: "Add child" }).click({
+      timeout: 8000,
+    }).catch(async error => {
+      // A native confirmation is handled below; no popup is expected on this operation.
+      throw error;
+    });
+    // Restore the original selection before checking the title guard.
+    await page.getByRole("button", { name: /Borrowing and ownership/ }).click().catch(() => {});
+    await title.fill("Uncommitted curriculum title");
+    const tree = await jsonApi(page, "/learning/guides/" + guideId + "/tree");
+    const child = tree.nodes.find(x => x.parentId === nodeId);
+    assert.ok(child, "child step not created");
+    const decision = [];
+    page.once("dialog", async dialog => { decision.push(dialog.message()); await dialog.dismiss(); });
+    await page.getByRole("button", { name: /New step/ }).click();
+    assert.equal(decision.length, 1, "switching with an unsaved title must confirm");
+    assert.equal(await title.inputValue(), "Uncommitted curriculum title");
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: /New step/ }).click();
+    await eventually(async () => await title.inputValue() === "New step",
+      "confirmed navigation did not switch title");
+  });
+
+  await check("lesson authoring autosaves and survives browser reload", async () => {
+    await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
+    await page.getByRole("button", { name: "+ text" }).click();
+    await page.getByLabel("Reading text").fill("Borrowing is checked at compile time.");
+    await eventually(async () => {
+      const row = await jsonApi(page, `/learning/guides/${guideId}/nodes/${nodeId}/content`);
+      return row.blocks.some(b => b.type === "text" && b.payload.body === "Borrowing is checked at compile time.");
+    }, "autosaved content missing from PostgreSQL", 20000);
+    await page.reload();
+    await eventually(async () => await page.getByLabel("Reading text").inputValue()
+      === "Borrowing is checked at compile time.", "lesson editor did not restore persisted content");
+  });
+
+  await check("study view renders saved content and supports navigation", async () => {
+    await page.goto(base + `/app/learning/${guideId}/study/${nodeId}`);
+    await page.getByRole("heading", { name: "Borrowing and ownership" }).waitFor();
+    await page.getByText("Borrowing is checked at compile time.").waitFor();
+    await page.getByRole("link", { name: "Manage curriculum" }).waitFor();
+  });
+
+  await check("author and publish a quiz in the browser", async () => {
+    await page.goto(base + `/app/learning/${guideId}/assessments`);
+    await page.getByLabel("Assessment title").fill("Rust basics");
+    await page.getByRole("button", { name: "Create assessment" }).click();
+    await page.waitForURL(/\/assessments\/[0-9a-f-]{36}\/author$/);
+    await page.getByRole("button", { name: /\+ True\/false/i }).click();
+    await page.getByLabel("Question prompt").fill("Rust borrowing is checked at compile time.");
+    await page.getByRole("button", { name: "Save draft questions" }).click();
+    await eventually(async () => await page.getByRole("button", { name: "Publish assessment" }).isEnabled(),
+      "assessment draft never saved");
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: "Publish assessment" }).click();
+    await page.getByRole("link", { name: "Open learner view" }).waitFor();
+    await page.getByRole("link", { name: "Open learner view" }).click();
+    await page.getByText("Rust borrowing is checked at compile time.").waitFor();
+    await page.getByRole("button", { name: "Review submission" }).waitFor();
+  });
+
+  await check("mobile viewport has usable learning pages", async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + `/app/learning/${guideId}/study/${nodeId}`);
+    await page.getByRole("heading", { name: "Borrowing and ownership" }).waitFor();
+    await noOverflow(page);
+    await page.getByRole("button", { name: /^Curriculum$/ }).click();
+    await page.getByRole("navigation", { name: "Guide steps" }).waitFor();
+  });
+
+  await check("second account cannot access another user's guide", async () => {
+    const stranger = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const other = await stranger.newPage();
+    try {
+      await login(other, strangerEmail);
+      const denied = await other.context().request.get(base + `/api/learning/guides/${guideId}`,
+        { headers: { Origin: base } });
+      assert.equal(denied.status(), 404, "private guide should be undiscoverable to another account");
+      await other.goto(base + `/app/learning/${guideId}`);
+      await other.getByText("Browser acceptance Rust foundations", { exact: true }).waitFor({
+        state: "hidden", timeout: 8000,
+      });
+      await noOverflow(other);
+    } finally { await stranger.close(); }
+  });
+
+  assert.deepEqual(pageErrors, [], "Unexpected browser JavaScript errors");
+  console.log("PASS real-browser scenarios: " + report.length);
+}
+try {
+  await run();
+} catch (error) {
+  console.error("FAIL browser scenario: " + stage, error);
+  report.push({ name: stage, result: "failed", error: error.message });
+  if (activePage) {
+    try { await activePage.screenshot({ path: resolve(output, "failure.png"), fullPage: true }); }
+    catch {}
+  }
+  process.exitCode = 1;
+} finally {
+  if (context) {
+    try { await context.tracing.stop({ path: resolve(output, "browser-trace.zip") }); } catch {}
+    await context.close().catch(() => {});
+  }
+  if (browser) await browser.close().catch(() => {});
+  for (const item of servers) if (item.child.exitCode === null) item.child.kill("SIGTERM");
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(resolve(output, "results.json"), JSON.stringify(report, null, 2));
+}
