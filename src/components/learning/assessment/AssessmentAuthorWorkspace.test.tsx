@@ -123,6 +123,9 @@ describe('AssessmentAuthorWorkspace draft safety', () => {
     await screen.findByLabelText('Question prompt');
     fireEvent.click(screen.getByRole('button', { name: 'Publish assessment' }));
     await waitFor(() => expect(screen.getByText('Connection interrupted')).toBeInTheDocument());
+    expect(screen.getByLabelText('Passing score (%)')).toBeDisabled();
+    expect(screen.getByLabelText('Feedback')).toBeDisabled();
+    expect(screen.getByText(/Publication status could not be confirmed/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Publish assessment' }));
     await waitFor(() => expect(screen.getByText('Published. Learners can now start a new attempt.')).toBeInTheDocument());
     const publishes = request.mock.calls
@@ -132,6 +135,8 @@ describe('AssessmentAuthorWorkspace draft safety', () => {
     expect(publishes[0].body?.operationId).toBe(publishes[1].body?.operationId);
     expect(publishes[0].body?.expectedFingerprint).toBe('a'.repeat(64));
     expect(publishes[1].body?.passingBasisPoints).toBe(7000);
+    expect(screen.getByLabelText('Passing score (%)')).not.toBeDisabled();
+    expect(screen.queryByText(/Publication status could not be confirmed/)).not.toBeInTheDocument();
   });
 
   test('retries an uncertain draft save with the same operation ID and preserves edits', async () => {
