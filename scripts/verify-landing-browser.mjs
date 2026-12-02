@@ -4,7 +4,7 @@
  * same-origin API responses. Does not require a backend or test credentials.
  *
  * Install browser tools separately (keeps them out of the app lockfile):
- *   npm install --prefix /tmp/practice-browser-qa --no-save playwright@1.55.1
+ *   npm install --prefix /tmp/practice-browser-qa --no-save playwright@1.65.1
  *   node /tmp/practice-browser-qa/node_modules/playwright/cli.js install chromium --with-deps
  *   node scripts/verify-landing-browser.mjs
  */
