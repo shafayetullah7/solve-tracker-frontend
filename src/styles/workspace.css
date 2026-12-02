@@ -81,6 +81,7 @@
 @layer components {
   .study-workspace {
     display: grid;
+    flex-shrink: 0; /* workspace-main is a column flex scroller: do not shrink a long reader to 100dvh */
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "context" "curriculum" "reader";
@@ -188,6 +189,7 @@
 @layer components {
   .author-workspace {
     display: grid;
+    flex-shrink: 0; /* keep the editor's grid background as tall as its content */
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "context" "outline" "inspector" "editor";
     min-height: 100%;
