@@ -20,7 +20,7 @@ describe("LandingPlatforms", () => {
     const listPlatforms = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(landingPlatformListFixture);
     render(() => <LandingTestAuth><LandingPlatforms listPlatforms={listPlatforms} /></LandingTestAuth>);
     await waitFor(() => expect(screen.getByText(/couldn't refresh the full platform list/i)).toBeInTheDocument());
-    expect(screen.getByRole("img", { name: "AtCoder" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /AtCoder.*opens in a new tab/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(screen.getByRole("img", { name: "SPOJ" })).toBeInTheDocument());
     expect(listPlatforms).toHaveBeenCalledTimes(2);
