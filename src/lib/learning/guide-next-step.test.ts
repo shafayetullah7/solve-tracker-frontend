@@ -19,6 +19,10 @@ describe("chooseGuideNextStep", () => {
     expect(chooseGuideNextStep(nodes, "done")).toEqual({ node: nodes[1], reason: "required" });
     expect(chooseGuideNextStep(nodes, "missing")).toEqual({ node: nodes[1], reason: "required" });
   });
+  test("does not claim completion for a guide with no required steps", () => {
+    const nodes = [node("optional", false, false)];
+    expect(chooseGuideNextStep(nodes, null)).toEqual({ node: nodes[0], reason: "optional" });
+  });
   test("completed required curriculum is for review, not a new task", () => {
     const nodes = [node("done", true, true), node("optional", false, false)];
     expect(chooseGuideNextStep(nodes, "optional")).toEqual({ node: nodes[0], reason: "review" });
