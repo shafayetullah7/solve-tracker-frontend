@@ -81,7 +81,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
       if (attempt.signal.aborted || controller !== attempt) return;
       const block = imageBlockFromUpload(receipt, props.guideId, altText(), caption());
       if (!props.onInserted(block, receipt.url)) {
-        setError("Image uploaded, but the lesson draft could not accept it. Keep this panel open and retry inserting after the editor is ready.");
+        setError("Image uploaded, but the lesson draft could not accept it. The uploaded file may remain unused. When the editor is ready, retry the upload and insertion.");
         return;
       }
       setUploaded(true);
