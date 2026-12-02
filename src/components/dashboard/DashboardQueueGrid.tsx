@@ -8,7 +8,6 @@ import { DashboardQueueColumn } from "./DashboardQueueColumn";
 
 type DashboardQueueGridProps = {
   status: "idle" | "loading" | "ready" | "error";
-  focus: ProblemResponse[];
   recentAdded: ProblemResponse[];
   recentSolved: ProblemResponse[];
   errorMessage?: string;
@@ -19,8 +18,7 @@ export function DashboardQueueGrid(props: DashboardQueueGridProps) {
   return (
     <Switch>
       <Match when={props.status === "idle" || props.status === "loading"}>
-        <div class="grid gap-4 lg:grid-cols-3">
-          <LoadingPlaceholder variant="block" />
+        <div class="grid gap-4 md:grid-cols-2">
           <LoadingPlaceholder variant="block" />
           <LoadingPlaceholder variant="block" />
         </div>
@@ -37,15 +35,6 @@ export function DashboardQueueGrid(props: DashboardQueueGridProps) {
       </Match>
       <Match when={props.status === "ready"}>
         <div class="grid gap-4 lg:grid-cols-3">
-          <DashboardQueueColumn
-            id="dashboard-pick-up-next"
-            title="Pick up next"
-            problems={props.focus}
-            whenField="createdAt"
-            empty="No unsolved problems in your queue."
-            footerHref={dashboardBrowseHref("focusQueue")}
-            footerLabel="View all unsolved"
-          />
           <DashboardQueueColumn
             id="dashboard-recently-added"
             title="Recently added"
