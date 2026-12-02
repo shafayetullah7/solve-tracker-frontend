@@ -225,7 +225,7 @@ export default function LearningGuideOverviewPage() {
                             <h2 id="guide-curriculum-heading" class="text-xl font-semibold tracking-tight">Curriculum</h2>
                             <span class="text-sm text-muted">{nodes.nodes.length} steps</span>
                           </div>
-                          <GuideOutline searchable guideId={row.id} nodes={nodes.nodes} currentNodeId={nextStep()?.id} />
+                          <GuideOutline searchable guideId={row.id} nodes={nodes.nodes} currentNodeId={nextSelection().reason === "resume" ? nextStep()?.id : undefined} />
                           <details class="mt-5 border-t border-line pt-4" open={nodes.nodes.length === 0}>
                             <summary class="cursor-pointer text-sm font-medium text-brand">Add root step</summary>
                             <form class="mt-3 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void addRootStep(); }}>
