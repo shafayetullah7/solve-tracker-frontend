@@ -1,10 +1,10 @@
 import { Meta, Title } from "@solidjs/meta";
 import { useParams, useSearchParams } from "@solidjs/router";
 import { Show } from "solid-js";
-import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
-import { AssessmentWorkspace } from "../../../../../components/learning/assessment/AssessmentWorkspace";
-import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
-import { useAuth } from "../../../../../lib/auth/context";
+import { AppPageContainer } from "../../../../../../components/app/AppPageContainer";
+import { AssessmentWorkspace } from "../../../../../../components/learning/assessment/AssessmentWorkspace";
+import { LearningFeatureGate } from "../../../../../../components/learning/LearningFeatureGate";
+import { useAuth } from "../../../../../../lib/auth/context";
 
 export default function LearningAssessmentPage() {
   const params = useParams<{ guideId: string; assessmentId: string }>();

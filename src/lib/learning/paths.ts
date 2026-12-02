@@ -35,6 +35,14 @@ export function learningAssessmentPath(guideId: string, assessmentId: string): s
   return `${learningGuidePath(guideId)}/assessments/${assessmentId}`;
 }
 
+export function learningAssessmentLibraryPath(guideId: string): string {
+  return `${learningGuidePath(guideId)}/assessments`;
+}
+
+export function learningAssessmentAuthorPath(guideId: string, assessmentId: string): string {
+  return `${learningAssessmentPath(guideId, assessmentId)}/author`;
+}
+
 export function learningStructurePath(guideId: string, nodeId?: string): string {
   const base = `${learningGuidePath(guideId)}/structure`;
   if (!nodeId) return base;

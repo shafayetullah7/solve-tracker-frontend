@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/media/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MediaController_resolveOwned"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media": {
         parameters: {
             query?: never;
@@ -948,6 +964,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/learning/guides/{guideId}/nodes/{nodeId}/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearningChecklistProgressController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learning/guides/{guideId}/nodes/{nodeId}/checklist/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["LearningChecklistProgressController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learning/guides/{guideId}/nodes/{nodeId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearningNotesController_read"];
+        put: operations["LearningNotesController_save"];
+        post?: never;
+        delete: operations["LearningNotesController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learning/guides": {
         parameters: {
             query?: never;
@@ -1236,6 +1300,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/learning/guides/{guideId}/activities/{blockId}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearningActivityResponsesController_read"];
+        put: operations["LearningActivityResponsesController_save"];
+        post?: never;
+        delete: operations["LearningActivityResponsesController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learning/guides/{guideId}/activities/{blockId}/response/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearningActivityResponsesController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learning/guides/{guideId}/images/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearningImagesController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learning/guides/{guideId}/assessments": {
         parameters: {
             query?: never;
@@ -1282,6 +1394,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["AssessmentsController_patch"];
+        trace?: never;
+    };
+    "/learning/guides/{guideId}/assessments/{assessmentId}/draft/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AssessmentsController_replaceDraftQuestions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/learning/guides/{guideId}/assessments/{assessmentId}/questions": {
@@ -2605,6 +2733,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    MediaController_resolveOwned: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uri */
+                        url: string;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
             };
         };
     };
@@ -4818,6 +4985,226 @@ export interface operations {
             };
         };
     };
+    LearningChecklistProgressController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        nodeId: string;
+                        completedItemIds: string[];
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningChecklistProgressController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    itemId: string;
+                    complete: boolean;
+                    expectedContentRevision: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        itemId: string;
+                        complete: boolean;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningNotesController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        nodeId: string;
+                        body: string;
+                        revision: "0" | string;
+                        /** Format: date-time */
+                        updatedAt: string | null;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningNotesController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: "0" | string;
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        nodeId: string;
+                        body: string;
+                        revision: "0" | string;
+                        /** Format: date-time */
+                        updatedAt: string | null;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningNotesController_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        deleted: true;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
     LearningGuidesController_list: {
         parameters: {
             query?: {
@@ -5664,7 +6051,7 @@ export interface operations {
                             id: string;
                             position: number;
                             /** @enum {string} */
-                            type: "text" | "code" | "checklist" | "link" | "assessment" | "problem";
+                            type: "text" | "code" | "checklist" | "link" | "assessment" | "problem" | "callout" | "math" | "diagram" | "activity" | "image";
                             payload: {
                                 [key: string]: unknown;
                             };
@@ -5720,6 +6107,63 @@ export interface operations {
                         payload: {
                             language?: string;
                             body: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        type: "callout";
+                        payload: {
+                            /** @enum {string} */
+                            tone: "note" | "tip" | "warning";
+                            title: string;
+                            body: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        type: "math";
+                        payload: {
+                            /** @enum {string} */
+                            mode: "inline" | "display";
+                            source: string;
+                            caption?: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        type: "diagram";
+                        payload: {
+                            title: string;
+                            nodes: {
+                                id: string;
+                                label: string;
+                                /** @enum {string} */
+                                shape: "box" | "decision" | "terminal";
+                                x: number;
+                                y: number;
+                            }[];
+                            edges: {
+                                from: string;
+                                to: string;
+                                label?: string;
+                            }[];
+                        };
+                    } | {
+                        /** @enum {string} */
+                        type: "activity";
+                        payload: {
+                            /** Format: uuid */
+                            activityId?: string;
+                            title: string;
+                            instructions: string;
+                            expectedOutcome?: string;
+                            estimatedMinutes?: number;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        type: "image";
+                        payload: {
+                            /** Format: uuid */
+                            mediaId: string;
+                            altText: string;
+                            caption?: string;
                         };
                     } | {
                         /** @enum {string} */
@@ -5978,6 +6422,217 @@ export interface operations {
             };
         };
     };
+    LearningActivityResponsesController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        blockId: string;
+                        body: string;
+                        revision: "0" | string;
+                        /** Format: date-time */
+                        updatedAt: string | null;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningActivityResponsesController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: "0" | string;
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        blockId: string;
+                        body: string;
+                        revision: "0" | string;
+                        /** Format: date-time */
+                        updatedAt: string | null;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningActivityResponsesController_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        deleted: true;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningActivityResponsesController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            revision: string;
+                            body: string;
+                            /** Format: date-time */
+                            savedAt: string;
+                        }[];
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningImagesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to referenced Cloudinary image */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
     AssessmentsController_list: {
         parameters: {
             query?: never;
@@ -6061,6 +6716,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6126,6 +6782,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6191,6 +6848,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6264,6 +6922,140 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
+                        draftQuestions: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            /** @enum {string} */
+                            kind: "single_choice" | "true_false" | "multiple_choice" | "numerical";
+                            prompt: {
+                                [key: string]: unknown;
+                            };
+                            gradingConfig: {
+                                [key: string]: unknown;
+                            };
+                            points: number;
+                        }[];
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    AssessmentsController_replaceDraftQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                assessmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    operationId: string;
+                    expectedFingerprint: string;
+                    questions: ({
+                        /** @enum {string} */
+                        kind: "single_choice";
+                        prompt: {
+                            stem: string;
+                            options: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                        };
+                        gradingConfig: {
+                            /** Format: uuid */
+                            correctOptionId: string;
+                        };
+                        /** @default 1 */
+                        points?: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "true_false";
+                        prompt: {
+                            stem: string;
+                        };
+                        gradingConfig: {
+                            correctValue: boolean;
+                        };
+                        /** @default 1 */
+                        points?: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "multiple_choice";
+                        prompt: {
+                            stem: string;
+                            options: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                        };
+                        gradingConfig: {
+                            correctOptionIds: string[];
+                        };
+                        /** @default 1 */
+                        points?: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "numerical";
+                        prompt: {
+                            stem: string;
+                            unit?: string;
+                        };
+                        gradingConfig: {
+                            correctValueScaled: number;
+                            /** @default 0 */
+                            toleranceScaled?: number;
+                        };
+                        /** @default 1 */
+                        points?: number;
+                    })[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        guideId: string;
+                        title: string;
+                        /** Format: uuid */
+                        activeRevisionId: string | null;
+                        /** Format: date-time */
+                        archivedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: uuid */
+                        draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6399,6 +7191,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6444,6 +7237,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    expectedFingerprint?: string;
                     /** @default 7000 */
                     passingBasisPoints?: number;
                     /**
@@ -6478,6 +7272,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;
@@ -6523,6 +7318,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    expectedFingerprint?: string;
                     /** @default 7000 */
                     passingBasisPoints?: number;
                     /**
@@ -6557,6 +7353,7 @@ export interface operations {
                         updatedAt: string;
                         /** Format: uuid */
                         draftRevisionId: string;
+                        draftFingerprint: string;
                         draftQuestions: {
                             /** Format: uuid */
                             id: string;

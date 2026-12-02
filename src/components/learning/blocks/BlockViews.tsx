@@ -1,10 +1,34 @@
 import { createSignal, For, Show } from "solid-js";
+import type { ApiClient } from "../../../lib/api/client";
+import { ChecklistProgressBlock } from "./ChecklistProgressBlock";
 import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
 import { learningAssessmentPath } from "../../../lib/learning/paths";
 import { ProblemBlockPanel } from "./ProblemBlockPanel";
+import { ReadingMarkup } from "./ReadingMarkup";
+import { CalloutBlock, type CalloutPayload } from "./CalloutBlock";
+import { ActivityBlock, isActivityPayload } from "./ActivityBlock";
+import { LearningImageBlock, isLearningImagePayload } from "./LearningImageBlock";
+import { ActivityResponsePanel } from "./ActivityResponsePanel";
+import { MathPreview, type MathPayload } from "./MathPreview";
+import { DiagramPreview, isDiagramPayload } from "./DiagramPreview";
 
 function textBody(payload: Record<string, unknown>): string {
   return typeof payload.body === "string" ? payload.body : "";
+}
+
+function calloutPayload(payload: Record<string, unknown>): CalloutPayload | undefined {
+  const tone = payload.tone;
+  if ((tone !== "note" && tone !== "tip" && tone !== "warning") ||
+    typeof payload.title !== "string" || typeof payload.body !== "string") return;
+  return { tone, title: payload.title, body: payload.body };
+}
+
+function mathPayload(payload: Record<string, unknown>): MathPayload | undefined {
+  if ((payload.mode !== "inline" && payload.mode !== "display") ||
+    typeof payload.source !== "string" || !payload.source.trim() ||
+    payload.source.length > 8000 ||
+    (payload.caption !== undefined && typeof payload.caption !== "string")) return;
+  return { mode: payload.mode, source: payload.source, ...(typeof payload.caption === "string" ? { caption: payload.caption } : {}) };
 }
 
 function codeBody(payload: Record<string, unknown>): { language?: string; body: string } {
@@ -66,6 +90,8 @@ export function BlockList(props: {
   blocks: readonly ContentBlock[];
   guideId?: string;
   returnNodeId?: string;
+  contentRevision?: string;
+  client?: ApiClient;
 }) {
   return (
     <div class="study-content">
@@ -76,10 +102,45 @@ export function BlockList(props: {
         {(block) => (
           <div class="min-w-0">
             <Show when={block.type === "text"}>
-              <p class="study-prose break-words [overflow-wrap:anywhere] text-ink">{textBody(block.payload)}</p>
+              <ReadingMarkup body={textBody(block.payload)} />
             </Show>
             <Show when={block.type === "code"}>
               <CodeSnippet payload={block.payload} />
+            </Show>
+            <Show when={block.type === "callout"}>
+              <Show when={calloutPayload(block.payload)} fallback={<p class="text-sm text-muted">Callout content unavailable.</p>}>
+                {(payload) => <CalloutBlock payload={payload()} />}
+              </Show>
+            </Show>
+            <Show when={block.type === "math"}>
+              <Show when={mathPayload(block.payload)} fallback={<p class="text-sm text-muted">Equation content unavailable.</p>}>
+                {(payload) => <MathPreview payload={payload()} />}
+              </Show>
+            </Show>
+            <Show when={block.type === "image"}>
+              <Show when={isLearningImagePayload(block.payload)}
+                fallback={<p class="text-sm text-muted">Image content unavailable.</p>}>
+                <LearningImageBlock guideId={props.guideId}
+                  payload={block.payload as import("./LearningImageBlock").LearningImagePayload} />
+              </Show>
+            </Show>
+            <Show when={block.type === "activity"}>
+              <Show when={isActivityPayload(block.payload)} fallback={<p class="text-sm text-muted">Activity content unavailable.</p>}>
+                <>
+                  <ActivityBlock payload={block.payload as import("./ActivityBlock").ActivityPayload} />
+                  <Show when={props.guideId && typeof block.payload.activityId === "string"}>
+                    <ActivityResponsePanel guideId={props.guideId!} blockId={block.id} />
+                  </Show>
+                  <Show when={props.guideId && !block.payload.activityId}>
+                    <p class="mt-3 text-sm text-muted">Saved responses are not enabled for this older activity. Open its step editor and choose Enable learner responses, then save the step.</p>
+                  </Show>
+                </>
+              </Show>
+            </Show>
+            <Show when={block.type === "diagram"}>
+              <Show when={isDiagramPayload(block.payload)} fallback={<p class="text-sm text-muted">Diagram content unavailable.</p>}>
+                <DiagramPreview payload={block.payload as import("./DiagramPreview").DiagramPayload} />
+              </Show>
             </Show>
             <Show when={block.type === "link"}>
               {(() => {
@@ -96,12 +157,23 @@ export function BlockList(props: {
               })()}
             </Show>
             <Show when={block.type === "checklist"}>
-              <section class="study-activity">
-                <h2 class="mb-3 text-base font-semibold">Checklist</h2>
-                <ul class="list-disc space-y-2 pl-5 text-body leading-relaxed text-ink">
-                  <For each={checklistItems(block.payload)}>{(item) => <li class="break-words">{item.label}</li>}</For>
-                </ul>
-              </section>
+              <Show when={props.guideId && props.returnNodeId && props.contentRevision && props.client}
+                fallback={
+                  <section class="study-activity">
+                    <h2 class="mb-3 text-base font-semibold">Checklist</h2>
+                    <ul class="list-disc space-y-2 pl-5 text-body leading-relaxed text-ink">
+                      <For each={checklistItems(block.payload)}>{(item) => <li class="break-words">{item.label}</li>}</For>
+                    </ul>
+                  </section>
+                }>
+                <ChecklistProgressBlock
+                  guideId={props.guideId!}
+                  nodeId={props.returnNodeId!}
+                  contentRevision={props.contentRevision!}
+                  client={props.client!}
+                  items={checklistItems(block.payload)}
+                />
+              </Show>
             </Show>
             <Show when={block.type === "problem"}>
               <section class="study-activity">

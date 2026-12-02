@@ -134,7 +134,7 @@ export default function LearningImportPage() {
             <a href={learningLibraryPath()} class="text-sm font-medium text-brand hover:underline">← All guides</a>
             <p class="text-xs font-semibold uppercase tracking-widest text-muted">Learning workspace</p>
             <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Bring your curriculum into Practice</h1>
-            <p class="max-w-2xl text-muted">Start with an existing outline or a supported portable guide. Inspect the structure before creating a private guide.</p>
+            <p class="max-w-2xl text-muted">Start with a Markdown document or a supported portable guide. Inspect the curriculum structure before creating a private guide.</p>
           </header>
           <ol class="import-stages" aria-label="Import progress">
             <li data-active={stage() === "source"} aria-current={stage() === "source" ? "step" : undefined}><span>1</span><div>Source<small>Choose or paste</small></div></li>
@@ -148,7 +148,7 @@ export default function LearningImportPage() {
                 <section class="import-surface space-y-4">
                   <p class="text-xs font-semibold uppercase tracking-widest text-muted">Server preview</p>
                   <h2 class="break-words text-2xl font-semibold tracking-tight">{row().response.guidePreview.title}</h2>
-                  <p class="text-sm text-muted">{row().response.guidePreview.nodeCount} steps · {row().format === "markdown" ? "Outline only" : "Portable JSON v1"}</p>
+                  <p class="text-sm text-muted">{row().response.guidePreview.nodeCount} steps · {row().format === "markdown" ? "Headings and lesson text/code" : "Portable JSON v1"}</p>
                   <Show when={!outline().valid || row().response.guidePreview.nodeCount !== outline().rows.length}><FormAlert variant="error">The preview hierarchy is inconsistent. Import is blocked until the source is corrected.</FormAlert></Show>
                   <div class="max-h-[32rem] overflow-y-auto rounded-control border border-line bg-canvas p-3">
                     <Show when={outline().rows.length > 0} fallback={<p class="p-3 text-sm text-muted">No steps found. Add headings or nodes before importing.</p>}>
@@ -161,8 +161,8 @@ export default function LearningImportPage() {
                 </section>
                 <aside class="import-surface space-y-4">
                   <h2 class="text-lg font-semibold">Before importing</h2>
-                  <Show when={row().format === "markdown"} fallback={<p class="text-sm text-muted">Supported JSON blocks are imported with the curriculum. Assessment definitions, progress and media files are not included in the current format.</p>}>
-                    <p class="text-sm text-muted">Only heading hierarchy is imported. Paragraphs, code, images and other lesson content are not preserved. The first heading becomes the guide title and also a step.</p>
+                  <Show when={row().format === "markdown"} fallback={<p class="text-sm text-muted">Portable JSON restores curriculum and authored assessments, but cannot transfer images between accounts. Export of guides with image blocks is unavailable. Learner progress, attempts, grades and private notes are never imported.</p>}>
+                    <p class="text-sm text-muted">Headings become curriculum steps. Paragraphs and fenced code become text/code blocks; other Markdown formatting remains plain text, and images are not uploaded. The first heading becomes the guide title and a step. This preview lists step titles, not the imported content.</p>
                   </Show>
                   <Show when={row().response.warnings.length > 0}><div class="rounded-control border border-line bg-warning-soft p-3"><p class="font-medium text-warning">Import warnings</p><ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><For each={row().response.warnings}>{(warning) => <li class="break-words">{warning}</li>}</For></ul></div></Show>
                   <p class="text-xs text-muted">Preview valid until {new Date(row().response.expiresAt).toLocaleTimeString()}. Import creates a new private guide.</p>
@@ -178,7 +178,7 @@ export default function LearningImportPage() {
                 <h2 class="text-xl font-semibold">Import source</h2>
                 <fieldset disabled={Boolean(pending())} class="grid min-w-0 gap-2 border-0 p-0 sm:grid-cols-2">
                   <legend class="mb-3 text-sm font-medium">Source format</legend>
-                  <For each={["markdown", "json"] as const}>{(item) => <label class="import-format" data-selected={format() === item}><input type="radio" name="format" checked={format() === item} onChange={() => changeSource(content(), item)} /><span><strong class="block">{item === "markdown" ? "Markdown outline" : "Portable JSON"}</strong><small class="text-muted">{item === "markdown" ? "Headings and hierarchy" : "Structured guide v1"}</small></span></label>}</For>
+                  <For each={["markdown", "json"] as const}>{(item) => <label class="import-format" data-selected={format() === item}><input type="radio" name="format" checked={format() === item} onChange={() => changeSource(content(), item)} /><span><strong class="block">{item === "markdown" ? "Markdown document" : "Portable JSON"}</strong><small class="text-muted">{item === "markdown" ? "Headings, text and code" : "Structured guide v1"}</small></span></label>}</For>
                 </fieldset>
                 <label class="block space-y-2"><span class="text-sm font-medium">Upload a source file</span><input type="file" accept=".md,.markdown,.txt,.json" class="block w-full text-sm text-muted file:mr-3 file:rounded-control file:border file:border-line file:bg-surface-muted file:px-3 file:py-2 file:text-ink" disabled={Boolean(pending())} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void readFile(file); }} /></label>
                 <Show when={fileName()}><p class="text-xs text-muted break-words">Loaded {fileName()}</p></Show>
@@ -188,8 +188,8 @@ export default function LearningImportPage() {
               </section>
               <aside class="import-surface space-y-4">
                 <h2 class="font-semibold">What will be imported?</h2>
-                <Show when={format() === "markdown"} fallback={<p class="text-sm text-muted">Use a valid Practice portable JSON v1 file. The server validates the structure and supported blocks. Personal progress, assessment definitions and media bytes are not portable in this version.</p>}>
-                  <p class="text-sm text-muted">Markdown currently creates a curriculum outline from headings, not a complete textbook. All body content is omitted, and headings inside code fences may be interpreted as steps. Review carefully.</p>
+                <Show when={format() === "markdown"} fallback={<p class="text-sm text-muted">Use a valid Practice portable JSON v1 file. The server validates the structure and supported blocks. Authored assessments and supported curriculum blocks are portable. Personal progress, attempts, grades, notes and image assets are not transferred.</p>}>
+                  <p class="text-sm text-muted">Markdown headings define the curriculum, while paragraphs and fenced code become editable text/code blocks. Headings inside code fences are ignored. Other Markdown formatting stays as plain text; external images and embeds are not imported as media. The preview displays the outline only.</p>
                   <pre class="study-code whitespace-pre-wrap p-3 text-xs leading-relaxed">{example}</pre>
                   <Button variant="secondary" disabled={Boolean(pending()) || content().trim().length > 0} onClick={() => changeSource(example)}>Use example</Button>
                 </Show>

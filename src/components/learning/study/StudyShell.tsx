@@ -1,4 +1,6 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import type { ApiClient } from "../../../lib/api/client";
+import { PrivateNodeNotes } from "./PrivateNodeNotes";
 import type { ContentBlock, NodeResponse, TreeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { learningEditPath, learningGuidePath, learningStructurePath, learningStudyPath } from "../../../lib/learning/paths";
 import { completionMode } from "../../../lib/learning/completion-modes";
@@ -12,10 +14,13 @@ import { LoadingPlaceholder } from "../../ui/LoadingPlaceholder";
 
 export type StudyShellProps = {
   guideId: string;
+  client: ApiClient;
+  onNotesDirtyChange?: (unsafe: boolean) => void;
   guideTitle: string;
   node: NodeResponse;
   nodes: readonly NodeResponse[];
   blocks: readonly ContentBlock[];
+  contentRevision: string;
   progress: TreeResponse["progress"];
   contentLoading: boolean;
   completePending: boolean;
@@ -96,7 +101,7 @@ export function StudyShell(props: StudyShellProps) {
           </Show>
           <Show when={!props.contentLoading} fallback={<LoadingPlaceholder variant="block" />}>
             <Show when={props.blocks.length > 0 || children().length === 0}>
-              <BlockList blocks={props.blocks} guideId={props.guideId} returnNodeId={props.node.id} />
+              <BlockList blocks={props.blocks} guideId={props.guideId} returnNodeId={props.node.id} contentRevision={props.contentRevision} client={props.client} />
             </Show>
             <Show when={children().length > 0}>
               <section aria-labelledby="study-substeps" class="space-y-3">
@@ -107,6 +112,7 @@ export function StudyShell(props: StudyShellProps) {
               </section>
             </Show>
           </Show>
+          <PrivateNodeNotes guideId={props.guideId} nodeId={props.node.id} client={props.client} onDirtyChange={props.onNotesDirtyChange} />
           <footer class="space-y-4 border-t border-line pt-6">
             <Show when={props.error}><p class="text-sm text-danger" role="alert">{props.error}</p></Show>
             <Show when={manual()}>

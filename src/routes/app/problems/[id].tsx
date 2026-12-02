@@ -4,6 +4,7 @@ import {
   createEffect,
   createSignal,
   Match,
+  onCleanup,
   Show,
   Switch,
   untrack,
@@ -61,36 +62,65 @@ export default function ProblemDetail() {
   const [learningRefs, setLearningRefs] = createSignal<
     readonly ProblemLearningReference[]
   >([]);
+  const [learningRefsError, setLearningRefsError] = createSignal(false);
+  let loadRevision = 0;
 
   let deleteDialogRef: HTMLDialogElement | undefined;
 
   async function loadProblem(id = untrack(() => params.id)) {
     if (!id) return;
+    const revision = ++loadRevision;
     setLoadStatus("loading");
     setLoadMessage(undefined);
-    try {
-      const [data, references] = await Promise.all([
-        api.getOne(id),
-        api.getLearningReferences(id),
-      ]);
-      setProblem(data);
-      setLearningRefs(references.items);
-      setLoadStatus("ready");
-    } catch (error) {
+    setLearningRefsError(false);
+    const [detail, references] = await Promise.allSettled([
+      api.getOne(id),
+      api.getLearningReferences(id),
+    ]);
+    if (revision !== loadRevision || params.id !== id || auth.status() !== "authenticated") return;
+    if (detail.status === "rejected") {
       setProblem(undefined);
       setLearningRefs([]);
       setLoadStatus("unavailable");
-      setLoadMessage(problemFormMessage(error));
+      setLoadMessage(problemFormMessage(detail.reason));
+      return;
+    }
+    setProblem(detail.value);
+    setLearningRefs(references.status === "fulfilled" ? references.value.items : []);
+    setLearningRefsError(references.status === "rejected");
+    setLoadStatus("ready");
+  }
+
+  async function retryLearningRefs() {
+    const id = params.id;
+    if (!id || loadStatus() !== "ready") return;
+    const revision = loadRevision;
+    try {
+      const result = await api.getLearningReferences(id);
+      if (revision !== loadRevision || params.id !== id || auth.status() !== "authenticated") return;
+      setLearningRefs(result.items);
+      setLearningRefsError(false);
+    } catch {
+      if (revision === loadRevision && params.id === id && auth.status() === "authenticated")
+        setLearningRefsError(true);
     }
   }
 
   createEffect(
     () => [auth.status(), params.id] as const,
     ([status, id]) => {
-      if (status !== "authenticated") return;
+      if (status !== "authenticated") {
+        loadRevision++;
+        setProblem(undefined);
+        setLearningRefs([]);
+        setLearningRefsError(false);
+        setLoadStatus("idle");
+        return;
+      }
       void loadProblem(id);
     },
   );
+  onCleanup(() => { loadRevision++; });
 
   createEffect(
     () => deleteOpen(),
@@ -319,6 +349,12 @@ export default function ProblemDetail() {
           }}
         </Match>
       </Switch>
+      <Show when={loadStatus() === "ready" && learningRefsError()}>
+        <div role="status" class="mt-4 flex flex-wrap items-center gap-3 rounded-panel border border-line p-4">
+          <p class="text-sm text-muted">Learning-step links are temporarily unavailable. Your problem details are still accessible.</p>
+          <Button variant="secondary" onClick={() => void retryLearningRefs()}>Retry learning links</Button>
+        </div>
+      </Show>
       <Show when={loadStatus() === "ready" && learningRefs().length > 0}>
         <div class="mt-8">
           <ProblemLearningReferences items={learningRefs()} />

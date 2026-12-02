@@ -11,6 +11,7 @@ import { LoadingPlaceholder } from "../../../../../components/ui/LoadingPlacehol
 import { Button } from "../../../../../components/ui/Button";
 import { useAuth } from "../../../../../lib/auth/context";
 import { ApiError } from "../../../../../lib/api/errors";
+import { createMediaApi } from "../../../../../lib/api/modules/media.api";
 import {
   createLearningGuidesApi,
   type GuideResponse,
@@ -18,6 +19,7 @@ import {
   type TreeResponse,
 } from "../../../../../lib/api/modules/learning-guides.api";
 import { verifiesSavedContent } from "../../../../../lib/learning/content-save-verification";
+import { planContentSaveAttempt, type PendingContentSave } from "../../../../../lib/learning/content-save-attempt";
 import { learningEditPath, learningGuidePath, learningStructurePath } from "../../../../../lib/learning/paths";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -27,6 +29,7 @@ export default function LearningNodeEditPage() {
   const auth = useAuth();
   const navigate = useNavigate();
   const api = createLearningGuidesApi(auth.productClient);
+  const mediaApi = createMediaApi({ client: auth.productClient });
 
   const [status, setStatus] = createSignal<LoadStatus>("idle");
   const [guide, setGuide] = createSignal<GuideResponse>();
@@ -40,11 +43,15 @@ export default function LearningNodeEditPage() {
   const [dirty, setDirty] = createSignal(false);
   const [saveState, setSaveState] = createSignal<"idle" | "saving" | "saved" | "error">("idle");
   const [retry, setRetry] = createSignal(0);
+  const [editorSession, setEditorSession] = createSignal(0);
+  const [recoveryPending, setRecoveryPending] = createSignal(false);
+  const [recoveryError, setRecoveryError] = createSignal<string>();
   const [outlineOpen, setOutlineOpen] = createSignal(true);
   const [inspectorOpen, setInspectorOpen] = createSignal(false);
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
   const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
   let generation = 0;
+  let pendingSaveAttempt: PendingContentSave | undefined;
 
   function current(g: string, n: string, version: number) {
     return generation === version && params.guideId === g && params.nodeId === n;
@@ -57,6 +64,9 @@ export default function LearningNodeEditPage() {
       const version = ++generation;
       const controller = new AbortController();
       setStatus("loading");
+      pendingSaveAttempt = undefined;
+      setRecoveryError(undefined);
+      setRecoveryPending(false);
       setDirty(false);
       setSavePending(false);
       setStructurePending(false);
@@ -94,28 +104,92 @@ export default function LearningNodeEditPage() {
     const n = params.nodeId;
     const version = generation;
     if (savePending() || structurePending()) return false;
+    const attempt = planContentSaveAttempt(
+      pendingSaveAttempt, g, n, expectedContentRevision, blocks, () => crypto.randomUUID(),
+    );
+    pendingSaveAttempt = attempt;
     setSavePending(true);
     setSaveState("saving");
+    setRecoveryError(undefined);
     setError(undefined);
-    try {
-      await api.replaceNodeContent(g, n, { blocks, expectedContentRevision, operationId: crypto.randomUUID() });
-      const updated = await api.nodeContent(g, n);
-      if (!current(g, n, version)) return false;
-      // Only accept the revision returned for the content we submitted. Do not adopt
-      // an unrelated concurrent revision and silently overwrite another author.
-      if (!verifiesSavedContent(blocks, updated.blocks)) throw new Error("Saved content could not be verified against the latest server revision. Your draft is retained.");
+
+    const acceptVerifiedSave = (updated: NodeContentResponse) => {
+      if (!current(g, n, version) || !verifiesSavedContent(blocks, updated.blocks)) return false;
+      // Only a read-back matching this submitted draft counts as a saved revision.
+      if (pendingSaveAttempt?.operationId === attempt.operationId) pendingSaveAttempt = undefined;
       setContent(updated);
       setSaveState("saved");
       return true;
+    };
+
+    try {
+      await api.replaceNodeContent(g, n, {
+        blocks,
+        expectedContentRevision,
+        operationId: attempt.operationId,
+      });
+      const updated = await api.nodeContent(g, n);
+      if (acceptVerifiedSave(updated)) return true;
+      throw new Error("Saved content could not be verified against the latest server revision.");
     } catch (cause: unknown) {
+      if (!current(g, n, version)) return false;
+
+      // A connection failure may happen after PostgreSQL committed a save.
+      // Read back before retrying, so we do not silently claim a conflict or
+      // resubmit the same content under a different operationId.
+      const retryableOrConflict =
+        !(cause instanceof ApiError) ||
+        cause.status === 409 ||
+        (cause.kind === "http" && cause.status !== undefined && cause.status >= 500) ||
+        cause.kind === "network" ||
+        cause.kind === "timeout" ||
+        cause.kind === "contract";
+      if (retryableOrConflict) {
+        try {
+          const latest = await api.nodeContent(g, n);
+          if (!current(g, n, version)) return false;
+          if (acceptVerifiedSave(latest)) return true;
+        } catch {
+          // Preserve the draft and operation ID if verification is unavailable.
+        }
+      }
+
       if (!current(g, n, version)) return false;
       setSaveState("error");
       setError(cause instanceof ApiError && cause.status === 409
         ? "This step changed elsewhere. Your draft is still here. Copy your changes before reloading the latest revision."
-        : cause instanceof Error ? cause.message : "Could not save content.");
+        : retryableOrConflict
+          ? "Save could not be confirmed. Your draft is retained. Use Save now to retry the same operation."
+          : cause instanceof Error ? cause.message : "Could not save content.");
       return false;
     } finally {
       if (current(g, n, version)) setSavePending(false);
+    }
+  }
+
+  async function discardDraftAndReload() {
+    if (savePending() || structurePending() || recoveryPending()) return;
+    if (!window.confirm("Discard your unsaved draft and load the latest content from the server? Copy any changes you want to keep first. This cannot be undone.")) return;
+    const g = params.guideId;
+    const n = params.nodeId;
+    const version = generation;
+    setRecoveryPending(true);
+    setRecoveryError(undefined);
+    try {
+      const latest = await api.nodeContent(g, n);
+      if (!current(g, n, version)) return;
+      pendingSaveAttempt = undefined;
+      setContent(latest);
+      setEditorSession((value) => value + 1);
+      setDirty(false);
+      setError(undefined);
+      setSaveState("idle");
+    } catch (cause: unknown) {
+      if (current(g, n, version)) setRecoveryError(
+        cause instanceof Error ? cause.message : "Could not reload the server's content. Your draft is still here.",
+      );
+    } finally {
+      if (current(g, n, version)) setRecoveryPending(false);
     }
   }
 
@@ -138,9 +212,7 @@ export default function LearningNodeEditPage() {
       if (dirty() || savePending() || structurePending()) throw new Error("Save content changes before editing structure.");
       setStructurePending(true);
       try {
-        const result = await task();
-        if (current(g, n, version)) await reloadStructure();
-        return result;
+        return await task();
       } finally {
         if (current(g, n, version)) setStructurePending(false);
       }
@@ -177,14 +249,23 @@ export default function LearningNodeEditPage() {
               <GuideOutline searchable guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
             </aside>
             <section class="author-editor" aria-label="Content editor">
-              <Show when={params.nodeId} keyed>
-                {(_id) => <NodeContentEditor guideId={params.guideId} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} disabled={structurePending()} />}
+              <Show when={params.nodeId + ":" + editorSession()} keyed>
+                {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
+              </Show>
+              <Show when={saveState() === "error"}>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                  <Button variant="secondary" disabled={recoveryPending() || savePending() || structurePending()}
+                    onClick={() => void discardDraftAndReload()}>
+                    Reload server version (discard local edits)
+                  </Button>
+                  <Show when={recoveryError()}>{message => <FormAlert variant="error">{message()}</FormAlert>}</Show>
+                </div>
               </Show>
             </section>
             <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
               <h2 class="mb-3 font-semibold">Step settings</h2>
               <Show when={dirty()}><p class="mb-3 text-xs text-muted">Save your content edits before changing the curriculum.</p></Show>
-              <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={() => Promise.resolve()} api={structureApi()} />
+              <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={reloadStructure} api={structureApi()} />
             </aside>
           </div>
         </Match>

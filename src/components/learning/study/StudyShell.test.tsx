@@ -32,10 +32,12 @@ function renderStudy(overrides: Partial<Parameters<typeof StudyShell>[0]> = {}) 
   const view = render(() => (
     <StudyShell
       guideId={guideId}
+      client={{ request: async () => ({ nodeId: root.id, body: "", revision: "0", updatedAt: null }) }}
       guideTitle="Embedded foundations"
       node={root}
       nodes={[root, next]}
       blocks={[]}
+      contentRevision="1"
       progress={{ totalRequired: 2, completedRequired: 0, percent: 0 }}
       contentLoading={false}
       completePending={false}

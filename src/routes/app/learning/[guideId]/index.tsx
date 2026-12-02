@@ -23,6 +23,7 @@ import {
   learningEditPath,
   learningStructurePath,
   learningStudyPath,
+  learningAssessmentLibraryPath,
 } from "../../../../lib/learning/paths";
 import { createLearningPortabilityApi } from "../../../../lib/api/modules/learning-portability.api";
 import { GUIDE_EXPORT_SCOPE_HINT } from "../../../../lib/learning/learning-product-copy";
@@ -207,6 +208,7 @@ export default function LearningGuideOverviewPage() {
                             )}
                           </Show>
                           <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}>Edit guide</a>
+                          <a class="ui-button" data-variant="secondary" href={learningAssessmentLibraryPath(row.id)}>Author assessments</a>
                           <details class="guide-portability-disclosure relative max-w-full">
                             <summary class="ui-button list-none cursor-pointer" data-variant="ghost">{exportPending() ? "Exporting…" : "Export & copy"}</summary>
                             <div class="guide-portability-links mt-2 w-64 max-w-full space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
@@ -263,7 +265,7 @@ export default function LearningGuideOverviewPage() {
             </Show>
           </Match>
         </Switch>
-        <ConfirmDialog open={copyOpen()} title="Duplicate this guide?" description="Create a new private guide with supported curriculum content. Progress and attempts are not copied. Guides containing assessments may fail to duplicate in the current portable format." confirmLabel="Duplicate guide" pending={copyPending()} pendingLabel="Duplicating…" onCancel={() => setCopyOpen(false)} onConfirm={() => void duplicateGuide()} />
+        <ConfirmDialog open={copyOpen()} title="Duplicate this guide?" description="Create a new private guide with supported curriculum content. Progress and attempts are not copied. Guides with linked assessments cannot be duplicated yet because the portable format does not include assessment definitions." confirmLabel="Duplicate guide" pending={copyPending()} pendingLabel="Duplicating…" onCancel={() => setCopyOpen(false)} onConfirm={() => void duplicateGuide()} />
       </AppPageContainer>
     </LearningFeatureGate>
   );
