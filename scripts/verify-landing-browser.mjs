@@ -188,7 +188,7 @@ try {
       await target.click();
       await page.waitForURL((url) => url.pathname === "/app" || url.pathname === "/app/");
       check(await page.getByRole("main").count() > 0, "workspace navigation left no main landmark");
-      check(await page.getByRole("status", { name: "Loading page" }).count() === 0, "pending navigation feedback remained after completion");
+      await page.getByRole("status", { name: "Loading page" }).waitFor({ state: "detached" });
       await noBrowserErrors(errors, "workspace route");
     } finally { await context.close(); }
   });
