@@ -121,6 +121,9 @@ class Parser {
 
 export function parseMathSubset(source: string): MathNode | null {
   if (source.length === 0 || source.length > 8_000 || !source.trim()) return null;
+  // TeX preview is not an HTML parser: reject markup-like tags outright.
+  // Ordinary < and > comparison operators remain supported.
+  if (/<\/?[A-Za-z][^>]*>/.test(source)) return null;
   if (/[\u0000-\u001f\u007f]/.test(source.replace(/\s/g, ""))) return null;
   try {
     return new Parser(source).parse();
