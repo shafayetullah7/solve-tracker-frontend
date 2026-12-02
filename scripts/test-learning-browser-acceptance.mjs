@@ -75,11 +75,26 @@ async function login(page, email) {
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(url => url.pathname.startsWith("/app"), { timeout: 12000 });
 }
-async function check(name, fn) {
+async function check(name, fn, fatal = false) {
   stage = name;
-  await fn();
-  report.push({ name, result: "passed" });
-  console.log("PASS " + name);
+  try {
+    await fn();
+    report.push({ name, result: "passed" });
+    console.log("PASS " + name);
+  } catch (error) {
+    report.push({ name, result: "failed", error: String(error?.message ?? error) });
+    console.error("FAIL scenario " + name + ": " + error);
+    if (activePage) {
+      console.error("Browser URL: " + activePage.url());
+      try {
+        console.error("Browser body excerpt: " + (await activePage.locator("body").innerText()).slice(0, 1200));
+        await activePage.screenshot({
+          path: resolve(output, "failure-" + report.length + ".png"), fullPage: true,
+        });
+      } catch {}
+    }
+    if (fatal) throw error;
+  }
 }
 async function jsonApi(page, path) {
   const res = await page.context().request.get(base + "/api" + path,
@@ -138,7 +153,7 @@ async function run() {
       return value.nodes.length === 1 ? value : null;
     }, "root step never appeared");
     nodeId = tree.nodes[0].id;
-  });
+  }, true);
 
   await check("curriculum title discard and confirmed navigation", async () => {
     await page.goto(base + `/app/learning/${guideId}/structure?step=${nodeId}`);
@@ -224,8 +239,16 @@ async function run() {
     } finally { await stranger.close(); }
   });
 
-  assert.deepEqual(pageErrors, [], "Unexpected browser JavaScript errors");
-  console.log("PASS real-browser scenarios: " + report.length);
+  if (pageErrors.length) {
+    console.error("Browser JavaScript errors:", JSON.stringify(pageErrors));
+    report.push({ name: "browser JavaScript exceptions", result: "failed",
+      error: pageErrors.join("\\n").slice(0, 3000) });
+  }
+  console.log("Browser scenarios executed: " + report.length +
+    "; passed: " + report.filter(item => item.result === "passed").length +
+    "; failed: " + report.filter(item => item.result === "failed").length);
+  assert.equal(report.filter(item => item.result === "failed").length, 0,
+    "Real-browser acceptance found issues; see results.json and browser trace.");
 }
 try {
   await run();
