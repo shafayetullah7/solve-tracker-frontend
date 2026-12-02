@@ -37,7 +37,7 @@ describe("seoDocuments", () => {
     expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
     expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
     expect(await response.text()).toBe(
-      "User-agent: *\\nAllow: /\\nDisallow: /api/\\n\\nSitemap: https://practice.example/sitemap.xml\\n",
+      "User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://practice.example/sitemap.xml\n",
     );
   });
 
