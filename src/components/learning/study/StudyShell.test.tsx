@@ -97,7 +97,8 @@ describe("StudyShell", () => {
 
   test("separates next unfinished required step from sequential navigation", () => {
     renderStudy({ node: { ...root, completed: true }, nodes: [{ ...root, completed: true }, next] });
-    expect(screen.getByRole("link", { name: "Timers" })).toHaveAttribute("href", learningStudyPath(guideId, next.id));
+    expect(screen.getByText(/Next unfinished required step:/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Timers" }).some((link) => link.getAttribute("href") === learningStudyPath(guideId, next.id))).toBe(true);
     expect(screen.getByRole("link", { name: /Next.*Timers/ })).toBeInTheDocument();
   });
 
