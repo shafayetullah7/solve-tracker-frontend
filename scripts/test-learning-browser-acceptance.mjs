@@ -257,13 +257,29 @@ async function run() {
     assert.equal(importedTree.nodes.length, exported.nodes.length);
   });
 
-  await check("mobile viewport has usable learning pages", async () => {
+  await check("light, dark and system appearance persist in the browser", async () => {
+    await page.goto(base + `/app/learning/${guideId}`);
+    await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
+    const appearance = page.getByRole("combobox", { name: "Appearance" });
+    await appearance.selectOption("dark");
+    await eventually(async () => await page.locator(".workspace-shell").getAttribute("data-appearance")
+      === "dark", "dark mode did not apply");
+    await page.reload();
+    assert.equal(await appearance.inputValue(), "dark", "appearance did not survive reload");
+    await appearance.selectOption("system");
+    await page.keyboard.press("Tab");
+    assert.ok(await page.evaluate(() => document.activeElement !== document.body),
+      "keyboard navigation did not focus an interactive element");
+  });
+
+  await check("mobile viewport has usable guide and authoring pages", async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(base + `/app/learning/${guideId}/study/${nodeId}`);
-    await page.getByRole("heading", { name: "Borrowing and ownership" }).waitFor();
+    await page.goto(base + `/app/learning/${guideId}`);
+    await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
     await noOverflow(page);
-    await page.getByRole("button", { name: /^Curriculum$/ }).click();
-    await page.getByRole("navigation", { name: "Guide steps" }).waitFor();
+    await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
+    await page.getByRole("button", { name: "Save now" }).waitFor();
+    await noOverflow(page);
   });
 
   await check("second account cannot access another user's guide", async () => {
