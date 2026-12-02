@@ -14,6 +14,13 @@ export function LandingPage() {
       <LandingPlatforms />
       <LandingPrivacy />
       <LandingCta />
+      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-caption text-muted" aria-label="Landing footer">
+        <span>Practice · Learn, track, and solve</span>
+        <nav class="flex flex-wrap gap-4" aria-label="Landing sections">
+          <a class="hover:text-brand hover:underline" href="#landing-features-heading">Features</a>
+          <a class="hover:text-brand hover:underline" href="#landing-privacy-heading">Privacy</a>
+        </nav>
+      </footer>
     </div>
   );
 }
