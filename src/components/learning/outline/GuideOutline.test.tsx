@@ -73,6 +73,23 @@ describe("GuideOutline", () => {
     expect(view.getAllByRole("link", { name: "Content" }).length).toBe(1);
   });
 
+  test("shows required subtree progress and leaf completion indicators", async () => {
+    const nodes = fourLevelTree("Leaf step");
+    nodes[2] = { ...nodes[2]!, completed: true };
+    nodes[3] = { ...nodes[3]!, required: false, completed: true };
+    const view = render(() => <GuideOutline guideId={guideId} nodes={nodes} currentNodeId={ids[3]} />);
+    await flush();
+    expect(view.getByRole("progressbar", { name: "Level one — root completion" })).toHaveAttribute("aria-valuemax", "3");
+    expect(view.getByRole("progressbar", { name: "Level one — root completion" })).toHaveAttribute("aria-valuenow", "1");
+    expect(view.getByLabelText("Completed")).toBeInTheDocument();
+    fireEvent.click(view.getByRole("button", { name: "Collapse all" }));
+    await flush();
+    expect(view.queryByText("Leaf step")).not.toBeInTheDocument();
+    fireEvent.click(view.getByRole("button", { name: "Locate current step" }));
+    await flush();
+    expect(view.getByText("Leaf step")).toBeInTheDocument();
+  });
+
   test("very long leaf title renders without error", async () => {
     const longTitle = `${"DeepTitleSegment".repeat(15)}-end`;
     const nodes = fourLevelTree(longTitle);
