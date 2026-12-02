@@ -22,7 +22,7 @@ describe("LandingPlatforms", () => {
     await waitFor(() => expect(screen.getByText(/couldn't refresh the full platform list/i)).toBeInTheDocument());
     expect(screen.getByRole("link", { name: /AtCoder.*opens in a new tab/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(screen.getByRole("img", { name: "SPOJ" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument());
     expect(listPlatforms).toHaveBeenCalledTimes(2);
   });
 });
