@@ -30,6 +30,40 @@ describe("seoDocuments", () => {
     expect(robots).toContain("Sitemap: https://practice.example/sitemap.xml");
     expect(robots).not.toContain("Disallow: /app");
   });
+  test("serves one complete robots policy using only the trusted configured origin", async () => {
+    vi.stubEnv("VITE_PUBLIC_SITE_URL", "https://practice.example");
+    const response = await request("/robots.txt");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(await response.text()).toBe(
+      "User-agent: *\\nAllow: /\\nDisallow: /api/\\n\\nSitemap: https://practice.example/sitemap.xml\\n",
+    );
+  });
+
+  test("sitemap contains only the canonical indexable homepage", async () => {
+    vi.stubEnv("VITE_PUBLIC_SITE_URL", "https://practice.example");
+    const response = await request("/sitemap.xml");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/xml; charset=utf-8");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
+    const xml = await response.text();
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(xml.match(/<url>/g)).toHaveLength(1);
+    expect(xml).toContain("<loc>https://practice.example/</loc>");
+    expect(xml).not.toContain("http://untrusted.example");
+  });
+
+  test.each(["/robots.txt", "/sitemap.xml"])("%s GET and HEAD agree on headers", async (path) => {
+    vi.stubEnv("VITE_PUBLIC_SITE_URL", "https://practice.example");
+    const get = await request(path);
+    const head = await request(path, "HEAD");
+    expect(head.status).toBe(get.status);
+    expect(head.headers.get("content-type")).toBe(get.headers.get("content-type"));
+    expect(head.headers.get("cache-control")).toBe(get.headers.get("cache-control"));
+    expect(await head.text()).toBe("");
+  });
+
   test("supports HEAD and rejects writes", async () => {
     vi.stubEnv("VITE_PUBLIC_SITE_URL", "https://practice.example");
     expect(await (await request("/sitemap.xml", "HEAD")).text()).toBe("");
