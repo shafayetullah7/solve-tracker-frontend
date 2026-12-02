@@ -17,15 +17,15 @@ export function PrivateNodeNotes(props: { guideId: string; nodeId: string; clien
   onCleanup(() => { active = false; });
 
   createEffect(
-    () => [props.guideId, props.nodeId, props.client] as const,
-    ([guideId, nodeId]) => {
+    () => [props.guideId, props.nodeId, api()] as const,
+    ([guideId, nodeId, notesApi]) => {
       const controller = new AbortController();
       setNote(undefined);
       setBody('');
       setError('');
       setNotice('');
       setLoading(true);
-      void api().get(guideId, nodeId, controller.signal).then(value => {
+      void notesApi.get(guideId, nodeId, controller.signal).then(value => {
         if (controller.signal.aborted) return;
         setNote(value);
         setBody(value.body);
@@ -35,7 +35,7 @@ export function PrivateNodeNotes(props: { guideId: string; nodeId: string; clien
       }).finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
-      onCleanup(() => controller.abort());
+      return () => controller.abort();
     },
   );
 
