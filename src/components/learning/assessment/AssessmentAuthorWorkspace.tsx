@@ -2,6 +2,11 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show
 import { useBeforeLeave } from '@solidjs/router';
 import type { ApiClient } from '../../../lib/api/client';
 import { ApiError } from '../../../lib/api/errors';
+import { useAuth } from '../../../lib/auth/context';
+import {
+  assessmentRecoveryKey, readAssessmentRecovery, removeAssessmentRecovery,
+  saveAssessmentRecovery, type RecoveredAssessmentDraft,
+} from '../../../lib/learning/assessment-draft-recovery';
 import {
   createLearningAssessmentAuthorApi, type AuthorAssessment, type QuestionInput,
 } from '../../../lib/api/modules/learning-assessment-author.api';
@@ -84,6 +89,11 @@ export function AssessmentAuthorWorkspace(props: {
   guideId: string; assessmentId: string; client: ApiClient;
 }) {
   const api = createMemo(() => createLearningAssessmentAuthorApi(props.client));
+  const auth = useAuth();
+  const recoveryKey = () => {
+    const ownerId = auth?.user()?.id;
+    return ownerId ? assessmentRecoveryKey(ownerId, props.guideId, props.assessmentId) : undefined;
+  };
   const [assessment, setAssessment] = createSignal<AuthorAssessment>();
   const [rows, setRows] = createSignal<Editable[]>([]);
   const [baseline, setBaseline] = createSignal('[]');
@@ -98,6 +108,7 @@ export function AssessmentAuthorWorkspace(props: {
   const [reload, setReload] = createSignal(0);
   const [refreshing, setRefreshing] = createSignal(false);
   const [publishUncertain, setPublishUncertain] = createSignal(false);
+  const [recovery, setRecovery] = createSignal<RecoveredAssessmentDraft>();
   const dirty = createMemo(() => JSON.stringify(rows().map(row => row.question)) !== baseline());
   const selectedRow = () => rows()[selected()];
   const current = () => selectedRow()?.question;
@@ -125,6 +136,8 @@ export function AssessmentAuthorWorkspace(props: {
         publishRetry = undefined;
         setPublishUncertain(false);
         setAssessment(row);
+        const key = recoveryKey();
+        setRecovery(key ? readAssessmentRecovery(key) : undefined);
         setRows(prepared);
         setBaseline(JSON.stringify(prepared.map(item => item.question)));
         setRenameText(row.title);
@@ -141,6 +154,48 @@ export function AssessmentAuthorWorkspace(props: {
     },
   );
   onCleanup(() => { alive = false; });
+
+  // Only store private answer keys in tab-scoped storage and only when an
+  // authenticated owner is known. Never replace an older recoverable copy
+  // while it is awaiting an explicit restore/discard decision.
+  createEffect(() => {
+    if (state() !== 'ready' || recovery()) return;
+    const key = recoveryKey();
+    const row = assessment();
+    if (!key || !row) return;
+    const draft = rows().map(item => item.question);
+    if (dirty()) saveAssessmentRecovery(key, row.draftFingerprint, draft);
+    else removeAssessmentRecovery(key);
+  });
+
+  function dismissRecovery() {
+    const key = recoveryKey();
+    if (key) removeAssessmentRecovery(key);
+    setRecovery(undefined);
+  }
+
+  function restoreRecovery() {
+    const saved = recovery();
+    const row = assessment();
+    if (!saved || !row || saved.fingerprint !== row.draftFingerprint) return;
+    try {
+      // Check the structure before allowing persisted browser data into the editor.
+      const prepared = readQuestions({
+        ...row,
+        draftQuestions: saved.questions.map((question, position) => ({
+          ...question,
+          id: crypto.randomUUID(),
+          position,
+        })) as AuthorAssessment['draftQuestions'],
+      });
+      setRows(prepared);
+      setSelected(0);
+      setMessage('Recovered unsaved questions. Review and save them to the server.');
+      dismissRecovery();
+    } catch {
+      setError('The recovered draft could not be read safely. Discard the copy to continue.');
+    }
+  }
 
   useBeforeLeave((event) => {
     if (!dirty() && !pending()) return;
@@ -378,6 +433,23 @@ export function AssessmentAuthorWorkspace(props: {
         <Button variant="secondary" onClick={() => setReload(value => value + 1)}>Retry loading</Button>
       </Show>
       <Show when={state() === 'ready' && assessment()}>
+        <Show when={recovery()}>
+          {(saved) => (
+            <div role="status" class="space-y-2 rounded-panel border border-line bg-surface-muted p-4">
+              <p class="font-medium">Unsaved questions were found in this browser tab.</p>
+              <p class="text-sm text-muted">
+                {saved().fingerprint === assessment()?.draftFingerprint
+                  ? 'Restore them to the editor or discard this browser copy.'
+                  : 'The server draft has changed since this copy was saved. To prevent overwriting newer work, this copy cannot be restored automatically.'}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <Button variant="secondary" disabled={saved().fingerprint !== assessment()?.draftFingerprint}
+                  onClick={restoreRecovery}>Restore unsaved questions</Button>
+                <Button variant="ghost" onClick={dismissRecovery}>Discard browser copy</Button>
+              </div>
+            </div>
+          )}
+        </Show>
         <header class="space-y-3">
           <p class="text-xs font-semibold uppercase tracking-widest text-muted">Assessment authoring · Private guide</p>
           <h1 class="text-3xl font-semibold tracking-tight">{assessment()?.title}</h1>
