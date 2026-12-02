@@ -28,6 +28,7 @@ export function LandingPlatformTile(props: { cell: LandingPlatformCell }) {
           title={props.cell.name}
         >
           {mark}
+          <span class="sr-only"> (opens in a new tab)</span>
         </a>
       )}
     </Show>
