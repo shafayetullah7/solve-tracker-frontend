@@ -41,7 +41,14 @@ function AppRouterContent(props: ParentProps) {
       if (!menuPanel?.contains(event.target) && !menuButton?.contains(event.target)) closeMenu();
     };
     const breakpoint = window.matchMedia("(min-width: 640px)");
-    const onBreakpointChange = () => { if (breakpoint.matches) closeMenu(); };
+    const onBreakpointChange = () => {
+      if (!breakpoint.matches || !mobileMenuOpen()) return;
+      const hadMenuFocus = menuPanel?.contains(document.activeElement) ?? false;
+      closeMenu();
+      if (hadMenuFocus) {
+        queueMicrotask(() => document.querySelector<HTMLElement>('nav[aria-label="Main navigation"] .workspace-appearance')?.focus());
+      }
+    };
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
     breakpoint.addEventListener("change", onBreakpointChange);
@@ -85,7 +92,7 @@ function AppRouterContent(props: ParentProps) {
                 class="inline-flex size-11 shrink-0 items-center justify-center rounded-control border border-line text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 aria-label={mobileMenuOpen() ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={mobileMenuOpen()}
-                aria-controls="guest-mobile-navigation"
+                aria-controls={mobileMenuOpen() ? "guest-mobile-navigation" : undefined}
                 onClick={() => {
                   if (mobileMenuOpen()) {
                     closeMenu(true);
