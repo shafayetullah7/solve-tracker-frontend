@@ -14,6 +14,16 @@ Use the official Solid 2 start-mode APIs first: https://docs.solidjs.com/referen
 ## SEO
 Indexable pages deliver complete meaningful primary content, semantic headings, crawlable links and unique title/description in initial HTML without JS or auth/API dependency for static content. Trusted configured HTTPS public origin for canonical, OG, sitemap; fail production build/config on invalid origin rather than trust Host. Appropriate OG/Twitter and accurate structured data; no duplicate/conflicting head tags. Sitemap contains only canonical indexable successful URLs; absolute sitemap URL in robots. Use initial HTML or X-Robots-Tag noindex for non-indexable documents; robots disallow is not a deindex mechanism. Preserve real 404/410 and 5xx for public missing/error pages, appropriate redirects; no universal 200 SPA fallback for unknown public paths. Preserve existing share-only privacy; no profile indexing without explicit approval. Verify raw response, JS-disabled content, metadata, links, canonical, status, sitemap and mobile rendering.
 
+### Current implementation and release gate
+
+The current production build uses Solid 2 Start-mode Node SSR (`dist/server/node.js`). The static-first/CSR/optional-SSR policy above is a **target**, not a completed rendering migration. Do not switch delivery modes just to satisfy this policy without verifying the supported framework APIs and SEO behavior.
+
+Today, only `/` is indexable and included in `/sitemap.xml`; authenticated routes, auth pages, and existing public people/topic routes remain non-indexable. `config/seo-middleware.ts` is the sole authority for `/robots.txt` and `/sitemap.xml` (there is no static `public/robots.txt`). Canonical, Open Graph, JSON-LD, and sitemap URLs use the build-time `VITE_PUBLIC_SITE_URL`; production must use its actual HTTPS origin, and a changed origin requires a rebuild.
+
+After building and starting the Node server, run `pnpm verify:seo` for the production HTTP SEO contract or `node scripts/verify-deploy.mjs` for SSR and SEO checks together. Set `BASE_URL` to the reachable server under test and `VITE_PUBLIC_SITE_URL` (or verifier-only `SEO_PUBLIC_ORIGIN`) to the origin embedded at build time. The CI workflow `.github/workflows/production-seo-qa.yml` tests those responses using a test origin; it does not establish live-site indexing, search rankings, HTTPS edge redirects, or Core Web Vitals.
+
+For any newly approved indexable route, update the explicit sitemap allowlist, route metadata and initial HTML, then extend the HTTP contract checks. Public visibility alone does not authorize indexing.
+
 ## Auth and privacy
 Marketing HTML independent of session and backend health. No per-request auth probe for static pages. CSR establishes session before protected fetches; preserve HttpOnly cookies, CSRF/origin, same-origin API, one refresh coordinator, safe return paths, account epoch, logout/cross-tab invalidation. No private content or account identity in reusable shell, static output or shared cache. Preserve safe loading/unavailable states; no protected content flash, login loop or incorrect anonymous redirect during recovery. Server authorization is mandatory. Any retained server auth probe has explicit timeout/abort and measured benefit.
 
