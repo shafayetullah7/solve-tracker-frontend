@@ -241,6 +241,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
           nodes={props.tree.nodes}
           currentNodeId={props.selectedId}
           onSelect={selectStep}
+          onNavigate={allowNavigation}
           showActions
         />
       </div>
