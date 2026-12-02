@@ -26,7 +26,7 @@ function AppRouterContent(props: ParentProps) {
 
   createEffect(
     () => location.pathname,
-    () => setMobileMenuOpen(false),
+    () => { setMobileMenuOpen(false); },
   );
 
   onSettled(() => {
