@@ -320,11 +320,12 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   function insertUploadedImage(block: Extract<DraftBlock, { type: "image" }>, previewUrl: string) {
     // The media upload receipt is validated by ImageUploadPanel.
     // Never modify the lesson when the editor became disabled during upload.
-    if (busy() || blocks().length >= 200 || !imageUploadAvailable()) return;
+    if (busy() || blocks().length >= 200 || !imageUploadAvailable()) return false;
     setImagePreviews((current) => ({ ...current, [block.payload.mediaId]: previewUrl }));
     setKeys((current) => [...current, nextKey++]);
     setBlocks((current) => [...current, block]);
     setShowImageUpload(false);
+    return true;
   }
 
   function duplicateAt(index: number) {
