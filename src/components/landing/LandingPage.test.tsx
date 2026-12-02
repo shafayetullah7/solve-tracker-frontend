@@ -1,5 +1,7 @@
-import { cleanup, render, screen, waitFor } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { createSignal } from "solid-js";
+import type { AuthStatus } from "../../lib/auth/context";
 import { LANDING_HERO, LANDING_PREVIEW_ARIA } from "./landing-copy";
 import { LandingPage } from "./LandingPage";
 import { landingPlatformListFixture } from "./landing-platforms-fixture";
@@ -27,5 +29,26 @@ describe("LandingPage", () => {
     expect(screen.queryByRole("link", { name: /create account/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /sign in/i })).toBeNull();
     expect(screen.getByText("Continue your learning")).toBeInTheDocument();
+  });
+  test("updates mounted landing CTAs when the session resolves or becomes unavailable", async () => {
+    const [status, setStatus] = createSignal<AuthStatus>("checking");
+    const retryBootstrap = vi.fn().mockResolvedValue(undefined);
+    render(() => (
+      <LandingTestAuth value={landingAuthStub({ status, retryBootstrap })}>
+        <LandingPage />
+      </LandingTestAuth>
+    ));
+    expect(screen.getByRole("status", { name: "" })).toHaveTextContent("Checking your session");
+    expect(screen.queryByRole("link", { name: /create account/i })).toBeNull();
+    setStatus("authenticated");
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Open workspace" })).toHaveLength(2));
+    expect(screen.getByText("Continue your learning")).toBeInTheDocument();
+    setStatus("anonymous");
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Create account" })).toHaveLength(2));
+    setStatus("unavailable");
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Retry session" })).toHaveLength(1));
+    expect(screen.queryByRole("link", { name: /create account/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry session" }));
+    expect(retryBootstrap).toHaveBeenCalledTimes(1);
   });
 });
