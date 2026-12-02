@@ -67,6 +67,7 @@ describe("GuideStructureWorkspace unsaved title protection", () => {
     fireEvent.click(screen.getByRole("button", { name: /Second step/ }));
     expect(confirm).toHaveBeenCalledOnce();
     expect(onSelect).toHaveBeenCalledWith(ids[1]);
+    await flush();
     expect(selected()).toBe(ids[1]);
     expect(screen.getByLabelText("Step title")).toHaveValue("Second step");
   });
