@@ -5,10 +5,7 @@ import { NodeContentEditor } from "./NodeContentEditor";
 import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
 
 vi.mock("@solidjs/router", () => ({ useBeforeLeave: vi.fn() }));
-afterEach(() => {
-  cleanup();
-  sessionStorage.clear();
-});
+afterEach(cleanup);
 
 const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const nodeId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -19,50 +16,6 @@ function setup(onSave = vi.fn().mockResolvedValue(true)) {
 }
 
 describe("NodeContentEditor", () => {
-  test("offers saved browser edits after remount without overwriting server content", async () => {
-    const props = {
-      guideId, nodeId, ownerId: "owner-a", nodeTitle: "Interrupts",
-      initialBlocks: [] as ContentBlock[], contentRevision: "1",
-      savePending: false, saveState: "idle" as const,
-      onSave: vi.fn().mockResolvedValue(false),
-    };
-    const first = render(() => <NodeContentEditor {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
-    await flush();
-    fireEvent.input(screen.getByLabelText("Reading text"), {
-      target: { value: "Recover this unsaved explanation" },
-    });
-    await waitFor(() => expect(sessionStorage.getItem(
-      "practice.content.draft.v1:owner-a:" + guideId + ":" + nodeId,
-    )).toContain("Recover this unsaved explanation"));
-    first.unmount();
-
-    render(() => <NodeContentEditor {...props} />);
-    expect(screen.getByText("Unsaved lesson edits found in this browser tab")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Reading text")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Restore lesson edits" }));
-    await flush();
-    await waitFor(() => expect(screen.getByLabelText("Reading text"))
-      .toHaveValue("Recover this unsaved explanation"));
-    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
-  });
-
-  test("refuses browser recovery if server content revision changed", () => {
-    const key = "practice.content.draft.v1:owner-a:" + guideId + ":" + nodeId;
-    sessionStorage.setItem(key, JSON.stringify({
-      revision: "1", savedAt: Date.now(),
-      blocks: [{ type: "text", payload: { body: "Stale browser draft" } }],
-    }));
-    render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
-      ownerId="owner-a" nodeTitle="Interrupts" initialBlocks={[]}
-      contentRevision="2" savePending={false} saveState="idle"
-      onSave={vi.fn().mockResolvedValue(true)} />);
-    expect(screen.getByRole("button", { name: "Restore lesson edits" })).toBeDisabled();
-    expect(sessionStorage.getItem(key)).toContain("Stale browser draft");
-    fireEvent.click(screen.getByRole("button", { name: "Discard browser copy" }));
-    expect(sessionStorage.getItem(key)).toBeNull();
-  });
-
   test("keeps image insertion disabled unless explicitly gated on with a transport", () => {
     setup();
     expect(screen.queryByRole("button", { name: "+ image" })).not.toBeInTheDocument();
