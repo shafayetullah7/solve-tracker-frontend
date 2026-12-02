@@ -95,6 +95,12 @@ describe("StudyShell", () => {
     expect(screen.getByText("Not completed")).toBeInTheDocument();
   });
 
+  test("separates next unfinished required step from sequential navigation", () => {
+    renderStudy({ node: { ...root, completed: true }, nodes: [{ ...root, completed: true }, next] });
+    expect(screen.getByRole("link", { name: "Timers" })).toHaveAttribute("href", learningStudyPath(guideId, next.id));
+    expect(screen.getByRole("link", { name: /Next.*Timers/ })).toBeInTheDocument();
+  });
+
   test("keeps content available after resume persistence fails", () => {
     renderStudy({ resumeWarning: "Reading position could not be saved." });
     expect(screen.getByText("Reading position could not be saved.")).toBeInTheDocument();
