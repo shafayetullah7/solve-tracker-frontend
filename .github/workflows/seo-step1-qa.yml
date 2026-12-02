@@ -1,0 +1,47 @@
+name: SEO Step 1 verification
+on:
+  push:
+    branches: [fix/production-seo-hardening]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_PUBLIC_SITE_URL: https://practice.example
+      API_PROXY_TARGET: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: |
+          npm install --global pnpm@12.18.0
+          pnpm install --frozen-lockfile
+      - name: Run SEO contract tests
+        run: pnpm exec vitest run config/seo-middleware.test.ts
+      - name: Typecheck and lint
+        run: |
+          pnpm typecheck
+          pnpm lint
+      - name: Production build
+        run: pnpm build
+      - name: Check production robots and sitemap response
+        run: |
+          node dist/server/node.js > /tmp/seo-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3001/robots.txt -o /tmp/robots-result.txt; then break; fi
+            sleep 1
+          done
+          cat /tmp/robots-result.txt
+          grep -Fx 'Sitemap: https://practice.example/sitemap.xml' /tmp/robots-result.txt
+          grep -Fx 'Disallow: /api/' /tmp/robots-result.txt
+          curl -fsS http://127.0.0.1:3001/sitemap.xml -o /tmp/sitemap-result.xml
+          grep -F '<loc>https://practice.example/</loc>' /tmp/sitemap-result.xml
+          if grep -q 'untrusted' /tmp/sitemap-result.xml; then exit 1; fi
