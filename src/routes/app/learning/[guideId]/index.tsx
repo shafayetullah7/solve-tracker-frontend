@@ -201,7 +201,7 @@ export default function LearningGuideOverviewPage() {
                           <Show when={nextStep()}>
                             {(step) => (
                               <a class="ui-button" data-variant="primary" href={learningStudyPath(row.id, step().id)}>
-                                {nextSelection().reason === "review" ? "Review guide" : nextSelection().reason === "resume" ? "Continue studying" : "Study next step"}
+                                {nextSelection().reason === "review" ? "Review guide" : nextSelection().reason === "resume" ? "Continue studying" : nextSelection().reason === "optional" ? "Explore guide" : "Study next step"}
                               </a>
                             )}
                           </Show>
@@ -246,7 +246,7 @@ export default function LearningGuideOverviewPage() {
                           <Show when={nextStep()}>
                             {(step) => (
                               <section class="rounded-panel border border-line bg-surface p-5">
-                                <p class="text-xs font-semibold uppercase tracking-widest text-muted">{nextSelection().reason === "review" ? "All required steps complete" : nextSelection().reason === "resume" ? "Resume point" : "Next required step"}</p>
+                                <p class="text-xs font-semibold uppercase tracking-widest text-muted">{nextSelection().reason === "review" ? "All required steps complete" : nextSelection().reason === "resume" ? "Resume point" : nextSelection().reason === "optional" ? "Optional curriculum" : "Next required step"}</p>
                                 <a class="mt-2 block break-words text-lg font-semibold text-brand hover:underline" href={learningStudyPath(row.id, step().id)}>{step().title} →</a>
                                 <Show when={nextSelection().reason === "review"}><p class="mt-2 text-sm text-muted">Your required curriculum is complete. Review any step whenever you like.</p></Show>
                                 <Show when={enrollment()?.lastActivityAt}>
