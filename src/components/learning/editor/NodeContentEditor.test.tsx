@@ -38,6 +38,7 @@ describe("NodeContentEditor", () => {
         savePending={false} saveState="idle" onSave={save}
         imageUploadsEnabled uploadImage={uploadImage} />);
       fireEvent.click(screen.getByRole("button", { name: "+ image" }));
+      await flush();
       const chosen = new File(["image-data"], "image.png", { type: "image/png" });
       fireEvent.change(screen.getByLabelText("Image file"), {
         target: { files: [chosen] },
@@ -120,6 +121,7 @@ describe("NodeContentEditor", () => {
     fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), {
       target: { value: "Ownership and borrowing" },
     });
+    await flush();
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
     await flush();
     const inputs = screen.getAllByRole("textbox", { name: "Reading text" }) as HTMLTextAreaElement[];
@@ -302,7 +304,7 @@ describe("NodeContentEditor", () => {
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
     await flush();
-    expect(screen.getByRole("math", { name: "Pythagorean equation" })).toBeInTheDocument();
+    expect(screen.getByRole("math", { name: "Pythagorean equation" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Save now" }));
@@ -331,11 +333,13 @@ describe("NodeContentEditor", () => {
     fireEvent.input(screen.getByRole("textbox", { name: "Diagram title" }), {
       target: { value: "Hardware flow" },
     });
+    await flush();
     fireEvent.click(screen.getByRole("button", { name: "Add node" }));
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Node label 2" }), {
       target: { value: "Check input" },
     });
+    await flush();
     fireEvent.click(screen.getByRole("button", { name: "Add connection" }));
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
