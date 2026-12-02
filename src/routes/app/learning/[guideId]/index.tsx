@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
 import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { GuideOutline } from "../../../../components/learning/outline/GuideOutline";
+import { GuideSectionProgress } from "../../../../components/learning/outline/GuideSectionProgress";
 import { LearningFeatureGate } from "../../../../components/learning/LearningFeatureGate";
 import { Button } from "../../../../components/ui/Button";
 import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
@@ -17,6 +18,7 @@ import {
   type TreeResponse,
 } from "../../../../lib/api/modules/learning-guides.api";
 import { completionMode } from "../../../../lib/learning/completion-modes";
+import { chooseGuideNextStep } from "../../../../lib/learning/guide-next-step";
 import {
   learningGuidePath,
   learningLibraryPath,
@@ -110,12 +112,8 @@ export default function LearningGuideOverviewPage() {
     }
   }
 
-  const nextStep = () => {
-    const nodes = tree()?.nodes ?? [];
-    return nodes.find((node) => node.id === enrollment()?.resumeNodeId)
-      ?? nodes.find((node) => node.required && !node.completed)
-      ?? nodes[0];
-  };
+  const nextSelection = () => chooseGuideNextStep(tree()?.nodes ?? [], enrollment()?.resumeNodeId);
+  const nextStep = () => nextSelection().node;
 
   async function downloadExport(format: "json" | "markdown") {
     const id = params.guideId;
@@ -203,7 +201,7 @@ export default function LearningGuideOverviewPage() {
                           <Show when={nextStep()}>
                             {(step) => (
                               <a class="ui-button" data-variant="primary" href={learningStudyPath(row.id, step().id)}>
-                                {nodes.progress.percent === 100 ? "Review guide" : enrollment()?.resumeNodeId === step().id ? "Continue studying" : "Start studying"}
+                                {nextSelection().reason === "review" ? "Review guide" : nextSelection().reason === "resume" ? "Continue studying" : "Study next step"}
                               </a>
                             )}
                           </Show>
@@ -248,14 +246,16 @@ export default function LearningGuideOverviewPage() {
                           <Show when={nextStep()}>
                             {(step) => (
                               <section class="rounded-panel border border-line bg-surface p-5">
-                                <p class="text-xs font-semibold uppercase tracking-widest text-muted">{enrollment()?.resumeNodeId === step().id ? "Resume point" : "Suggested next step"}</p>
+                                <p class="text-xs font-semibold uppercase tracking-widest text-muted">{nextSelection().reason === "review" ? "All required steps complete" : nextSelection().reason === "resume" ? "Resume point" : "Next required step"}</p>
                                 <a class="mt-2 block break-words text-lg font-semibold text-brand hover:underline" href={learningStudyPath(row.id, step().id)}>{step().title} →</a>
+                                <Show when={nextSelection().reason === "review"}><p class="mt-2 text-sm text-muted">Your required curriculum is complete. Review any step whenever you like.</p></Show>
                                 <Show when={enrollment()?.lastActivityAt}>
                                   <p class="mt-2 text-xs text-muted">Last studied {new Date(enrollment()!.lastActivityAt!).toLocaleDateString()}</p>
                                 </Show>
                               </section>
                             )}
                           </Show>
+                          <GuideSectionProgress guideId={row.id} nodes={nodes.nodes} />
                         </aside>
                       </div>
                     </div>
