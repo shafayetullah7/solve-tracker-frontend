@@ -25,21 +25,66 @@ function base(guideId: string, assessmentId?: string) {
     throw new ApiError('contract', 'Invalid assessment identifier.');
   return `/learning/guides/${guideId}/assessments` + (assessmentId ? `/${assessmentId}` : '');
 }
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isDraftQuestion(value: unknown): value is DraftQuestion {
+  if (!isRecord(value) || typeof value.id !== 'string' || !uuid.test(value.id) ||
+    !Number.isInteger(value.position) || (value.position as number) < 0 ||
+    !Number.isInteger(value.points) || (value.points as number) < 1 || (value.points as number) > 100 ||
+    !isRecord(value.prompt) || typeof value.prompt.stem !== 'string' ||
+    !value.prompt.stem.trim() || value.prompt.stem.length > 4000 ||
+    !isRecord(value.gradingConfig)) return false;
+
+  if (value.kind === 'true_false') {
+    return typeof value.gradingConfig.correctValue === 'boolean';
+  }
+  if (value.kind === 'numerical') {
+    return (value.prompt.unit === undefined || (typeof value.prompt.unit === 'string' && value.prompt.unit.length <= 100)) &&
+      Number.isSafeInteger(value.gradingConfig.correctValueScaled) &&
+      Number.isSafeInteger(value.gradingConfig.toleranceScaled) &&
+      (value.gradingConfig.toleranceScaled as number) >= 0;
+  }
+  if (value.kind !== 'single_choice' && value.kind !== 'multiple_choice') return false;
+  const options = value.prompt.options;
+  if (!Array.isArray(options) || options.length < 2 || options.length > 20 ||
+      !options.every(option => isRecord(option) && typeof option.id === 'string' &&
+        uuid.test(option.id) && typeof option.label === 'string' &&
+        option.label.trim().length > 0 && option.label.length <= 500)) return false;
+  const optionIds = options.map(option => option.id as string);
+  if (new Set(optionIds).size !== optionIds.length) return false;
+  if (value.kind === 'single_choice') {
+    return typeof value.gradingConfig.correctOptionId === 'string' &&
+      optionIds.includes(value.gradingConfig.correctOptionId);
+  }
+  const correct = value.gradingConfig.correctOptionIds;
+  return Array.isArray(correct) && correct.length > 0 &&
+    correct.every(id => typeof id === 'string' && optionIds.includes(id)) &&
+    new Set(correct).size === correct.length;
+}
+
+function isListedAssessment(value: unknown): value is ListedAssessment {
+  return isRecord(value) && typeof value.id === 'string' && uuid.test(value.id) &&
+    typeof value.title === 'string' && value.title.trim().length > 0 && value.title.length <= 200 &&
+    (value.activeRevisionId === null || (typeof value.activeRevisionId === 'string' && uuid.test(value.activeRevisionId))) &&
+    Number.isInteger(value.questionCount) && (value.questionCount as number) >= 0 && (value.questionCount as number) <= 100;
+}
+
 function decode(value: unknown): AuthorAssessment {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new ApiError('contract', 'Invalid author assessment.');
   const data = value as Record<string, unknown>;
   if (typeof data.id !== 'string' || !uuid.test(data.id) ||
       typeof data.guideId !== 'string' || !uuid.test(data.guideId) ||
-      typeof data.title !== 'string' ||
-      !(data.activeRevisionId === null || typeof data.activeRevisionId === 'string') ||
+      typeof data.title !== 'string' || !data.title.trim() || data.title.length > 200 ||
+      !(data.activeRevisionId === null || (typeof data.activeRevisionId === 'string' && uuid.test(data.activeRevisionId))) ||
       typeof data.draftRevisionId !== 'string' || !uuid.test(data.draftRevisionId) ||
       typeof data.draftFingerprint !== 'string' || !fingerprint.test(data.draftFingerprint) ||
       !Array.isArray(data.draftQuestions) || data.draftQuestions.length > 100 ||
-      !data.draftQuestions.every(q => q && typeof q.id === 'string' &&
-        typeof q.kind === 'string' && typeof q.position === 'number' &&
-        q.prompt && typeof q.prompt === 'object' && q.gradingConfig &&
-        typeof q.gradingConfig === 'object' && typeof q.points === 'number'))
+      !data.draftQuestions.every(isDraftQuestion) ||
+      new Set(data.draftQuestions.map((q: DraftQuestion) => q.id)).size !== data.draftQuestions.length ||
+      new Set(data.draftQuestions.map((q: DraftQuestion) => q.position)).size !== data.draftQuestions.length)
     throw new ApiError('contract', 'Invalid author assessment.');
   return data as AuthorAssessment;
 }
@@ -49,7 +94,8 @@ export function createLearningAssessmentAuthorApi(client: ApiClient) {
     async list(guideId: string, signal?: AbortSignal): Promise<ListedAssessment[]> {
       const data = await client.request({ path: base(guideId), signal, recoverAuth: true });
       if (!data || typeof data !== 'object' || Array.isArray(data) ||
-        !Array.isArray((data as { items?: unknown }).items))
+        !Array.isArray((data as { items?: unknown }).items) ||
+        !(data as { items: unknown[] }).items.every(isListedAssessment))
         throw new ApiError('contract', 'Invalid assessment list.');
       return (data as { items: ListedAssessment[] }).items;
     },
