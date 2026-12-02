@@ -11,10 +11,14 @@ export function chooseGuideNextStep(
   resumeNodeId: string | null | undefined,
 ): GuideNextStep {
   if (nodes.length === 0) return { node: undefined, reason: "empty" };
-  if (!nodes.some((node) => node.required)) return { node: nodes[0], reason: "optional" };
+  const resume = nodes.find((node) => node.id === resumeNodeId);
+  if (!nodes.some((node) => node.required)) {
+    return resume && !resume.completed
+      ? { node: resume, reason: "resume" }
+      : { node: nodes.find((node) => !node.completed) ?? nodes[0], reason: "optional" };
+  }
   const incomplete = nodes.find((node) => node.required && !node.completed);
   if (!incomplete) return { node: nodes[0], reason: "review" };
-  const resume = nodes.find((node) => node.id === resumeNodeId);
   if (resume && !resume.completed) return { node: resume, reason: "resume" };
   return { node: incomplete, reason: "required" };
 }
