@@ -77,7 +77,7 @@ export const LANDING_FEATURES = {
 
 export const LANDING_PLATFORMS = {
   sectionAriaLabel: "Supported coding judges",
-  gridLoadError: "We couldn't load the full list right now.",
+  gridLoadError: "We couldn't refresh the full platform list. Showing common supported judges.",
 } as const;
 
 export const LANDING_PRIVACY = {
