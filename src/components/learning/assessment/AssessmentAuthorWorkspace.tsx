@@ -96,6 +96,7 @@ export function AssessmentAuthorWorkspace(props: {
   const [feedbackPolicy, setFeedbackPolicy] = createSignal<'never' | 'after_submit'>('after_submit');
   const [renameText, setRenameText] = createSignal('');
   const [reload, setReload] = createSignal(0);
+  const [refreshing, setRefreshing] = createSignal(false);
   const dirty = createMemo(() => JSON.stringify(rows().map(row => row.question)) !== baseline());
   const selectedRow = () => rows()[selected()];
   const current = () => selectedRow()?.question;
@@ -105,7 +106,11 @@ export function AssessmentAuthorWorkspace(props: {
     () => [props.guideId, props.assessmentId, props.client, reload()] as const,
     ([guideId, assessmentId]) => {
       const controller = new AbortController();
-      setState('loading');
+      // On a reload, keep the existing draft visible until the replacement
+      // arrives. A failed refresh must not hide unsaved authoring work.
+      const hadDraft = state() === 'ready' && Boolean(assessment());
+      if (!hadDraft) setState('loading');
+      setRefreshing(hadDraft);
       setError('');
       setMessage('');
       void api().get(guideId, assessmentId, controller.signal).then(row => {
@@ -116,11 +121,13 @@ export function AssessmentAuthorWorkspace(props: {
         setBaseline(JSON.stringify(prepared.map(item => item.question)));
         setRenameText(row.title);
         setSelected(0);
+        setRefreshing(false);
         setState('ready');
       }).catch(cause => {
         if (!alive || controller.signal.aborted) return;
         setError(cause instanceof Error ? cause.message : 'Unable to load assessment draft.');
-        setState('error');
+        setRefreshing(false);
+        if (!hadDraft) setState('error');
       });
       onCleanup(() => controller.abort());
     },
@@ -499,11 +506,11 @@ export function AssessmentAuthorWorkspace(props: {
             <Button disabled={!dirty() || Boolean(pending())} onClick={() => void save()}>
               {pending() === 'save' ? 'Saving…' : 'Save draft questions'}
             </Button>
-            <Button variant="secondary" disabled={Boolean(pending())}
+            <Button variant="secondary" disabled={Boolean(pending()) || refreshing()}
               onClick={() => {
                 if (dirty() && !window.confirm('Discard local unsaved questions and reload?')) return;
                 setReload(value => value + 1);
-              }}>Reload draft</Button>
+              }}>{refreshing() ? 'Reloading…' : 'Reload draft'}</Button>
             <label class="space-y-1 text-sm">Passing score (%)
               <input disabled={Boolean(pending())} class="ui-field block w-28" type="number" min="0" max="100" step="1"
                 value={passing()} onInput={event => setPassing(event.currentTarget.value)} />
