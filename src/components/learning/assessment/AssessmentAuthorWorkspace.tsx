@@ -118,6 +118,7 @@ export function AssessmentAuthorWorkspace(props: {
   let saveRetry: { digest: string; operationId: string } | undefined;
   let publishRetry: { digest: string; operationId: string } | undefined;
   let discardRecoveryOnRefresh = false;
+  let loadedOwnerRecoveryKey: string | undefined;
 
   createEffect(
     () => [props.guideId, props.assessmentId, props.client, recoveryKey(), reload()] as const,
@@ -125,7 +126,10 @@ export function AssessmentAuthorWorkspace(props: {
       const controller = new AbortController();
       // On a reload, keep the existing draft visible until the replacement
       // arrives. A failed refresh must not hide unsaved authoring work.
-      const hadDraft = state() === 'ready' && Boolean(assessment()?.id === assessmentId);
+      const hadDraft = state() === 'ready' &&
+        loadedOwnerRecoveryKey === ownerRecoveryKey &&
+        Boolean(assessment()?.id === assessmentId);
+      loadedOwnerRecoveryKey = ownerRecoveryKey;
       if (!hadDraft) {
         setAssessment(undefined);
         setRows([]);
