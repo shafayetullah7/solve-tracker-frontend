@@ -22,16 +22,15 @@ const problem: ProblemResponse = {
 };
 
 describe("DashboardQueueGrid", () => {
-  test("renders three queue columns when ready", () => {
+  test("renders two recent history columns without repeating the focus queue", () => {
     const view = render(() => (
       <DashboardQueueGrid
         status="ready"
-        focus={[problem]}
-        recentAdded={[]}
+        recentAdded={[problem]}
         recentSolved={[]}
       />
     ));
-    expect(view.getByRole("heading", { name: "Pick up next" })).toBeInTheDocument();
+    expect(view.queryByRole("heading", { name: "Pick up next" })).not.toBeInTheDocument();
     expect(view.getByRole("heading", { name: "Recently added" })).toBeInTheDocument();
     expect(view.getByRole("heading", { name: "Recently solved" })).toBeInTheDocument();
     expect(view.getByRole("link", { name: "Two Sum" })).toHaveAttribute(
@@ -44,7 +43,6 @@ describe("DashboardQueueGrid", () => {
     const view = render(() => (
       <DashboardQueueGrid
         status="error"
-        focus={[]}
         recentAdded={[]}
         recentSolved={[]}
         errorMessage="Network error"
