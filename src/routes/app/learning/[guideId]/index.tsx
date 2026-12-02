@@ -80,7 +80,7 @@ export default function LearningGuideOverviewPage() {
         setError(cause instanceof Error ? cause.message : "Could not load guide.");
         setStatus("error");
       });
-      onCleanup(() => controller.abort());
+      return () => controller.abort();
     },
   );
 
