@@ -169,7 +169,9 @@ export function AssessmentAuthorWorkspace(props: {
   // Only store private answer keys in tab-scoped storage and only when an
   // authenticated owner is known. Never replace an older recoverable copy
   // while it is awaiting an explicit restore/discard decision.
-  createEffect(() => {
+  createEffect(
+    () => [state(), recovery(), recoveryKey(), assessment(), rows(), baseline()] as const,
+    () => {
     if (state() !== 'ready' || recovery()) return;
     const key = recoveryKey();
     const row = assessment();
@@ -177,7 +179,8 @@ export function AssessmentAuthorWorkspace(props: {
     const draft = rows().map(item => item.question);
     if (dirty()) saveAssessmentRecovery(key, row.draftFingerprint, draft);
     else removeAssessmentRecovery(key);
-  });
+    },
+  );
 
   function dismissRecovery() {
     const key = recoveryKey();
