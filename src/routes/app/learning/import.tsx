@@ -188,7 +188,7 @@ export default function LearningImportPage() {
               </section>
               <aside class="import-surface space-y-4">
                 <h2 class="font-semibold">What will be imported?</h2>
-                <Show when={format() === "markdown"} fallback={<p class="text-sm text-muted">Use a valid Practice portable JSON v1 file. The server validates the structure and supported blocks. Personal progress, assessment definitions and media bytes are not portable in this version.</p>}>
+                <Show when={format() === "markdown"} fallback={<p class="text-sm text-muted">Use a valid Practice portable JSON v1 file. The server validates the structure and supported blocks. Authored assessments and supported curriculum blocks are portable. Personal progress, attempts, grades, notes and image assets are not transferred.</p>}>
                   <p class="text-sm text-muted">Markdown headings define the curriculum, while paragraphs and fenced code become editable text/code blocks. Headings inside code fences are ignored. Other Markdown formatting stays as plain text; external images and embeds are not imported as media. The preview displays the outline only.</p>
                   <pre class="study-code whitespace-pre-wrap p-3 text-xs leading-relaxed">{example}</pre>
                   <Button variant="secondary" disabled={Boolean(pending()) || content().trim().length > 0} onClick={() => changeSource(example)}>Use example</Button>
