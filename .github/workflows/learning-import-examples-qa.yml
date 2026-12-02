@@ -44,3 +44,4 @@ jobs:
           fi
           node scripts/verify-deploy.mjs
           node scripts/verify-theme-csp.mjs
+          node scripts/verify-landing-ssr.mjs
