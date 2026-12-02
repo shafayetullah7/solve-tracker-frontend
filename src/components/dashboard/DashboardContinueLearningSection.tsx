@@ -66,7 +66,7 @@ export function DashboardContinueLearningSection(
                 >
                   {props.items[0].guide.title}
                 </a>
-                <Show when={props.items[0].progress && props.items[0].progress.totalRequired > 0}>
+                <Show when={props.items[0].progress && props.items[0].progress.totalRequired > 0 ? props.items[0].progress : undefined}>
                   {(progress) => (
                     <div class="mt-3 space-y-2">
                       <p class="text-sm text-muted">
