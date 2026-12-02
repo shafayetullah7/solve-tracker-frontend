@@ -1,6 +1,6 @@
 # Learning private beta: staging execution and evidence
 
-Use this alongside [LEARNING_BETA_RELEASE_GATE.md](./LEARNING_BETA_RELEASE_GATE.md).
+**Status (2026-12-02): USER-DEFERRED.** This is a *future runbook*, not a log of staging work performed. **Do not deploy or run destructive restore exercises based on this document.** The [development closeout](./LEARNING_DEVELOPMENT_SIGNOFF_2026-12-02.md) records the verified application SHAs and 10/10 disposable-Chrome acceptance.\n\nUse this alongside [LEARNING_BETA_RELEASE_GATE.md](./LEARNING_BETA_RELEASE_GATE.md).
 
 ## Preconditions
 
@@ -32,17 +32,21 @@ Use this alongside [LEARNING_BETA_RELEASE_GATE.md](./LEARNING_BETA_RELEASE_GATE.
 
 GitHub's `Learning refactor checks` workflow now exercises logical PostgreSQL dump/restore and compares key learning-table counts on disposable CI databases. That does **not** substitute for a staging restore with production-like permissions, encryption and infrastructure.
 
-## Release decision log
+## Release decision log (current status: development complete, staging deferred)
 
-| Gate | Result | Evidence link / SHA | Owner | Date |
-| --- | --- | --- | --- | --- |
-| Latest frontend CI | Pending final HEAD | | | |
-| Latest backend CI | Pending final HEAD | | | |
-| Same-origin HTTP acceptance | Pending final HEAD | | | |
-| Browser walk-through | Not executed | | | |
-| Two-account isolation | Not executed in browser | | | |
-| Backup and restore in staging | Not executed | | | |
-| Rollback / forward-fix exercise | Not executed | | | |
-| Private-beta approval | Not granted | | | |
+| Gate | Outcome | Evidence / exact application SHA |
+| --- | --- | --- |
+| Frontend CI / typecheck / production build | **PASS** | [Run 46824012637](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46824012637), frontend `1ea130e9318f5ff24690c23e93a5d814a7aaf71a` |
+| Backend QA and migration checks | **PASS** | [Backend QA 46818476292](https://github.com/shafayetullah7/solve-tracker-backend/actions/runs/46818476292), [refactor checks 46818476456](https://github.com/shafayetullah7/solve-tracker-backend/actions/runs/46818476456), backend `9538ec7c629db9d09a7795bd0abc7357513496d1` |
+| Same-origin HTTP acceptance | **PASS** (disposable CI only) | [Run 46824012637](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46824012637) |
+| Real browser walk-through | **PASS 10/10 representative Chrome flows** (CI only, not manual staging) | [Run 46824012637](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46824012637); trace/results artifact |
+| Two-account guide isolation | **PASS** in browser and backend tests | Same run and backend QA; not a deployed privacy audit |
+| Production-like media upload/deletion | **DEFERRED** | Requires staging/provider credentials and human review |
+| Staging database backup/restore | **DEFERRED** | Disposable CI restore checks are not staging restore proof |
+| Deployment rollback / forward-fix | **DEFERRED** | No staging deployment or reversal executed |
+| Production-like accessibility and performance review | **DEFERRED / PARTIAL** | Chrome smoke verifies mobile guide/editor and appearance, not full WCAG or load acceptance |
+| Private-beta launch approval | **NOT GRANTED** | Explicit future release-owner decision |
 
-A private-beta go decision requires all critical rows passing, no P0/P1 defects, and explicit acknowledgment that rich image/assessment portability and browser-crash draft recovery are limited in v1. Never deploy production changes or merge branches solely because automated checks passed.
+**When Step 5 is reactivated:** use isolated staging accounts, record actual deployment SHAs, provide screenshot/log evidence per row, rehearse restore/rollback safely, test external media, obtain named operational owners, and re-run affected CI if application code changes. A documentation update alone is not a new successful staging test.
+
+**Decision:** Development milestone closed; **staging and private-beta rollout remain intentionally deferred**. Do not treat this page as a release authorization.
