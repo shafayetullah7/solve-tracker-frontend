@@ -210,7 +210,7 @@ jobs:
       - name: Install pinned isolated Chromium harness
         run: |
           npm install --prefix "/tmp/practice-browser" --no-save --ignore-scripts playwright@1.56.1
-          "/tmp/practice-browser/node_modules/.bin/playwright" install --with-deps chromium
+          "/tmp/practice-browser/node_modules/.bin/playwright" install chromium
       - name: Build and migrate disposable acceptance environment
         run: |
           pnpm --dir backend build
