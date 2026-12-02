@@ -10,6 +10,7 @@ type DashboardStatsStripProps = {
   counts: ProgressCounts;
   platformCount: number;
   weekSolved?: number;
+  weekAdded?: number;
   readOnly?: boolean;
 };
 
