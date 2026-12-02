@@ -107,6 +107,59 @@ describe('AssessmentAuthorWorkspace draft safety', () => {
     expect(screen.getByRole('button', { name: 'Publish assessment' })).toBeDisabled();
   });
 
+  test('retries an uncertain publication with the same operation ID', async () => {
+    let publishCalls = 0;
+    const request = vi.fn((options: { method?: string; path?: string; body?: Record<string, unknown> }) => {
+      if (options.method === 'POST' && options.path?.endsWith('/revisions')) {
+        publishCalls++;
+        return publishCalls === 1 ? Promise.reject(new Error('Connection interrupted'))
+          : Promise.resolve({ ...assessment(), activeRevisionId: firstId });
+      }
+      return Promise.resolve(assessment());
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(() => <AssessmentAuthorWorkspace guideId={guideId}
+      assessmentId={assessmentId} client={{ request } as unknown as ApiClient} />);
+    await screen.findByLabelText('Question prompt');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish assessment' }));
+    await waitFor(() => expect(screen.getByText('Connection interrupted')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Publish assessment' }));
+    await waitFor(() => expect(screen.getByText('Published. Learners can now start a new attempt.')).toBeInTheDocument());
+    const publishes = request.mock.calls
+      .map(([options]) => options)
+      .filter(options => options.method === 'POST' && options.path?.endsWith('/revisions'));
+    expect(publishes).toHaveLength(2);
+    expect(publishes[0].body?.operationId).toBe(publishes[1].body?.operationId);
+    expect(publishes[0].body?.expectedFingerprint).toBe('a'.repeat(64));
+    expect(publishes[1].body?.passingBasisPoints).toBe(7000);
+  });
+
+  test('retries an uncertain draft save with the same operation ID and preserves edits', async () => {
+    let saves = 0;
+    const request = vi.fn((options: { method?: string; body?: Record<string, unknown> }) => {
+      if (options.method === 'PUT') {
+        saves++;
+        return saves === 1 ? Promise.reject(new Error('Connection interrupted'))
+          : Promise.resolve(assessment(['New draft', 'Second question']));
+      }
+      return Promise.resolve(assessment());
+    });
+    render(() => <AssessmentAuthorWorkspace guideId={guideId}
+      assessmentId={assessmentId} client={{ request } as unknown as ApiClient} />);
+    const prompt = await screen.findByLabelText('Question prompt');
+    fireEvent.input(prompt, { target: { value: 'New draft' } });
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft questions' }));
+    await waitFor(() => expect(screen.getByText('Connection interrupted')).toBeInTheDocument());
+    expect(screen.getByLabelText('Question prompt')).toHaveValue('New draft');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft questions' }));
+    await waitFor(() => expect(screen.getByText('Draft questions saved.')).toBeInTheDocument());
+    const writes = request.mock.calls.map(([options]) => options).filter(options => options.method === 'PUT');
+    expect(writes).toHaveLength(2);
+    expect(writes[0].body?.operationId).toBe(writes[1].body?.operationId);
+    expect(screen.getByLabelText('Question prompt')).toHaveValue('New draft');
+  });
+
   test('removing a selected question selects its successor without losing other drafts', async () => {
     const request = vi.fn(async () => assessment());
     vi.spyOn(window, 'confirm').mockReturnValue(true);
