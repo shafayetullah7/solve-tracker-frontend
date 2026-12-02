@@ -57,7 +57,7 @@ function OutlineLevel(props: LevelProps) {
   const items = () => props.index().get(props.parentId) ?? [];
   return (
     <Show when={items().length > 0}>
-      <ul class="space-y-0.5" style={props.depth > 0 && props.depth <= 4 ? { "padding-left": "0.75rem" } : undefined}>
+      <ul class="space-y-0.5" style={props.depth > 0 ? { "padding-left": props.depth <= 3 ? "0.75rem" : "0.25rem", "border-left": "1px solid var(--color-line, currentColor)" } : undefined}>
         <For each={items()}>
           {(node) => {
             const branch = () => Boolean(props.index().get(node.id)?.length);
@@ -65,9 +65,10 @@ function OutlineLevel(props: LevelProps) {
             const selected = () => props.currentNodeId === node.id;
             const summary = () => props.progress().get(node.id) ?? { completed: 0, total: 0 };
             const percentage = () => summary().total ? Math.round((100 * summary().completed) / summary().total) : 0;
+            const status = () => node.completed ? "Completed" : !node.required ? "Optional step" : "Not completed";
             return (
               <li class="min-w-0">
-                <div data-current={selected() ? "true" : undefined} class={["outline-row flex min-w-0 items-center gap-1 rounded-control px-1 hover:bg-surface-muted", selected() && "bg-brand-soft text-brand"]}>
+                <div data-current={selected() ? "true" : undefined} class={["outline-row flex min-w-0 items-center gap-1 rounded-control px-1 hover:bg-surface-muted", selected() && "bg-brand-soft text-brand ring-1 ring-inset ring-brand"]}>
                   <Show when={branch()} fallback={<span class="w-8 shrink-0 text-center text-xs text-muted" aria-hidden="true">·</span>}>
                     <button type="button" class="flex min-h-11 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:text-brand" disabled={props.searching} aria-expanded={expanded() ? "true" : "false"} aria-label={`${expanded() ? "Collapse" : "Expand"} ${node.title}`} onClick={() => props.toggle(node.id, props.depth)}>
                       <span aria-hidden="true">{expanded() ? <IconChevronDown class="size-4" /> : <IconChevronRight class="size-4" />}</span>
@@ -83,12 +84,12 @@ function OutlineLevel(props: LevelProps) {
                     </button>
                   </Show>
                   <Show when={branch()} fallback={
-                    <span class="flex shrink-0 items-center pr-2" title={node.completed ? "Completed" : node.required ? "Not completed" : "Optional step"} aria-label={node.completed ? "Completed" : node.required ? "Not completed" : "Optional step"}>
+                    <span class="flex shrink-0 items-center pr-2" title={status()} aria-label={status()}>
                       <span aria-hidden="true" class={node.completed ? "text-success" : "text-muted"}>{node.completed ? <IconCheck class="size-4" /> : <IconCircle class="size-4" />}</span>
                     </span>
                   }>
                     <span class="flex w-24 shrink-0 flex-col items-end gap-1 pr-2 sm:w-32" aria-label={summary().total ? `${summary().completed} of ${summary().total} required steps completed` : "No required steps"}>
-                      <span class="text-xs tabular-nums text-muted">{summary().total ? `${summary().completed}/${summary().total}` : "Optional"}</span>
+                      <span class="text-xs tabular-nums text-muted" title={node.completed ? "This section step is completed" : "This section step is not completed"}>{summary().total ? `${summary().completed}/${summary().total} required` : "Optional only"}</span>
                       <Show when={summary().total > 0}>
                         <span class="h-1 w-full overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuenow={summary().completed} aria-valuemin={0} aria-valuemax={summary().total} aria-label={`${node.title} completion`}>
                           <span class="block h-full rounded-full bg-brand" style={{ width: `${percentage()}%` }} />
