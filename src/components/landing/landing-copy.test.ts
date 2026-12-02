@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   LANDING_FEATURES,
+  LANDING_PRIVACY,
   LANDING_HERO,
   LANDING_SEO,
 } from "./landing-copy";
@@ -19,6 +20,12 @@ describe("landing-copy (6E)", () => {
     expect(titles).toContain("Guides");
     expect(titles).toContain("Overview");
     expect(LANDING_FEATURES.items).toHaveLength(4);
+  });
+
+  test("privacy summary makes only product-facing promises", () => {
+    expect(LANDING_PRIVACY.bullets).toHaveLength(3);
+    expect(LANDING_PRIVACY.bullets.join(" ")).toMatch(/private|share|separately/i);
+    expect(LANDING_PRIVACY.bullets.join(" ")).not.toMatch(/token|session|beta|JSON|Markdown/i);
   });
 
   test("does not claim unified productivity metric", () => {
