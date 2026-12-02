@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
@@ -212,6 +213,36 @@ async function run() {
     await page.getByRole("link", { name: "Open learner view" }).click();
     await page.getByText("Rust borrowing is checked at compile time.").waitFor();
     await page.getByRole("button", { name: "Review submission" }).waitFor();
+    await page.locator('section[aria-label="Current question"] input[type="radio"]').first().check();
+    await page.getByRole("button", { name: "Review submission" }).click();
+    await page.getByRole("dialog", { name: "Submit assessment?" })
+      .getByRole("button", { name: "Submit assessment" }).click();
+    await page.getByRole("heading", { name: "Assessment results" }).waitFor();
+    await page.getByText("Passed", { exact: true }).waitFor();
+  });
+
+  await check("portable JSON browser download, preview and import", async () => {
+    await page.goto(base + `/app/learning/${guideId}`);
+    await page.locator("summary").filter({ hasText: "Export & copy" }).click();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export JSON" }).click();
+    const download = await downloadPromise;
+    const exported = JSON.parse((await readFile(await download.path())).toString("utf8"));
+    assert.ok(Array.isArray(exported.nodes) && exported.nodes.length >= 2);
+    await page.goto(base + "/app/learning/import");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "browser-guide.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(exported)),
+    });
+    await page.getByRole("button", { name: /Review import/ }).click();
+    await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
+    await page.getByRole("button", { name: "Create guide" }).click();
+    await page.waitForURL(url => /\/app\/learning\/[0-9a-f-]{36}\/?$/.test(url.pathname) &&
+      !url.pathname.endsWith(guideId));
+    const importedId = new URL(page.url()).pathname.split("/").at(-1);
+    assert.notEqual(importedId, guideId);
+    const importedTree = await jsonApi(page, "/learning/guides/" + importedId + "/tree");
+    assert.equal(importedTree.nodes.length, exported.nodes.length);
   });
 
   await check("mobile viewport has usable learning pages", async () => {
