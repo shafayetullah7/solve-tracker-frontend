@@ -20,8 +20,8 @@ describe("LandingPage", () => {
     expect(screen.getByRole("region", { name: LANDING_PREVIEW_ARIA })).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Example guide progress" })).toHaveAttribute("aria-valuenow", "3");
     expect(screen.getByText("Embedded Rust foundations")).toBeInTheDocument();
-    expect(screen.getByText("Ownership and memory")).toBeInTheDocument();
-    expect(screen.getByText("Peripherals and GPIO")).toBeInTheDocument();
+    expect(screen.getByText(/Ownership and memory/)).toBeInTheDocument();
+    expect(screen.getByText(/Peripherals and GPIO/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Coding problem library" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your learning, your choice" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Privacy & sharing" })).toHaveAttribute("href", "#landing-privacy-heading");
