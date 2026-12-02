@@ -49,7 +49,7 @@ export function readContentRecovery(key: string): RecoveredContentDraft | undefi
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
       throw new Error("invalid");
     const value = parsed as Record<string, unknown>;
-    if (typeof value.revision !== "string" || !/^\\d+$/.test(value.revision) ||
+    if (typeof value.revision !== "string" || !/^[0-9]+$/.test(value.revision) ||
         typeof value.savedAt !== "number" || !Number.isFinite(value.savedAt) ||
         value.savedAt > Date.now() || Date.now() - value.savedAt > MAX_AGE_MS ||
         !Array.isArray(value.blocks) || value.blocks.length > 200 ||
