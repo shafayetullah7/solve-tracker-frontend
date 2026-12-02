@@ -4,6 +4,8 @@ import { Show, type ParentProps } from "solid-js";
 import { RouteBoundary } from "./components/ui/RouteBoundary";
 import { PracticeBrandLink } from "./components/brand/PracticeBrandLink";
 import { AuthNav } from "./components/auth/AuthNav";
+import { AppearanceSelector } from "./components/ui/AppearanceSelector";
+import { ThemeProvider } from "./lib/theme/appearance";
 import { AuthProvider, useAuth } from "./lib/auth/context";
 import { isAuthSurfacePath } from "./lib/auth/forms";
 import { paths, Router } from "./router";
@@ -34,7 +36,7 @@ function AppRouterContent(props: ParentProps) {
         >
           <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
             <PracticeBrandLink href={paths()} />
-            <AuthNav />
+            <div class="flex items-center gap-2 sm:gap-3"><AppearanceSelector /><AuthNav /></div>
           </div>
         </nav>
       </Show>
@@ -53,8 +55,10 @@ function AppRouterContent(props: ParentProps) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Router>{(props) => <AppRouterContent>{props.children}</AppRouterContent>}</Router>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <Router>{(props) => <AppRouterContent>{props.children}</AppRouterContent>}</Router>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
