@@ -32,13 +32,18 @@ jobs:
         run: pnpm build
       - name: Check production robots and sitemap response
         run: |
-          node dist/server/node.js > /tmp/seo-server.log 2>&1 &
+          HOST=127.0.0.1 PORT=3001 NODE_ENV=production node dist/server/node.js > /tmp/seo-server.log 2>&1 &
           server_pid=$!
           trap 'kill $server_pid 2>/dev/null || true' EXIT
           for i in $(seq 1 40); do
             if curl -fsS http://127.0.0.1:3001/robots.txt -o /tmp/robots-result.txt; then break; fi
+            if ! kill -0 $server_pid 2>/dev/null; then break; fi
             sleep 1
           done
+          if [ ! -s /tmp/robots-result.txt ]; then
+            cat /tmp/seo-server.log
+            exit 1
+          fi
           cat /tmp/robots-result.txt
           grep -Fx 'Sitemap: https://practice.example/sitemap.xml' /tmp/robots-result.txt
           grep -Fx 'Disallow: /api/' /tmp/robots-result.txt
