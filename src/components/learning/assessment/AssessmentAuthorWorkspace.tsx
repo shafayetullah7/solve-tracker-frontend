@@ -117,15 +117,22 @@ export function AssessmentAuthorWorkspace(props: {
   // may already have committed. A different payload gets a fresh key.
   let saveRetry: { digest: string; operationId: string } | undefined;
   let publishRetry: { digest: string; operationId: string } | undefined;
+  let discardRecoveryOnRefresh = false;
 
   createEffect(
-    () => [props.guideId, props.assessmentId, props.client, reload()] as const,
-    ([guideId, assessmentId]) => {
+    () => [props.guideId, props.assessmentId, props.client, recoveryKey(), reload()] as const,
+    ([guideId, assessmentId, , ownerRecoveryKey]) => {
       const controller = new AbortController();
       // On a reload, keep the existing draft visible until the replacement
       // arrives. A failed refresh must not hide unsaved authoring work.
-      const hadDraft = state() === 'ready' && Boolean(assessment());
-      if (!hadDraft) setState('loading');
+      const hadDraft = state() === 'ready' && Boolean(assessment()?.id === assessmentId);
+      if (!hadDraft) {
+        setAssessment(undefined);
+        setRows([]);
+        setBaseline('[]');
+        setRecovery(undefined);
+        setState('loading');
+      }
       setRefreshing(hadDraft);
       setError('');
       setMessage('');
@@ -136,8 +143,11 @@ export function AssessmentAuthorWorkspace(props: {
         publishRetry = undefined;
         setPublishUncertain(false);
         setAssessment(row);
-        const key = recoveryKey();
-        setRecovery(key ? readAssessmentRecovery(key) : undefined);
+        if (discardRecoveryOnRefresh && ownerRecoveryKey) {
+          removeAssessmentRecovery(ownerRecoveryKey);
+        }
+        discardRecoveryOnRefresh = false;
+        setRecovery(ownerRecoveryKey ? readAssessmentRecovery(ownerRecoveryKey) : undefined);
         setRows(prepared);
         setBaseline(JSON.stringify(prepared.map(item => item.question)));
         setRenameText(row.title);
@@ -146,6 +156,7 @@ export function AssessmentAuthorWorkspace(props: {
         setState('ready');
       }).catch(cause => {
         if (!alive || controller.signal.aborted) return;
+        discardRecoveryOnRefresh = false;
         setError(cause instanceof Error ? cause.message : 'Unable to load assessment draft.');
         setRefreshing(false);
         if (!hadDraft) setState('error');
@@ -616,6 +627,7 @@ export function AssessmentAuthorWorkspace(props: {
             <Button variant="secondary" disabled={Boolean(pending()) || refreshing()}
               onClick={() => {
                 if (dirty() && !window.confirm('Discard local unsaved questions and reload?')) return;
+                discardRecoveryOnRefresh = dirty();
                 setReload(value => value + 1);
               }}>{refreshing() ? 'Reloading…' : 'Reload draft'}</Button>
             <label class="space-y-1 text-sm">Passing score (%)
