@@ -1,3 +1,4 @@
+import { IconGlobe, IconLock } from "../../icons";
 import { createSignal, Show } from "solid-js";
 import type { PatchTopicInput } from "../../lib/api/modules/topics.api";
 import type { PracticeVisibility } from "../profile/ProfilePracticeVisibilityPanel";
@@ -47,7 +48,7 @@ export function TopicShareControl(props: TopicShareControlProps) {
         when={!sharingOff()}
         fallback={
           <Button type="button" variant="secondary" disabled>
-            🔒 {discoverCopy("topics.sharePrivate")}
+            <IconLock class="size-4" /> {discoverCopy("topics.sharePrivate")}
           </Button>
         }
       >
@@ -68,7 +69,7 @@ export function TopicShareControl(props: TopicShareControlProps) {
             setOpen(true);
           }}
         >
-          {props.isPublic ? "🌐" : "🔒"}{" "}
+          {props.isPublic ? <IconGlobe class="size-4" /> : <IconLock class="size-4" />}{" "}
           {props.isPublic ? discoverCopy("topics.sharePublic") : discoverCopy("topics.sharePrivate")}
         </Button>
         <Show when={open()}>

@@ -8,7 +8,6 @@ import {
 
 type DashboardActivityChartProps = {
   data: ProgressActivityResponse;
-  dark?: boolean;
   showTable?: boolean;
 };
 
@@ -24,7 +23,6 @@ export function DashboardActivityChart(props: DashboardActivityChartProps) {
   });
 
   const summary = () => formatActivityChartSummary(props.data);
-  const dark = () => Boolean(props.dark);
 
   const barHeight = (value: number) => {
     if (value === 0) return 0;
@@ -43,7 +41,6 @@ export function DashboardActivityChart(props: DashboardActivityChartProps) {
               <div class="flex h-32 w-full items-end justify-center gap-1">
                 <div
                   class="dashboard-chart-added w-[45%] rounded-t-sm"
-                  data-dark={dark() ? "true" : undefined}
                   style={{ height: `${barHeight(row.added)}px` }}
                   title={`${formatWeekLabel(row.weekStart)}: ${row.added} added`}
                 />
@@ -54,7 +51,7 @@ export function DashboardActivityChart(props: DashboardActivityChartProps) {
                 />
               </div>
               <span
-                class={["truncate text-xs tabular-nums", dark() ? "text-[#9aa8a3]" : "text-muted"]}
+                class="truncate text-xs tabular-nums text-muted"
               >
                 {formatWeekLabel(row.weekStart)}
               </span>
@@ -63,12 +60,11 @@ export function DashboardActivityChart(props: DashboardActivityChartProps) {
         </For>
       </ul>
       <p
-        class={["flex flex-wrap items-center gap-x-4 gap-y-1 text-label", dark() ? "text-[#9aa8a3]" : "text-muted"]}
+        class="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted"
       >
         <span class="inline-flex items-center gap-1.5">
           <span
             class="dashboard-chart-added size-2 rounded-sm"
-            data-dark={dark() ? "true" : undefined}
             aria-hidden="true"
           />
           Added
@@ -86,7 +82,7 @@ export function DashboardActivityChart(props: DashboardActivityChartProps) {
           <table class="mt-2 w-full table-fixed text-sm">
             <caption class="sr-only">{discoverCopy("activity.tableCaption")}</caption>
             <thead>
-              <tr class={dark() ? "text-[#9aa8a3]" : "text-muted"}>
+              <tr class="text-muted">
                 <th class="px-1 py-1 text-left font-medium">Week</th>
                 <th class="px-1 py-1 text-right font-medium">Added</th>
                 <th class="px-1 py-1 text-right font-medium">Solved</th>

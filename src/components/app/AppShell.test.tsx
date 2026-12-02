@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { AuthContextValue } from "../../lib/auth/context";
 import { AuthContextOverride } from "../../lib/auth/context";
 import { AppShell } from "./AppShell";
+import { ThemeProvider } from "../../lib/theme/appearance";
 
 const navigate = vi.fn();
 const logout = vi.fn();
@@ -53,11 +54,13 @@ function authValue(): AuthContextValue {
 
 function renderShell() {
   return render(() => (
+    <ThemeProvider>
     <AuthContextOverride value={authValue()}>
       <AppShell>
         <p>Outlet content</p>
       </AppShell>
     </AuthContextOverride>
+    </ThemeProvider>
   ));
 }
 

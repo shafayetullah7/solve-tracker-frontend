@@ -8,11 +8,12 @@ import { FormAlert } from "../../../components/ui/FormAlert";
 import { useAuth } from "../../../lib/auth/context";
 import { createLearningPortabilityApi } from "../../../lib/api/modules/learning-portability.api";
 import { learningGuidePath, learningLibraryPath } from "../../../lib/learning/paths";
+import { markdownImportExample, jsonImportExample } from "../../../lib/learning/import-examples";
 import { matchingImportPreview, previewRows, type ImportFormat as Format, type ReviewedImport as Preview } from "../../../lib/learning/import-preview";
 
 const MAX_SOURCE = 8_388_608;
 const MAX_FILE_BYTES = MAX_SOURCE * 4;
-const example = "# Embedded foundations\n## Computer architecture\n### Registers\n### Interrupts\n## Digital electronics";
+const example = markdownImportExample;
 
 
 export default function LearningImportPage() {
@@ -26,6 +27,7 @@ export default function LearningImportPage() {
   const [error, setError] = createSignal<string>();
   const [pending, setPending] = createSignal<"file" | "preview" | "commit">();
   const [fileName, setFileName] = createSignal("");
+  const [copyMessage, setCopyMessage] = createSignal("");
   const [uncertain, setUncertain] = createSignal(false);
   const [expired, setExpired] = createSignal(false);
   const [showAll, setShowAll] = createSignal(false);
@@ -48,6 +50,16 @@ export default function LearningImportPage() {
     setStage("source");
     setError(undefined);
     setFileName("");
+    setCopyMessage("");
+  }
+
+  async function copyExample() {
+    try {
+      await navigator.clipboard.writeText(format() === "markdown" ? markdownImportExample : jsonImportExample);
+      if (alive) setCopyMessage("Example copied.");
+    } catch {
+      if (alive) setCopyMessage("Could not copy. Check clipboard permission.");
+    }
   }
 
   async function readFile(file: File) {
@@ -190,9 +202,15 @@ export default function LearningImportPage() {
                 <h2 class="font-semibold">What will be imported?</h2>
                 <Show when={format() === "markdown"} fallback={<p class="text-sm text-muted">Use a valid Practice portable JSON v1 file. The server validates the structure and supported blocks. Authored assessments and supported curriculum blocks are portable. Personal progress, attempts, grades, notes and image assets are not transferred.</p>}>
                   <p class="text-sm text-muted">Markdown headings define the curriculum, while paragraphs and fenced code become editable text/code blocks. Headings inside code fences are ignored. Other Markdown formatting stays as plain text; external images and embeds are not imported as media. The preview displays the outline only.</p>
-                  <pre class="study-code whitespace-pre-wrap p-3 text-xs leading-relaxed">{example}</pre>
+                  <pre class="study-code max-h-64 overflow-auto whitespace-pre-wrap p-3 text-xs leading-relaxed">{example}</pre>
                   <Button variant="secondary" disabled={Boolean(pending()) || content().trim().length > 0} onClick={() => changeSource(example)}>Use example</Button>
                 </Show>
+                <div class="space-y-2 border-t border-line pt-3">
+                  <p class="text-sm font-medium">Copy a sample</p>
+                  <p class="text-xs text-muted">{format() === "markdown" ? "This sample is headings only. Paragraphs and fenced code in your own document become text and code blocks." : "Complete portable JSON v1 sample with text, code, checklist, link, problem reference, and nested steps. Images are not transferred."}</p>
+                  <Button variant="secondary" disabled={Boolean(pending())} onClick={() => void copyExample()}>Copy {format() === "markdown" ? "Markdown" : "JSON"} example</Button>
+                  <p aria-live="polite" role="status" class="text-xs text-muted">{copyMessage()}</p>
+                </div>
                 <p class="text-xs text-muted">The server permits two active previews at a time. Reuse an unchanged preview to avoid unnecessary requests. Unused previews expire after one hour.</p>
               </aside>
             </div>

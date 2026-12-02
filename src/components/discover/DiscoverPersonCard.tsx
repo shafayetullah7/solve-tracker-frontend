@@ -1,3 +1,4 @@
+import { IconFlame } from "../../icons";
 import type { DiscoverPersonCard as Card } from "../../lib/api/modules/discover.api";
 import { discoverCopy } from "../../lib/discover/copy";
 import { peopleComparePath, peopleProfilePath } from "../../lib/people/paths";
@@ -25,9 +26,11 @@ export function DiscoverPersonCard(props: DiscoverPersonCardProps) {
           <p class="break-all text-caption text-muted">@{p().handle}</p>
         </div>
       </div>
-      <p class="text-caption text-muted">
-        {p().solved} solved · 🔥{p().streakDays}
-        {p().practiceGoal ? ` · ${p().practiceGoal}` : ""}
+      <p class="flex flex-wrap items-center gap-1 text-caption text-muted">
+        <span>{p().solved} solved ·</span>
+        <IconFlame class="size-4" />
+        <span>{p().streakDays}</span>
+        {p().practiceGoal ? <span>· {p().practiceGoal}</span> : null}
       </p>
       <DiscoverReasonLine text={p().reason.text} />
       <div class="mt-auto flex flex-wrap gap-2">

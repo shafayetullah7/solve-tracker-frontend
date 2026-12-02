@@ -4,24 +4,21 @@ import { LandingSectionHeader } from "./LandingSectionHeader";
 
 export function LandingHowItWorks() {
   return (
-    <section class="space-y-8" aria-labelledby="landing-steps-heading">
+    <section class="space-y-7" aria-labelledby="landing-steps-heading">
       <LandingSectionHeader
         id="landing-steps-heading"
         title={LANDING_HOW_IT_WORKS.title}
         subtitle={LANDING_HOW_IT_WORKS.subtitle}
       />
-      <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+      <ol class="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
         <For each={[...LANDING_HOW_IT_WORKS.steps]}>
           {(step, index) => (
-            <li class="flex h-full flex-col rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-6">
-              <div class="mb-3 flex items-center gap-3">
-                <span
-                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-caption font-semibold tabular-nums text-brand"
-                  aria-hidden="true"
-                >
-                  {index() + 1}
+            <li class="min-w-0 border-l-2 border-line pl-4">
+              <div class="mb-2 flex items-center gap-2">
+                <span class="text-caption font-semibold tabular-nums text-brand" aria-hidden="true">
+                  {String(index() + 1).padStart(2, "0")}
                 </span>
-                <p class="text-label font-semibold text-ink">{step.title}</p>
+                <h3 class="text-label font-semibold text-ink">{step.title}</h3>
               </div>
               <p class="text-label leading-relaxed text-muted">{step.body}</p>
             </li>

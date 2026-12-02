@@ -1,5 +1,5 @@
 import { PracticeMark } from "../brand/PracticeMark";
-import { paths } from "../../router";
+import { LandingAuthActions } from "./LandingAuthActions";
 import { LANDING_HERO } from "./landing-copy";
 import { LandingLibraryPreview } from "./LandingLibraryPreview";
 
@@ -18,14 +18,7 @@ export function LandingHero() {
           {LANDING_HERO.title}
         </h1>
         <p class="max-w-xl text-pretty text-body leading-7 text-muted">{LANDING_HERO.subtitle}</p>
-        <div class="flex flex-wrap gap-3 pt-1">
-          <a class="ui-button" data-variant="primary" href={paths.register()}>
-            {LANDING_HERO.registerLabel}
-          </a>
-          <a class="ui-button" data-variant="secondary" href={paths.login()}>
-            {LANDING_HERO.signInLabel}
-          </a>
-        </div>
+        <div class="pt-1"><LandingAuthActions placement="hero" /></div>
       </div>
       <div class="lg:pl-2">
         <LandingLibraryPreview />

@@ -7,12 +7,11 @@ import { appHome } from "../../lib/app/product-routes";
 import { workspaceContext } from "../../lib/app/workspace-context";
 import { AppSidebar } from "./AppSidebar";
 import { WorkspaceDesignLab } from "./WorkspaceDesignLab";
+import { AppearanceSelector } from "../ui/AppearanceSelector";
 
 const DRAWER_ID = "app-shell-drawer";
 const DASHBOARD_PATH = appHome();
-const APPEARANCE_KEY = "practice.workspace.appearance";
 const SIDEBAR_KEY = "practice.workspace.sidebar";
-type Appearance = "light" | "dark" | "system";
 
 function readPreference(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -25,7 +24,6 @@ function writePreference(key: string, value: string) {
 export function AppShell(props: ParentProps) {
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = createSignal(false);
-  const [appearance, setAppearance] = createSignal<Appearance>("system");
   const [collapsed, setCollapsed] = createSignal(false);
   const [labOpen, setLabOpen] = createSignal(false);
   const labAllowed = () => import.meta.env.DEV && location.pathname.replace(/\/$/, "") === DASHBOARD_PATH.replace(/\/$/, "");
@@ -35,16 +33,8 @@ export function AppShell(props: ParentProps) {
   const sidebarCollapsed = () => isStudy() ? studySidebarOverride() ?? true : collapsed();
 
   onSettled(() => {
-    const saved = readPreference(APPEARANCE_KEY);
-    if (saved === "light" || saved === "dark" || saved === "system") setAppearance(saved);
     setCollapsed(readPreference(SIDEBAR_KEY) === "collapsed");
   });
-
-  function changeAppearance(value: string) {
-    if (value !== "light" && value !== "dark" && value !== "system") return;
-    setAppearance(value);
-    writePreference(APPEARANCE_KEY, value);
-  }
 
   function toggleSidebar() {
     const next = !sidebarCollapsed();
@@ -113,7 +103,7 @@ export function AppShell(props: ParentProps) {
   );
 
   return (
-    <div class="workspace-shell flex h-dvh max-h-dvh min-h-0 w-full flex-1 flex-col overflow-hidden md:flex-row" data-appearance={appearance()} data-sidebar={sidebarCollapsed() ? "collapsed" : "expanded"}>
+    <div class="workspace-shell flex h-dvh max-h-dvh min-h-0 w-full flex-1 flex-col overflow-hidden md:flex-row" data-sidebar={sidebarCollapsed() ? "collapsed" : "expanded"}>
       <a class="workspace-skip-link" href="#main-content" inert={drawerOpen()} onClick={(event) => { event.preventDefault(); mainRef?.focus(); }}>Skip to main content</a>
       <aside
         class="workspace-sidebar sticky top-0 z-10 hidden h-dvh max-h-dvh shrink-0 flex-col overflow-y-auto overscroll-y-contain border-r border-line bg-surface md:flex"
@@ -170,18 +160,7 @@ export function AppShell(props: ParentProps) {
               </button>
             )}
           </div>
-          <label class="flex shrink-0 items-center gap-2 text-sm text-muted">
-            <span class="sr-only lg:not-sr-only">Appearance</span>
-            <select
-              class="workspace-appearance min-h-11 rounded-control border border-line bg-surface px-2 text-sm text-ink"
-              value={appearance()}
-              onChange={(event) => changeAppearance(event.currentTarget.value)}
-            >
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-          </label>
+          <AppearanceSelector />
         </header>
         <main
           ref={mainRef}

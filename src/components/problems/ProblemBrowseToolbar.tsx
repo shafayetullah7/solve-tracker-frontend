@@ -2,6 +2,7 @@
  * Library browse controls. Changes apply immediately (debounced search).
  * URL is source of truth; `searchKey` resyncs local fields on navigation.
  */
+import { IconChevronDown } from "../../icons";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { ListProblemsQuery } from "../../lib/api/modules/problems.api";
 import type { TopicResponse } from "../../lib/api/modules/topics.api";
@@ -284,7 +285,7 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
                 advancedOpen() && "rotate-180",
               ]}
             >
-              ▾
+              <IconChevronDown class="size-4" />
             </span>
           </button>
         </div>

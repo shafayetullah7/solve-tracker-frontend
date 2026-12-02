@@ -22,13 +22,11 @@ export const LANDING_HERO = {
   title: "Learn deeply. Practice deliberately. Track your progress.",
   subtitle:
     "Build private study guides with linked problems and assessments, or save judge URLs in your own topic library. You mark coding problems solved — no automatic judging.",
-  registerLabel: "Create account",
-  signInLabel: "Sign in",
 } as const;
 
 export const LANDING_HOW_IT_WORKS = {
   title: "How it works",
-  subtitle: "Guides and coding practice work together, not as one score.",
+  subtitle: "From a new learning path or saved problem to your next practice session.",
   steps: [
     {
       title: "Save",
@@ -76,28 +74,25 @@ export const LANDING_FEATURES = {
 } as const;
 
 export const LANDING_PLATFORMS = {
-  sectionAriaLabel: "Supported coding judges",
-  gridLoadError: "We couldn't load the full list right now.",
+  gridLoadError: "We couldn't refresh the full platform list. Showing common supported judges.",
 } as const;
 
 export const LANDING_PRIVACY = {
-  title: "Private workspace",
+  title: "Your learning, your choice",
+  subtitle: "Keep your learning personal and share practice details when you want to.",
   bullets: [
-    "Your guides, library, and topics are visible only to your account.",
-    "You choose when to mark a coding problem solved — no automatic judging.",
-    "Guide step progress does not inflate solve streaks or weekly solve charts.",
-    "Learning guides are in beta: private to your account, separate metrics, and JSON/Markdown exports omit attempts and progress.",
-    "Sign-in uses a secure session on the same origin; credentials stay off the page.",
-    "Optional Google sign-in uses Google as an identity provider for name and email only; Google tokens are not stored in your browser.",
+    "Study guides stay private to your account.",
+    "Choose whether to share your practice summary and individual topics.",
+    "Study-guide progress and coding-problem solves are tracked separately.",
   ],
 } as const;
 
 export const LANDING_CTA = {
   title: "Start your workspace",
   description:
-    "Create a free account, then add a study guide or save your first coding problem.",
+    "Create a free account to start a study guide or save your first coding problem.",
   registerLabel: "Create account",
   signInLabel: "Sign in",
 } as const;
 
-export const LANDING_PREVIEW_ARIA = "Example library preview";
+export const LANDING_PREVIEW_ARIA = "Example learning guide and coding problem library";
