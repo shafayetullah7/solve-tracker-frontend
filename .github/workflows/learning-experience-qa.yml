@@ -132,7 +132,7 @@ jobs:
         run: node scripts/test-learning-live-acceptance.mjs
 
   browser-acceptance:
-    name: Chromium UI acceptance (disposable PostgreSQL)
+    name: Chrome UI acceptance (disposable PostgreSQL)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -207,10 +207,11 @@ jobs:
           npm install --global pnpm@12.18.0
           pnpm install --frozen-lockfile
           pnpm --dir backend install --frozen-lockfile
-      - name: Install pinned isolated Chromium harness
+      - name: Install pinned isolated Playwright driver
         run: |
           npm install --prefix "/tmp/practice-browser" --no-save --ignore-scripts playwright@1.56.1
-          "/tmp/practice-browser/node_modules/.bin/playwright" install chromium
+          command -v google-chrome
+          google-chrome --version
       - name: Build and migrate disposable acceptance environment
         run: |
           pnpm --dir backend build
