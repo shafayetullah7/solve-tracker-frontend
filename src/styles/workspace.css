@@ -403,6 +403,7 @@
   }
   @media (max-height: 480px) {
     .study-curriculum, .author-outline, .author-inspector, .assessment-navigator { position: static; max-height: none; }
+    .study-curriculum-scroll, .author-outline-scroll, .author-inspector-scroll { position: static; max-height: none; }
   }
 }
 
