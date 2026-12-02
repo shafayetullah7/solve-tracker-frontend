@@ -41,7 +41,7 @@ function isDraftQuestion(value: unknown): value is DraftQuestion {
     return typeof value.gradingConfig.correctValue === 'boolean';
   }
   if (value.kind === 'numerical') {
-    return (value.prompt.unit === undefined || (typeof value.prompt.unit === 'string' && value.prompt.unit.length <= 100)) &&
+    return (value.prompt.unit === undefined || (typeof value.prompt.unit === 'string' && value.prompt.unit.length <= 64)) &&
       Number.isSafeInteger(value.gradingConfig.correctValueScaled) &&
       Number.isSafeInteger(value.gradingConfig.toleranceScaled) &&
       (value.gradingConfig.toleranceScaled as number) >= 0;
@@ -69,6 +69,26 @@ function isListedAssessment(value: unknown): value is ListedAssessment {
     typeof value.title === 'string' && value.title.trim().length > 0 && value.title.length <= 200 &&
     (value.activeRevisionId === null || (typeof value.activeRevisionId === 'string' && uuid.test(value.activeRevisionId))) &&
     Number.isInteger(value.questionCount) && (value.questionCount as number) >= 0 && (value.questionCount as number) <= 100;
+}
+
+function requireOperationId(operationId: string): void {
+  if (!uuid.test(operationId))
+    throw new ApiError('contract', 'Invalid assessment operation identifier.');
+}
+
+function requireTitle(title: string): void {
+  if (typeof title !== 'string' || !title.trim() || title.trim().length > 200)
+    throw new ApiError('contract', 'Invalid assessment title.');
+}
+
+// Reuse the response's question-shape validation for authored inputs, which
+// have no server-assigned question ID or position yet.
+function isQuestionInput(value: unknown, position: number): boolean {
+  return isRecord(value) && isDraftQuestion({
+    ...value,
+    id: '00000000-0000-4000-8000-000000000001',
+    position,
+  });
 }
 
 function decode(value: unknown): AuthorAssessment {
@@ -100,6 +120,9 @@ export function createLearningAssessmentAuthorApi(client: ApiClient) {
       return (data as { items: ListedAssessment[] }).items;
     },
     async create(guideId: string, title: string, operationId: string) {
+      base(guideId);
+      requireTitle(title);
+      requireOperationId(operationId);
       return decode(await client.request({
         path: base(guideId), method: 'POST', body: { title, operationId }, recoverAuth: true,
       }));
@@ -110,6 +133,9 @@ export function createLearningAssessmentAuthorApi(client: ApiClient) {
       }));
     },
     async rename(guideId: string, assessmentId: string, title: string, operationId: string) {
+      base(guideId, assessmentId);
+      requireTitle(title);
+      requireOperationId(operationId);
       return decode(await client.request({
         path: base(guideId, assessmentId), method: 'PATCH',
         body: { title, operationId }, recoverAuth: true,
@@ -117,7 +143,10 @@ export function createLearningAssessmentAuthorApi(client: ApiClient) {
     },
     async replaceQuestions(guideId: string, assessmentId: string,
       expectedFingerprint: string, questions: QuestionInput[], operationId: string) {
-      if (!fingerprint.test(expectedFingerprint) || questions.length > 100)
+      base(guideId, assessmentId);
+      requireOperationId(operationId);
+      if (!fingerprint.test(expectedFingerprint) || !Array.isArray(questions) ||
+          questions.length > 100 || !questions.every(isQuestionInput))
         throw new ApiError('contract', 'Invalid assessment draft replacement.');
       return decode(await client.request({
         path: base(guideId, assessmentId) + '/draft/questions', method: 'PUT',
@@ -125,6 +154,13 @@ export function createLearningAssessmentAuthorApi(client: ApiClient) {
       }));
     },
     async publish(guideId: string, assessmentId: string, passingBasisPoints: number, feedbackPolicy: 'never' | 'after_submit', expectedFingerprint: string, operationId: string) {
+      base(guideId, assessmentId);
+      requireOperationId(operationId);
+      if (!Number.isInteger(passingBasisPoints) || passingBasisPoints < 0 ||
+          passingBasisPoints > 10000 ||
+          (feedbackPolicy !== 'never' && feedbackPolicy !== 'after_submit') ||
+          !fingerprint.test(expectedFingerprint))
+        throw new ApiError('contract', 'Invalid assessment publication.');
       return decode(await client.request({
         path: base(guideId, assessmentId) + '/revisions', method: 'POST',
         body: { passingBasisPoints, feedbackPolicy, expectedFingerprint, operationId }, recoverAuth: true,
