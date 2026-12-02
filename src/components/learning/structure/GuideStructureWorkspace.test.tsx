@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
-import { createSignal } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { NodeResponse, TreeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { GuideStructureWorkspace, type StructureApi } from "./GuideStructureWorkspace";
@@ -45,9 +45,10 @@ function setup() {
 }
 
 describe("GuideStructureWorkspace unsaved title protection", () => {
-  test("canceling discard keeps the edited title and selected step", () => {
+  test("canceling discard keeps the edited title and selected step", async () => {
     const { onSelect, selected } = setup();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await flush();
     fireEvent.input(screen.getByLabelText("Step title"), { target: { value: "Unsaved title" } });
     fireEvent.click(screen.getByRole("button", { name: /Second step/ }));
     expect(confirm).toHaveBeenCalledOnce();
@@ -56,9 +57,10 @@ describe("GuideStructureWorkspace unsaved title protection", () => {
     expect(screen.getByLabelText("Step title")).toHaveValue("Unsaved title");
   });
 
-  test("confirming discard switches steps and displays the selected server title", () => {
+  test("confirming discard switches steps and displays the selected server title", async () => {
     const { onSelect, selected } = setup();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await flush();
     fireEvent.input(screen.getByLabelText("Step title"), { target: { value: "Unsaved title" } });
     fireEvent.click(screen.getByRole("button", { name: /Second step/ }));
     expect(confirm).toHaveBeenCalledOnce();
@@ -78,6 +80,7 @@ describe("GuideStructureWorkspace unsaved title protection", () => {
   test("saving an edited title does not ask to discard it", async () => {
     const { patchNode } = setup();
     const confirm = vi.spyOn(window, "confirm");
+    await flush();
     fireEvent.input(screen.getByLabelText("Step title"), { target: { value: "Saved title" } });
     fireEvent.click(screen.getByRole("button", { name: "Save title" }));
     await Promise.resolve();
