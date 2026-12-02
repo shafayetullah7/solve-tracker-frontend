@@ -20,7 +20,7 @@ describe("AuthNav", () => {
   test("keeps pending or unavailable sessions distinct from anonymous", () => {
     const retryBootstrap = vi.fn().mockResolvedValue(undefined);
     const checking = render(() => <LandingTestAuth value={landingAuthStub({ status: () => "checking" })}><AuthNav /></LandingTestAuth>);
-    expect(screen.getByRole("status")).toHaveTextContent("Checking session");
+    expect(screen.getByRole("link", { name: "Explore features" })).toHaveAttribute("href", "/#landing-features-heading");
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     checking.unmount();
     render(() => <LandingTestAuth value={landingAuthStub({ status: () => "unavailable", retryBootstrap })}><AuthNav /></LandingTestAuth>);
