@@ -64,6 +64,49 @@ describe('AssessmentAuthorWorkspace draft safety', () => {
     expect(screen.getByLabelText('Question prompt')).toHaveValue('Updated first question');
   });
 
+  test('failed reload keeps local question edits visible and allows another retry', async () => {
+    let reads = 0;
+    const request = vi.fn((options: { method?: string }) => {
+      if (options.method) return Promise.resolve(assessment());
+      reads += 1;
+      return reads === 2 ? Promise.reject(new Error('Connection lost'))
+        : Promise.resolve(assessment());
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(() => <AssessmentAuthorWorkspace guideId={guideId}
+      assessmentId={assessmentId} client={{ request } as unknown as ApiClient} />);
+    const prompt = await screen.findByLabelText('Question prompt') as HTMLTextAreaElement;
+    fireEvent.input(prompt, { target: { value: 'My unsaved revision' } });
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload draft' }));
+    await waitFor(() => expect(screen.getByText('Connection lost')).toBeInTheDocument());
+    expect(screen.getByLabelText('Question prompt')).toHaveValue('My unsaved revision');
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save draft questions' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload draft' }));
+    await waitFor(() => expect(reads).toBe(3));
+    await waitFor(() => expect(screen.getByLabelText('Question prompt')).toHaveValue('First question'));
+    expect(screen.queryByText('Connection lost')).not.toBeInTheDocument();
+  });
+
+  test('a concurrent-edit conflict leaves unsaved questions intact for manual recovery', async () => {
+    const request = vi.fn((options: { method?: string }) => options.method === 'PUT'
+      ? Promise.reject(new Error('Draft changed in another session'))
+      : Promise.resolve(assessment()));
+    render(() => <AssessmentAuthorWorkspace guideId={guideId}
+      assessmentId={assessmentId} client={{ request } as unknown as ApiClient} />);
+    const prompt = await screen.findByLabelText('Question prompt') as HTMLTextAreaElement;
+    fireEvent.input(prompt, { target: { value: 'Keep these local changes' } });
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft questions' }));
+    await waitFor(() => expect(screen.getByText('Draft changed in another session')).toBeInTheDocument());
+    expect(screen.getByLabelText('Question prompt')).toHaveValue('Keep these local changes');
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save draft questions' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Publish assessment' })).toBeDisabled();
+  });
+
   test('removing a selected question selects its successor without losing other drafts', async () => {
     const request = vi.fn(async () => assessment());
     vi.spyOn(window, 'confirm').mockReturnValue(true);
