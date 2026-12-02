@@ -24,7 +24,7 @@ describe("LandingPlatforms", () => {
     const toggle = screen.getByRole("button", { name: "Show all platforms" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
     expect(listPlatforms).toHaveBeenCalledTimes(1);
     expect(listPlatforms.mock.calls[0]?.[0]).toBeInstanceOf(AbortSignal);
     await waitFor(() => expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument());
