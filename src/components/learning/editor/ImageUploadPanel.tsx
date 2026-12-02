@@ -10,7 +10,7 @@ export type ImageUploadPanelProps = {
   guideId: string;
   disabled?: boolean;
   onUpload: (file: File, signal?: AbortSignal) => Promise<LearningImageUploadReceipt>;
-  onInserted: (block: ReturnType<typeof imageBlockFromUpload>, previewUrl: string) => void;
+  onInserted: (block: ReturnType<typeof imageBlockFromUpload>, previewUrl: string) => boolean;
   onCancel: () => void;
 };
 
@@ -80,8 +80,11 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
       const receipt = await props.onUpload(selected, attempt.signal);
       if (attempt.signal.aborted || controller !== attempt) return;
       const block = imageBlockFromUpload(receipt, props.guideId, altText(), caption());
+      if (!props.onInserted(block, receipt.url)) {
+        setError("Image uploaded, but the lesson draft could not accept it. Keep this panel open and retry inserting after the editor is ready.");
+        return;
+      }
       setUploaded(true);
-      props.onInserted(block, receipt.url);
     } catch (cause) {
       if (!attempt.signal.aborted && controller === attempt) {
         setError(cause instanceof Error ? cause.message : "Image upload failed. Try again.");
