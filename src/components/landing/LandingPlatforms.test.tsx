@@ -29,7 +29,7 @@ describe("LandingPlatforms", () => {
     expect(listPlatforms.mock.calls[0]?.[0]).toBeInstanceOf(AbortSignal);
     await waitFor(() => expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Show featured platforms" }));
-    expect(screen.queryByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Show all platforms" }));
     expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument();
     expect(listPlatforms).toHaveBeenCalledTimes(1);
