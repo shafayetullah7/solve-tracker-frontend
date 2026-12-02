@@ -32,16 +32,7 @@ export function DashboardStatsStrip(props: DashboardStatsStripProps) {
       aria-label={DASHBOARD_STATS_STRIP_LABEL}
       class="rounded-panel border border-line bg-surface"
     >
-      <div class="grid grid-cols-2 gap-px overflow-hidden rounded-panel bg-line sm:grid-cols-4">
-        <StatCell
-          label="Total"
-          value={String(props.counts.total)}
-          hint={
-            props.platformCount > 0
-              ? `Across ${props.platformCount} platform${props.platformCount === 1 ? "" : "s"}`
-              : "No platforms yet"
-          }
-        />
+      <div class="grid grid-cols-2 gap-px overflow-hidden rounded-panel bg-line sm:grid-cols-3">
         <StatCell
           label="Solved"
           value={String(props.counts.solved)}
@@ -54,13 +45,9 @@ export function DashboardStatsStrip(props: DashboardStatsStripProps) {
           }
         />
         <StatCell
-          label="Unsolved"
+          label="Remaining"
           value={String(props.counts.unsolved)}
-          hint={
-            props.weekAdded != null && props.weekAdded > 0
-              ? `${props.weekAdded} added this week`
-              : "In your queue"
-          }
+          hint="Unsolved in your library"
         />
         <StatCell
           label="Complete"
