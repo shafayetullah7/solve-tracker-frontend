@@ -78,15 +78,17 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
     if (node) setTitleDraft(node.title);
   };
   let lastSelectedId: string | undefined;
+  let lastServerTitle: string | undefined;
   createEffect(
     () => [selected()?.id, selected()?.title] as const,
     ([id, title]) => {
       if (title === undefined) return;
-      // A tree refresh must not silently replace a locally edited title.
-      if (id !== lastSelectedId || titleDraft().trim() === selected()?.title) {
+      // Refresh a clean title, but never replace an unsaved local edit.
+      if (id !== lastSelectedId || titleDraft() === lastServerTitle) {
         setTitleDraft(title);
       }
       lastSelectedId = id;
+      lastServerTitle = title;
     },
   );
 
