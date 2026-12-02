@@ -1,0 +1,45 @@
+name: Learning import examples QA
+
+on:
+  push:
+    branches: [feature/learning-import-copy-examples]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@12.18.0
+      - name: Typecheck, lint, unit tests and production build
+        run: node scripts/verify-workspace-redesign.mjs
+      - name: Production SSR smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm start > /tmp/learning-import-ssr.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://localhost:3001/login > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/learning-import-ssr.log
+            exit 1
+          fi
+          node scripts/verify-deploy.mjs
