@@ -101,6 +101,10 @@ export function AssessmentAuthorWorkspace(props: {
   const selectedRow = () => rows()[selected()];
   const current = () => selectedRow()?.question;
   let alive = true;
+  // Keep the same idempotency key when a response is lost after a mutation
+  // may already have committed. A different payload gets a fresh key.
+  let saveRetry: { digest: string; operationId: string } | undefined;
+  let publishRetry: { digest: string; operationId: string } | undefined;
 
   createEffect(
     () => [props.guideId, props.assessmentId, props.client, reload()] as const,
@@ -116,6 +120,8 @@ export function AssessmentAuthorWorkspace(props: {
       void api().get(guideId, assessmentId, controller.signal).then(row => {
         if (!alive || controller.signal.aborted) return;
         const prepared = readQuestions(row);
+        saveRetry = undefined;
+        publishRetry = undefined;
         setAssessment(row);
         setRows(prepared);
         setBaseline(JSON.stringify(prepared.map(item => item.question)));
@@ -245,12 +251,18 @@ export function AssessmentAuthorWorkspace(props: {
     setMessage('');
     const submitted = rows().map(item => structuredClone(item.question));
     const inputDigest = JSON.stringify(submitted);
+    const retryDigest = JSON.stringify([row.id, row.draftFingerprint, submitted]);
+    if (saveRetry?.digest !== retryDigest) {
+      saveRetry = { digest: retryDigest, operationId: crypto.randomUUID() };
+    }
     try {
       const result = await api().replaceQuestions(props.guideId, row.id,
-        row.draftFingerprint, submitted, crypto.randomUUID());
+        row.draftFingerprint, submitted, saveRetry.operationId);
       if (!alive) return;
       // Saving replaces draft question records. Reload assigned IDs only when
       // the user has not made further edits during the network request.
+      saveRetry = undefined;
+      publishRetry = undefined;
       setAssessment(result);
       if (JSON.stringify(rows().map(item => item.question)) === inputDigest) {
         const prepared = readQuestions(result);
@@ -265,6 +277,7 @@ export function AssessmentAuthorWorkspace(props: {
       }
     } catch (cause) {
       if (!alive) return;
+      if (cause instanceof ApiError && cause.status === 409) saveRetry = undefined;
       setError(cause instanceof ApiError && cause.status === 409
         ? 'Draft changed in another session. Your edits are still here; copy them before reloading.'
         : cause instanceof Error ? cause.message : 'Unable to save draft.');
@@ -280,13 +293,25 @@ export function AssessmentAuthorWorkspace(props: {
       setError('Passing threshold must be from 0 to 100%.'); return;
     }
     if (!window.confirm('Publish a new immutable revision? Existing attempts will retain their original questions.')) return;
+    const retryDigest = JSON.stringify([row.id, row.draftFingerprint, basisPoints, feedbackPolicy()]);
+    if (publishRetry?.digest !== retryDigest) {
+      publishRetry = { digest: retryDigest, operationId: crypto.randomUUID() };
+    }
     setPending('publish');
     setError('');
     try {
-      const result = await api().publish(props.guideId, row.id, basisPoints, feedbackPolicy(), row.draftFingerprint, crypto.randomUUID());
-      if (alive) { setAssessment(result); setMessage('Published. Learners can now start a new attempt.'); }
+      const result = await api().publish(props.guideId, row.id, basisPoints, feedbackPolicy(),
+        row.draftFingerprint, publishRetry.operationId);
+      if (alive) {
+        publishRetry = undefined;
+        setAssessment(result);
+        setMessage('Published. Learners can now start a new attempt.');
+      }
     } catch (cause) {
-      if (alive) setError(cause instanceof Error ? cause.message : 'Could not publish assessment.');
+      if (alive) {
+        if (cause instanceof ApiError && cause.status === 409) publishRetry = undefined;
+        setError(cause instanceof Error ? cause.message : 'Could not publish assessment.');
+      }
     } finally {
       if (alive) setPending(undefined);
     }
