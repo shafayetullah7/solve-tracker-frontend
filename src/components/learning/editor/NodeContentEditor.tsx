@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import { batch, createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import type { ApiClient } from "../../../lib/api/client";
 import { createLearningAssessmentAuthorApi, type ListedAssessment } from "../../../lib/api/modules/learning-assessment-author.api";
 import { learningAssessmentAuthorPath, learningAssessmentLibraryPath } from "../../../lib/learning/paths";
@@ -332,15 +332,19 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     const source = blocks()[index];
     if (!source) return;
     const cloned = duplicateLearningBlock(source, () => crypto.randomUUID());
-    setKeys((current) => {
-      const next = current.slice();
-      next.splice(index + 1, 0, nextKey++);
-      return next;
-    });
-    setBlocks((current) => {
-      const next = current.slice();
-      next.splice(index + 1, 0, cloned);
-      return next;
+    // Update content before mounting the keyed editor for the newly inserted
+    // block, otherwise its uncontrolled textarea can initialize as empty.
+    batch(() => {
+      setBlocks((current) => {
+        const next = current.slice();
+        next.splice(index + 1, 0, cloned);
+        return next;
+      });
+      setKeys((current) => {
+        const next = current.slice();
+        next.splice(index + 1, 0, nextKey++);
+        return next;
+      });
     });
   }
 
