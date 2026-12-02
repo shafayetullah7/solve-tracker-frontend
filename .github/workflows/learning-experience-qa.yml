@@ -181,8 +181,8 @@ jobs:
       GOOGLE_RISC_ENABLED: 'false'
       DISCOVER_MODE: 'off'
       LEARNING_RATE_LIMIT_IMPORT_PER_HOUR: '12'
-      PLAYWRIGHT_MODULE: ${{ runner.temp }}/practice-browser/node_modules/playwright/index.mjs
-      BROWSER_ACCEPTANCE_OUTPUT: ${{ github.workspace }}/browser-acceptance-artifacts
+      PLAYWRIGHT_MODULE: /tmp/practice-browser/node_modules/playwright/index.mjs
+      BROWSER_ACCEPTANCE_OUTPUT: ./browser-acceptance-artifacts
 
     steps:
       - uses: actions/checkout@v4
@@ -209,8 +209,8 @@ jobs:
           pnpm --dir backend install --frozen-lockfile
       - name: Install pinned isolated Chromium harness
         run: |
-          npm install --prefix "$RUNNER_TEMP/practice-browser" --no-save --ignore-scripts playwright@1.56.1
-          "$RUNNER_TEMP/practice-browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm install --prefix "/tmp/practice-browser" --no-save --ignore-scripts playwright@1.56.1
+          "/tmp/practice-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Build and migrate disposable acceptance environment
         run: |
           pnpm --dir backend build
