@@ -152,7 +152,10 @@ export function GuideOutline(props: GuideOutlineProps) {
       return next;
     });
     // Applied after Solid commits the newly expanded branch.
-    queueMicrotask(() => document.querySelector('[data-current="true"]')?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    queueMicrotask(() => {
+      const target = document.querySelector('[data-current="true"]');
+      if (target && typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
   }
   const isExpanded = (id: string, depth: number) => searching() || (overrides().get(id) ?? depth === 0);
   function toggle(id: string, depth: number) {
