@@ -1,3 +1,4 @@
+import { IconCheck } from "../../icons";
 import type { ProblemResponse } from "../../lib/api/modules/problems.api";
 import { formatDashboardWhen } from "../../lib/dashboard/format-dashboard-dates";
 import { problemDetailPath } from "../../lib/problems/paths";
@@ -49,7 +50,7 @@ export function DashboardProblemPreviewRow(props: DashboardProblemPreviewRowProp
         )}
         {props.problem.status === "solved" && (
           <span class="text-xs font-medium text-brand" aria-label="Solved">
-            ✓
+            <IconCheck class="size-4" />
           </span>
         )}
       </div>

@@ -2,6 +2,16 @@ import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, describe, expect, test } from "vitest";
 import {
   IconClose,
+  IconSun,
+  IconMoon,
+  IconMonitor,
+  IconChevronDown,
+  IconChevronRight,
+  IconCheck,
+  IconCircle,
+  IconLock,
+  IconGlobe,
+  IconFlame,
   IconDashboard,
   IconEdit,
   IconEye,
@@ -31,6 +41,16 @@ const icons = [
   ["IconLogOut", IconLogOut],
   ["IconMenu", IconMenu],
   ["IconClose", IconClose],
+  ["IconSun", IconSun],
+  ["IconMoon", IconMoon],
+  ["IconMonitor", IconMonitor],
+  ["IconChevronDown", IconChevronDown],
+  ["IconChevronRight", IconChevronRight],
+  ["IconCheck", IconCheck],
+  ["IconCircle", IconCircle],
+  ["IconLock", IconLock],
+  ["IconGlobe", IconGlobe],
+  ["IconFlame", IconFlame],
   ["IconTrash", IconTrash],
 ] as const;
 

@@ -1,3 +1,4 @@
+import { IconCheck, IconChevronDown, IconChevronRight, IconCircle } from "../../../icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { NodeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { learningEditPath, learningStudyPath } from "../../../lib/learning/paths";
@@ -68,7 +69,7 @@ function OutlineLevel(props: LevelProps) {
                 <div data-current={selected() ? "true" : undefined} class={["outline-row flex min-w-0 items-center gap-1 rounded-control px-1 hover:bg-surface-muted", selected() && "bg-brand-soft text-brand"]}>
                   <Show when={branch()} fallback={<span class="w-8 shrink-0 text-center text-xs text-muted" aria-hidden="true">·</span>}>
                     <button type="button" class="flex min-h-11 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:text-brand" disabled={props.searching} aria-expanded={expanded() ? "true" : "false"} aria-label={`${expanded() ? "Collapse" : "Expand"} ${node.title}`} onClick={() => props.toggle(node.id, props.depth)}>
-                      <span aria-hidden="true">{expanded() ? "▾" : "▸"}</span>
+                      <span aria-hidden="true">{expanded() ? <IconChevronDown class="size-4" /> : <IconChevronRight class="size-4" />}</span>
                     </button>
                   </Show>
                   <Show when={props.onSelect} fallback={
@@ -82,7 +83,7 @@ function OutlineLevel(props: LevelProps) {
                   </Show>
                   <Show when={branch()} fallback={
                     <span class="flex shrink-0 items-center pr-2" title={node.completed ? "Completed" : node.required ? "Not completed" : "Optional step"} aria-label={node.completed ? "Completed" : node.required ? "Not completed" : "Optional step"}>
-                      <span aria-hidden="true" class={node.completed ? "text-success" : "text-muted"}>{node.completed ? "✓" : "○"}</span>
+                      <span aria-hidden="true" class={node.completed ? "text-success" : "text-muted"}>{node.completed ? <IconCheck class="size-4" /> : <IconCircle class="size-4" />}</span>
                     </span>
                   }>
                     <span class="flex w-24 shrink-0 flex-col items-end gap-1 pr-2 sm:w-32" aria-label={summary().total ? `${summary().completed} of ${summary().total} required steps completed` : "No required steps"}>
