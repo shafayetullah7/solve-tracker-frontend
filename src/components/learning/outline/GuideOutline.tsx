@@ -39,6 +39,9 @@ function OutlineTitle(props: { node: NodeResponse }) {
       <Show when={!props.node.required}>
         <span class="shrink-0 text-xs text-muted">Optional</span>
       </Show>
+      <Show when={props.node.completed}>
+        <span class="shrink-0 text-xs font-medium text-success">Done</span>
+      </Show>
     </span>
   );
 }
