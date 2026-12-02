@@ -19,7 +19,7 @@ function setup(onUpload = vi.fn(async (_file: File, _signal?: AbortSignal) => re
     static createObjectURL = vi.fn(() => "blob:image-preview");
     static revokeObjectURL = revokeObjectURL;
   });
-  const onInserted = vi.fn();
+  const onInserted = vi.fn(() => true);
   render(() => <ImageUploadPanel guideId={guideId} onUpload={onUpload}
     onInserted={onInserted} onCancel={vi.fn()} />);
   return { onUpload, onInserted, revokeObjectURL };
@@ -61,6 +61,17 @@ describe("shared Cloudinary ImageUploadPanel", () => {
     }, receipt.url);
     cleanup();
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:image-preview");
+  });
+
+  it("does not claim insertion when the editor rejects an already uploaded image", async () => {
+    const { onInserted } = setup();
+    onInserted.mockReturnValue(false);
+    selectValidImage();
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Upload and insert" }));
+    await waitFor(() => expect(onInserted).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(/lesson draft could not accept it/)).toBeInTheDocument();
+    expect(screen.queryByText(/Image added to the draft/)).not.toBeInTheDocument();
   });
 
   it("preserves the form and draft on upload failure", async () => {
