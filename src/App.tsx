@@ -1,6 +1,6 @@
 import { Title } from "@solidjs/meta";
 import { useIsRouting, useLocation } from "@solidjs/router";
-import { createEffect, createSignal, onCleanup, onMount, Show, type ParentProps } from "solid-js";
+import { createEffect, createSignal, onSettled, Show, type ParentProps } from "solid-js";
 import { IconClose, IconMenu } from "./icons";
 import { RouteBoundary } from "./components/ui/RouteBoundary";
 import { PracticeBrandLink } from "./components/brand/PracticeBrandLink";
@@ -24,13 +24,12 @@ function AppRouterContent(props: ParentProps) {
     if (restoreFocus) queueMicrotask(() => menuButton?.focus());
   };
 
-  createEffect(() => {
-    const pathname = location.pathname;
-    void pathname;
-    setMobileMenuOpen(false);
-  });
+  createEffect(
+    () => location.pathname,
+    () => setMobileMenuOpen(false),
+  );
 
-  onMount(() => {
+  onSettled(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && mobileMenuOpen()) {
         event.preventDefault();
@@ -53,11 +52,11 @@ function AppRouterContent(props: ParentProps) {
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
     breakpoint.addEventListener("change", onBreakpointChange);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
       breakpoint.removeEventListener("change", onBreakpointChange);
-    });
+    };
   });
   const showGuestNav = () =>
     location.pathname === "/" ||
@@ -97,7 +96,7 @@ function AppRouterContent(props: ParentProps) {
                 type="button"
                 class="inline-flex size-11 shrink-0 items-center justify-center rounded-control border border-line text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 aria-label={mobileMenuOpen() ? "Close navigation menu" : "Open navigation menu"}
-                aria-expanded={mobileMenuOpen()}
+                aria-expanded={mobileMenuOpen() ? "true" : "false"}
                 aria-controls={mobileMenuOpen() ? "guest-mobile-navigation" : undefined}
                 onClick={() => {
                   if (mobileMenuOpen()) {
