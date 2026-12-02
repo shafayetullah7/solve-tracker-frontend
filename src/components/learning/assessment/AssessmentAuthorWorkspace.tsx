@@ -143,6 +143,7 @@ export function AssessmentAuthorWorkspace(props: {
   });
 
   function replaceQuestion(question: QuestionInput) {
+    if (pending()) return;
     setRows(previous => previous.map((entry, index) =>
       index === selected() ? { ...entry, question } : entry));
     setMessage('');
@@ -171,8 +172,11 @@ export function AssessmentAuthorWorkspace(props: {
   }
   function remove(index: number) {
     if (pending() || !window.confirm('Remove this draft question? Published attempts will not change.')) return;
+    const selectedIndex = selected();
     setRows(previous => previous.filter((_row, i) => i !== index));
-    setSelected(Math.max(0, Math.min(selected(), rows().length - 1)));
+    // Keep the same selected question when a preceding question is removed.
+    const nextIndex = index < selectedIndex ? selectedIndex - 1 : selectedIndex;
+    setSelected(Math.max(0, Math.min(nextIndex, rows().length - 1)));
   }
   function move(index: number, delta: number) {
     const target = index + delta;
@@ -378,6 +382,7 @@ export function AssessmentAuthorWorkspace(props: {
             </div>
           </aside>
           <section class="min-w-0 rounded-panel border border-line bg-surface p-5" aria-label="Question editor">
+            <fieldset class="min-w-0 border-0 p-0" disabled={Boolean(pending())}>
             <Show when={current()} fallback={<p class="text-sm text-muted">Add a question to begin authoring.</p>}>
               {(question) => <>
                 <div class="mb-4 flex flex-wrap justify-between gap-2">
@@ -486,6 +491,7 @@ export function AssessmentAuthorWorkspace(props: {
                 </div>
               </>}
             </Show>
+            </fieldset>
           </section>
         </div>
         <footer class="space-y-3 border-t border-line pt-5">
@@ -499,11 +505,11 @@ export function AssessmentAuthorWorkspace(props: {
                 setReload(value => value + 1);
               }}>Reload draft</Button>
             <label class="space-y-1 text-sm">Passing score (%)
-              <input class="ui-field block w-28" type="number" min="0" max="100" step="1"
+              <input disabled={Boolean(pending())} class="ui-field block w-28" type="number" min="0" max="100" step="1"
                 value={passing()} onInput={event => setPassing(event.currentTarget.value)} />
             </label>
             <label class="space-y-1 text-sm">Feedback
-              <select class="ui-field block" value={feedbackPolicy()}
+              <select disabled={Boolean(pending())} class="ui-field block" value={feedbackPolicy()}
                 onChange={event => setFeedbackPolicy(event.currentTarget.value as 'never' | 'after_submit')}>
                 <option value="after_submit">After submission</option>
                 <option value="never">Do not reveal answers</option>
