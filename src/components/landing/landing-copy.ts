@@ -83,7 +83,7 @@ export const LANDING_PLATFORMS = {
 export const LANDING_PRIVACY = {
   title: "Private workspace",
   bullets: [
-    "Your guides, library, and topics are visible only to your account.",
+    "Your study guides are private to your account. Practice summaries and topics can be shared when you choose.",
     "You choose when to mark a coding problem solved — no automatic judging.",
     "Guide step progress does not inflate solve streaks or weekly solve charts.",
     "Learning guides are in beta: private to your account, separate metrics, and JSON/Markdown exports omit attempts and progress.",
@@ -100,4 +100,4 @@ export const LANDING_CTA = {
   signInLabel: "Sign in",
 } as const;
 
-export const LANDING_PREVIEW_ARIA = "Example library preview";
+export const LANDING_PREVIEW_ARIA = "Example learning guide and coding problem library";
