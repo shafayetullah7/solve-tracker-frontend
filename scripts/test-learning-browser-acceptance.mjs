@@ -214,7 +214,7 @@ async function run() {
     await page.getByLabel("Assessment title").fill("Rust basics");
     await page.getByRole("button", { name: "Create assessment" }).click();
     await page.waitForURL(/\/assessments\/[0-9a-f-]{36}\/author$/);
-    await page.getByRole("button", { name: /\+ True\/false/i }).click();
+    await page.getByRole("button", { name: "+ True / false" }).click();
     await page.getByLabel("Question prompt").fill("Rust borrowing is checked at compile time.");
     await page.getByRole("button", { name: "Save draft questions" }).click();
     await eventually(async () => await page.getByRole("button", { name: "Publish assessment" }).isEnabled(),
