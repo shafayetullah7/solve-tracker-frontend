@@ -126,7 +126,7 @@ async function run() {
   await check("browser login and private guide creation", async () => {
     await login(page, ownerEmail);
     await page.goto(base + "/app/learning/new");
-    await page.getByLabel("Title", { exact: true }).fill("Browser acceptance Rust foundations");
+    await page.locator("#guide-title").fill("Browser acceptance Rust foundations");
     await page.getByRole("button", { name: "Create guide" }).click();
     await page.waitForURL(/\/app\/learning\/[0-9a-f-]{36}\/?$/);
     guideId = new URL(page.url()).pathname.split("/").at(-1);
@@ -231,6 +231,11 @@ try {
   await run();
 } catch (error) {
   console.error("FAIL browser scenario: " + stage, error);
+  if (activePage) {
+    console.error("Browser URL: " + activePage.url());
+    try { console.error("Browser body excerpt: " + (await activePage.locator("body").innerText()).slice(0, 1800)); }
+    catch {}
+  }
   report.push({ name: stage, result: "failed", error: error.message });
   if (activePage) {
     try { await activePage.screenshot({ path: resolve(output, "failure.png"), fullPage: true }); }
