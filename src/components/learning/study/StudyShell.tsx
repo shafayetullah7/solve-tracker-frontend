@@ -77,7 +77,7 @@ export function StudyShell(props: StudyShellProps) {
       <aside id="study-curriculum" class="study-curriculum" aria-label="Curriculum">
         <div class="study-curriculum-scroll">
         <div class="space-y-3 border-b border-line px-4 py-5">
-          <h2 class="font-semibold">Curriculum</h2>
+          <div class="flex items-center justify-between gap-2"><h2 class="font-semibold">Curriculum</h2><button type="button" class="ui-button study-mobile-outline-toggle" data-variant="ghost" onClick={() => { setMobileOutlineOpen(false); queueMicrotask(() => document.getElementById("study-reading")?.focus()); }}>Return to reading</button></div>
           <Show when={props.progress.percent !== null} fallback={<p class="text-xs text-muted">No required steps yet</p>}>
             <div class="flex flex-wrap justify-between gap-2 text-xs text-muted">
               <span>{props.progress.completedRequired} of {props.progress.totalRequired} required</span>
@@ -92,7 +92,7 @@ export function StudyShell(props: StudyShellProps) {
         </div>
       </aside>
       <div class="study-reader">
-        <article class="study-article">
+        <article id="study-reading" tabindex="-1" class="study-article">
           <nav aria-label="Breadcrumb" class="text-sm text-muted">
             <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <li><a href={learningGuidePath(props.guideId)} class="hover:text-brand">Overview</a></li>
