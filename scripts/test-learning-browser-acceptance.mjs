@@ -214,6 +214,88 @@ async function run() {
     await page.getByRole("link", { name: "Manage curriculum" }).waitFor();
   });
 
+  await check("long study content stays inside reader grid and full-height curriculum", async () => {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(base + `/app/learning/${guideId}/study/${nodeId}`);
+      await page.locator(".study-article").waitFor();
+      await page.evaluate(() => {
+        const article = document.querySelector(".study-article");
+        const stress = document.createElement("section");
+        stress.setAttribute("aria-hidden", "true");
+        stress.style.height = "2600px";
+        article.append(stress);
+      });
+      const geometry = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+        return {
+          article: rect(".study-article"), reader: rect(".study-reader"),
+          workspace: rect(".study-workspace"), curriculum: rect(".study-curriculum"),
+          outline: rect(".study-curriculum-scroll"),
+          main: rect(".workspace-main"),
+          columns: getComputedStyle(document.querySelector(".study-workspace")).gridTemplateColumns,
+        };
+      });
+      assert.ok(geometry.article && geometry.reader && geometry.workspace && geometry.main,
+        "study layout elements not rendered");
+      assert.ok(geometry.article.height > 2500, "study content stress was not applied");
+      assert.ok(geometry.reader.bottom >= geometry.article.bottom - 2,
+        `study reader background ends before article at ${width}px: ${JSON.stringify(geometry)}`);
+      assert.ok(geometry.workspace.bottom >= geometry.reader.bottom - 2,
+        `study grid ends before reader at ${width}px: ${JSON.stringify(geometry)}`);
+      if (width >= 1024) {
+        assert.ok(geometry.curriculum.bottom >= geometry.reader.bottom - 2,
+          "curriculum background does not fill the long reader row");
+        assert.ok(geometry.outline.height <= 900, "sticky curriculum exceeds viewport");
+      }
+      await noOverflow(page);
+      await page.locator(".workspace-main").evaluate(el => { el.scrollTop = el.scrollHeight; });
+      const controls = page.getByRole("link", { name: "Manage curriculum" });
+      await controls.scrollIntoViewIfNeeded();
+      assert.ok(await controls.isVisible(), "end-of-study navigation is inaccessible");
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await check("long author content preserves outline and inspector column backgrounds", async () => {
+    for (const width of [1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
+      await page.locator(".author-workspace").waitFor();
+      await page.getByRole("button", { name: "Step settings" }).click();
+      await page.evaluate(() => {
+        const editor = document.querySelector(".author-editor");
+        const stress = document.createElement("div");
+        stress.setAttribute("aria-hidden", "true");
+        stress.style.height = "2600px";
+        editor.append(stress);
+      });
+      const geometry = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+        return {
+          workspace: rect(".author-workspace"), editor: rect(".author-editor"),
+          outline: rect(".author-outline"), inspector: rect(".author-inspector"),
+          outlineScroll: rect(".author-outline-scroll"),
+          inspectorScroll: rect(".author-inspector-scroll"),
+          columns: getComputedStyle(document.querySelector(".author-workspace")).gridTemplateColumns,
+        };
+      });
+      assert.ok(geometry.editor.height > 2500, "author content stress was not applied");
+      assert.ok(geometry.workspace.bottom >= geometry.editor.bottom - 2,
+        "author workspace ends before the editor");
+      assert.ok(geometry.outline.bottom >= geometry.editor.bottom - 2,
+        "author outline background does not reach the editor bottom");
+      if (width === 1920) {
+        assert.ok(geometry.inspector.bottom >= geometry.editor.bottom - 2,
+          "three-column inspector background does not reach the editor bottom");
+        assert.ok(geometry.inspectorScroll.height <= 900, "sticky inspector exceeds viewport");
+      }
+      assert.ok(geometry.outlineScroll.height <= 900, "sticky outline exceeds viewport");
+      await noOverflow(page);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
   await check("author and publish a quiz in the browser", async () => {
     await page.goto(base + `/app/learning/${guideId}/assessments`);
     await page.getByLabel("Assessment title").fill("Rust basics");
@@ -267,7 +349,7 @@ async function run() {
     await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
     const appearance = page.getByRole("combobox", { name: "Appearance" });
     await appearance.selectOption("dark");
-    await eventually(async () => await page.locator(".workspace-shell").getAttribute("data-appearance")
+    await eventually(async () => await page.locator("html").getAttribute("data-theme")
       === "dark", "dark mode did not apply");
     await page.reload();
     assert.equal(await appearance.inputValue(), "dark", "appearance did not survive reload");

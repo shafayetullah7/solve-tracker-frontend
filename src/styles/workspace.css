@@ -81,6 +81,7 @@
 @layer components {
   .study-workspace {
     display: grid;
+    flex-shrink: 0; /* workspace-main is a column flex scroller: do not shrink a long reader to 100dvh */
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "context" "curriculum" "reader";
@@ -104,6 +105,7 @@
     background: var(--color-canvas);
     border-bottom: 1px solid var(--color-line);
   }
+  .study-curriculum-scroll { min-width: 0; }
   .study-workspace[data-mobile-outline="collapsed"] .study-curriculum { display: none; }
   .study-reader { grid-area: reader; min-width: 0; }
   .study-article {
@@ -162,7 +164,7 @@
   @container workspace-main (min-width: 64rem) {
     .study-workspace {
       grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-rows: max-content minmax(auto, 1fr);
       grid-template-areas: "context context" "curriculum reader";
     }
     .study-workspace[data-outline="collapsed"] {
@@ -171,7 +173,8 @@
     }
     .study-workspace[data-outline="expanded"] .study-curriculum { display: block; }
     .study-workspace[data-outline="collapsed"] .study-curriculum { display: none; }
-    .study-curriculum { border-bottom: none; border-right: 1px solid var(--color-line); align-self: start; position: sticky; top: 0; max-height: max(10rem, calc(100dvh - var(--workspace-header))); overflow-y: auto; overscroll-behavior-y: contain; }
+    .study-curriculum { border-bottom: none; border-right: 1px solid var(--color-line); }
+    .study-curriculum-scroll { position: sticky; top: 0; max-height: max(10rem, calc(100dvh - var(--workspace-header))); overflow-y: auto; overscroll-behavior-y: contain; }
     .study-reader { background: var(--color-surface); }
     .study-desktop-outline-toggle { display: inline-flex !important; }
     .study-mobile-outline-toggle { display: none !important; }
@@ -186,6 +189,7 @@
 @layer components {
   .author-workspace {
     display: grid;
+    flex-shrink: 0; /* keep the editor's grid background as tall as its content */
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "context" "outline" "inspector" "editor";
     min-height: 100%;
@@ -204,10 +208,10 @@
   }
   .author-outline, .author-inspector {
     min-width: 0;
-    padding: 1rem;
     background: var(--color-canvas);
     border-bottom: 1px solid var(--color-line);
   }
+  .author-outline-scroll, .author-inspector-scroll { min-width: 0; padding: 1rem; }
   .author-outline { grid-area: outline; }
   .author-inspector { grid-area: inspector; }
   .author-editor { grid-area: editor; min-width: 0; }
@@ -225,14 +229,16 @@
     .author-workspace[data-outline="expanded"] .author-outline { display: block; }
     .author-workspace[data-outline="collapsed"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "context" "inspector" "editor"; }
     .author-workspace[data-outline="collapsed"] .author-outline { display: none; }
-    .author-outline { position: sticky; top: 0; align-self: start; max-height: calc(100dvh - var(--workspace-header)); overflow-y: auto; border-right: 1px solid var(--color-line); border-bottom: 0; }
+    .author-outline { border-right: 1px solid var(--color-line); border-bottom: 0; }
+    .author-outline-scroll { position: sticky; top: 0; max-height: calc(100dvh - var(--workspace-header)); overflow-y: auto; overscroll-behavior-y: contain; }
     .author-desktop-outline-toggle { display: inline-flex !important; }
     .author-mobile-outline-toggle { display: none !important; }
   }
   @container workspace-main (min-width: 88rem) {
     .author-workspace[data-inspector="expanded"] { grid-template-columns: 17rem minmax(0, 1fr) 18rem; grid-template-areas: "context context context" "outline editor inspector"; grid-template-rows: auto 1fr; }
     .author-workspace[data-outline="collapsed"][data-inspector="expanded"] { grid-template-columns: minmax(0, 1fr) 18rem; grid-template-areas: "context context" "editor inspector"; }
-    .author-inspector { align-self: start; border-left: 1px solid var(--color-line); border-bottom: 0; position: sticky; top: 0; max-height: calc(100dvh - var(--workspace-header)); overflow-y: auto; }
+    .author-inspector { border-left: 1px solid var(--color-line); border-bottom: 0; }
+    .author-inspector-scroll { position: sticky; top: 0; max-height: calc(100dvh - var(--workspace-header)); overflow-y: auto; overscroll-behavior-y: contain; }
   }
   @media (prefers-reduced-motion: reduce) { .author-block { transition: none; } }
 }
@@ -399,6 +405,7 @@
   }
   @media (max-height: 480px) {
     .study-curriculum, .author-outline, .author-inspector, .assessment-navigator { position: static; max-height: none; }
+    .study-curriculum-scroll, .author-outline-scroll, .author-inspector-scroll { position: static; max-height: none; }
   }
 }
 

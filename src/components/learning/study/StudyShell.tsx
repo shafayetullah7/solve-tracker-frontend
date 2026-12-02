@@ -65,6 +65,7 @@ export function StudyShell(props: StudyShellProps) {
         </div>
       </div>
       <aside id="study-curriculum" class="study-curriculum" aria-label="Curriculum">
+        <div class="study-curriculum-scroll">
         <div class="space-y-3 border-b border-line px-4 py-5">
           <h2 class="font-semibold">Curriculum</h2>
           <Show when={props.progress.percent !== null} fallback={<p class="text-xs text-muted">No required steps yet</p>}>
@@ -78,6 +79,7 @@ export function StudyShell(props: StudyShellProps) {
         <nav aria-label="Guide steps" class="p-3">
           <GuideOutline searchable guideId={props.guideId} nodes={props.nodes} currentNodeId={props.node.id} />
         </nav>
+        </div>
       </aside>
       <div class="study-reader">
         <article class="study-article">
