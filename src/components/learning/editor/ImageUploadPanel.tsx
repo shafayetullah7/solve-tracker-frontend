@@ -28,11 +28,24 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   const [uploaded, setUploaded] = createSignal(false);
   let controller: AbortController | undefined;
 
+  // Keep a single object URL alive for the currently selected file.
+  // Dispose synchronously when the file changes and when the panel unmounts.
+  let currentPreviewUrl: string | undefined;
   createEffect(file, (selected) => {
-    if (!selected || validateStudyImageFile(selected)) { setPreview(undefined); return; }
+    if (currentPreviewUrl) {
+      URL.revokeObjectURL(currentPreviewUrl);
+      currentPreviewUrl = undefined;
+    }
+    if (!selected || validateStudyImageFile(selected)) {
+      setPreview(undefined);
+      return;
+    }
     const url = URL.createObjectURL(selected);
+    currentPreviewUrl = url;
     setPreview(url);
-    onCleanup(() => URL.revokeObjectURL(url));
+  });
+  onCleanup(() => {
+    if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
   });
   onCleanup(() => controller?.abort());
 
