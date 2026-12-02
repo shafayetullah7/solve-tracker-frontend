@@ -1,5 +1,5 @@
 import { Title } from "@solidjs/meta";
-import { useLocation } from "@solidjs/router";
+import { useIsRouting, useLocation } from "@solidjs/router";
 import { createEffect, createSignal, onCleanup, onMount, Show, type ParentProps } from "solid-js";
 import { IconClose, IconMenu } from "./icons";
 import { RouteBoundary } from "./components/ui/RouteBoundary";
@@ -15,6 +15,7 @@ import "./App.css";
 function AppRouterContent(props: ParentProps) {
   const auth = useAuth();
   const location = useLocation();
+  const isRouting = useIsRouting();
   const [mobileMenuOpen, setMobileMenuOpen] = createSignal(false);
   let menuButton: HTMLButtonElement | undefined;
   let menuPanel: HTMLDivElement | undefined;
@@ -73,6 +74,11 @@ function AppRouterContent(props: ParentProps) {
       >
         Skip to content
       </a>
+      <Show when={isRouting()}>
+        <div role="status" aria-label="Loading page" class="pointer-events-none fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-brand-soft">
+          <div class="h-full w-1/3 animate-pulse bg-brand motion-reduce:animate-none" />
+        </div>
+      </Show>
       <Show when={showGuestNav()}>
         <nav
           aria-label="Main navigation"
