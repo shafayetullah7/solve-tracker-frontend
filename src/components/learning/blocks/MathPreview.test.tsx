@@ -12,11 +12,11 @@ describe("MathPreview", () => {
       caption: "Fraction example",
     }} />);
     const math = view.container.querySelector("math");
-    expect(math).toBeInTheDocument();
-    expect(math).toHaveAttribute("aria-label", "Fraction example");
-    expect(math).toHaveAttribute("display", "block");
-    expect(view.container.querySelector("mfrac")).toBeInTheDocument();
-    expect(view.container.querySelector("msup")).toBeInTheDocument();
+    expect(math).not.toBeNull();
+    expect(math?.getAttribute("aria-label")).toBe("Fraction example");
+    expect(math?.getAttribute("display")).toBe("block");
+    expect(view.container.querySelector("mfrac")).not.toBeNull();
+    expect(view.container.querySelector("msup")).not.toBeNull();
     expect(screen.getByText("Fraction example", { selector: "figcaption" })).toBeInTheDocument();
     expect(view.container.querySelector("script,iframe,a,img")).toBeNull();
   });
@@ -40,7 +40,7 @@ describe("MathPreview", () => {
     expect(view.container.querySelectorAll("math")).toHaveLength(2);
     expect(view.container.querySelectorAll("msup")).toHaveLength(1);
     expect(view.container.querySelectorAll("msub")).toHaveLength(1);
-    expect(view.container.querySelectorAll("math")[0]).toHaveAttribute("aria-label", "First");
-    expect(view.container.querySelectorAll("math")[1]).toHaveAttribute("aria-label", "Second");
+    expect(view.container.querySelectorAll("math")[0]?.getAttribute("aria-label")).toBe("First");
+    expect(view.container.querySelectorAll("math")[1]?.getAttribute("aria-label")).toBe("Second");
   });
 });
