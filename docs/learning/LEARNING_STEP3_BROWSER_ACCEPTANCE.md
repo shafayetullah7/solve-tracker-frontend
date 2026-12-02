@@ -1,5 +1,8 @@
 # Step 3 — Real-browser acceptance results
 
+> **Historical first-run findings; resolved on 2026-12-02 in Step 4.** This document preserves the original 8/10 browser run and failure reproduction for traceability. The [final rerun 46824012637](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46824012637) passed **10/10 Chrome scenarios**, and both other frontend QA jobs passed. Exact validated frontend SHA: `1ea130e9318f5ff24690c23e93a5d814a7aaf71a`; backend QA SHA: `9538ec7c629db9d09a7795bd0abc7357513496d1`. [Final development closeout](./LEARNING_DEVELOPMENT_SIGNOFF_2026-12-02.md) supersedes the original FAIL status **for development verification only**. Staging, rollback, media-provider tests and launch approval remain deferred.
+
+
 **Date:** 2026-12-02
 **Status:** **FAILED — two browser release blockers remain.**
 **Evidence:** [GitHub Actions run 46823202183](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46823202183)
