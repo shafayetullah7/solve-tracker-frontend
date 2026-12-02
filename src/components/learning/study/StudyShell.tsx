@@ -57,6 +57,7 @@ export function StudyShell(props: StudyShellProps) {
   const sectionSummary = createMemo(() => sectionProgress(props.nodes).get(props.node.id));
   const nextRequired = createMemo(() => chooseGuideNextStep(props.nodes, null));
   const guidance = () => {
+    if (props.node.completed && props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
     if (props.node.completed) return "This step is complete. You can revisit it at any time.";
     if (manual()) return "Mark this step complete after you finish the material.";
     if (props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
