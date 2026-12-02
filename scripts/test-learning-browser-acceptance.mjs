@@ -111,7 +111,7 @@ async function run() {
   await register(ownerEmail);
   await register(strangerEmail);
 
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ channel: "chrome", headless: true });
   context = await browser.newContext({ viewport: { width: 1440, height: 900 },
     acceptDownloads: true, reducedMotion: "reduce" });
   await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
