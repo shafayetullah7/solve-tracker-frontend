@@ -1,7 +1,6 @@
-import { createMemo, For, Match, Show, Switch } from "solid-js";
+import { createMemo, Match, Show, Switch } from "solid-js";
 import type { ProgressActivityResponse } from "../../lib/api/modules/progress.api";
 import { DASHBOARD_ACTIVITY_SUBTITLE } from "../../lib/dashboard/activity-contract-copy";
-import { formatWeekRangeLabel } from "../../lib/dashboard/format-dashboard-dates";
 import { problemNewPath } from "../../lib/problems/paths";
 import { paths } from "../../router";
 import { Button } from "../ui/Button";
@@ -45,8 +44,6 @@ export function DashboardActivitySection(props: DashboardActivitySectionProps) {
       weeks: props.data.weeks.slice(-8),
     };
   });
-
-  const recentWeekRows = createMemo(() => props.data?.weeks.slice(-4).reverse() ?? []);
 
   return (
     <section
@@ -108,21 +105,7 @@ export function DashboardActivitySection(props: DashboardActivitySectionProps) {
                       <DashboardActivityChart data={cd()} showTable />
                     )}
                   </Show>
-                  <ul class="mt-6 space-y-3 border-t border-line pt-4" role="list">
-                    <For each={recentWeekRows()}>
-                      {(row) => (
-                        <li class="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                          <span class="font-medium text-ink">
-                            {formatWeekRangeLabel(row.weekStart)}
-                          </span>
-                          <span class="text-muted tabular-nums">
-                            Added: {row.added} · Solved: {row.solved}
-                          </span>
-                        </li>
-                      )}
-                    </For>
-                  </ul>
-                  <p class="mt-4 flex flex-wrap items-center justify-between gap-2 text-label">
+                  <p class="mt-3 text-label">
                     <span class="text-muted">{momentumLabel(data()) ?? ""}</span>
                   </p>
                 </div>
