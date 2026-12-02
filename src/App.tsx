@@ -1,6 +1,7 @@
 import { Title } from "@solidjs/meta";
 import { useLocation } from "@solidjs/router";
-import { Show, type ParentProps } from "solid-js";
+import { createEffect, createSignal, onCleanup, onMount, Show, type ParentProps } from "solid-js";
+import { IconClose, IconMenu } from "./icons";
 import { RouteBoundary } from "./components/ui/RouteBoundary";
 import { PracticeBrandLink } from "./components/brand/PracticeBrandLink";
 import { AuthNav } from "./components/auth/AuthNav";
@@ -14,6 +15,42 @@ import "./App.css";
 function AppRouterContent(props: ParentProps) {
   const auth = useAuth();
   const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = createSignal(false);
+  let menuButton: HTMLButtonElement | undefined;
+  let menuPanel: HTMLDivElement | undefined;
+  const closeMenu = (restoreFocus = false) => {
+    setMobileMenuOpen(false);
+    if (restoreFocus) queueMicrotask(() => menuButton?.focus());
+  };
+
+  createEffect(() => {
+    const pathname = location.pathname;
+    void pathname;
+    setMobileMenuOpen(false);
+  });
+
+  onMount(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && mobileMenuOpen()) {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!mobileMenuOpen() || !(event.target instanceof Node)) return;
+      if (!menuPanel?.contains(event.target) && !menuButton?.contains(event.target)) closeMenu();
+    };
+    const breakpoint = window.matchMedia("(min-width: 640px)");
+    const onBreakpointChange = () => { if (breakpoint.matches) closeMenu(); };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    breakpoint.addEventListener("change", onBreakpointChange);
+    onCleanup(() => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      breakpoint.removeEventListener("change", onBreakpointChange);
+    });
+  });
   const showGuestNav = () =>
     location.pathname === "/" ||
     ((auth.status() === "anonymous" || auth.status() === "unavailable") &&
@@ -34,10 +71,51 @@ function AppRouterContent(props: ParentProps) {
           aria-label="Main navigation"
           class="sticky top-0 z-20 shrink-0 border-b border-line bg-surface/90 backdrop-blur-md"
         >
-          <div class="mx-auto grid min-h-14 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-5 py-2 sm:flex sm:h-14 sm:gap-3 sm:px-8 sm:py-0">
-            <PracticeBrandLink href={paths()} />
-            <div class="sm:order-3"><AuthNav /></div>
-            <div class="col-span-2 justify-self-end sm:order-2 sm:ml-auto"><AppearanceSelector /></div>
+          <div class="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:h-14 sm:gap-3 sm:px-8">
+            <PracticeBrandLink href={paths()} class="shrink-0" />
+            <div class="ml-auto hidden items-center gap-3 sm:flex">
+              <AppearanceSelector />
+              <AuthNav />
+            </div>
+            <div class="flex min-w-0 items-center gap-2 sm:hidden">
+              <AuthNav mode="primary" />
+              <button
+                ref={menuButton}
+                type="button"
+                class="inline-flex size-11 shrink-0 items-center justify-center rounded-control border border-line text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                aria-label={mobileMenuOpen() ? "Close navigation menu" : "Open navigation menu"}
+                aria-expanded={mobileMenuOpen()}
+                aria-controls="guest-mobile-navigation"
+                onClick={() => {
+                  if (mobileMenuOpen()) {
+                    closeMenu(true);
+                  } else {
+                    setMobileMenuOpen(true);
+                    requestAnimationFrame(() => menuPanel?.querySelector<HTMLElement>("a, select")?.focus());
+                  }
+                }}
+              >
+                <Show when={mobileMenuOpen()} fallback={<IconMenu class="size-5" />}>
+                  <IconClose class="size-5" />
+                </Show>
+              </button>
+            </div>
+            <Show when={mobileMenuOpen()}>
+              <div
+                ref={menuPanel}
+                id="guest-mobile-navigation"
+                class="absolute right-4 top-full mt-2 flex w-[min(18rem,calc(100vw-2rem))] flex-col gap-3 rounded-control border border-line bg-surface p-4 shadow-panel sm:hidden"
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest("a")) closeMenu();
+                }}
+              >
+                <AuthNav mode="secondary" />
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-sm font-medium text-muted">Appearance</span>
+                  <AppearanceSelector />
+                </div>
+              </div>
+            </Show>
           </div>
         </nav>
       </Show>
