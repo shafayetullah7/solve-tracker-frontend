@@ -23,6 +23,10 @@ describe("chooseGuideNextStep", () => {
     const nodes = [node("optional", false, false)];
     expect(chooseGuideNextStep(nodes, null)).toEqual({ node: nodes[0], reason: "optional" });
   });
+  test("resumes optional-only guides at their saved unfinished position", () => {
+    const nodes = [node("first", false, true), node("current", false, false)];
+    expect(chooseGuideNextStep(nodes, "current")).toEqual({ node: nodes[1], reason: "resume" });
+  });
   test("completed required curriculum is for review, not a new task", () => {
     const nodes = [node("done", true, true), node("optional", false, false)];
     expect(chooseGuideNextStep(nodes, "optional")).toEqual({ node: nodes[0], reason: "review" });
