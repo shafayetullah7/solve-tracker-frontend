@@ -347,8 +347,22 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   }
 
   function removeAt(index: number) {
+    const removed = blocks()[index];
+    if (!removed) return;
+    const remaining = blocks().filter((_, i) => i !== index);
+    // Release the temporary upload URL when no draft block references it.
+    // Duplicated image blocks can share a media ID, so preserve their preview.
+    if (removed.type === "image" &&
+        !remaining.some((block) => block.type === "image" && block.payload.mediaId === removed.payload.mediaId)) {
+      setImagePreviews((current) => {
+        if (!(removed.payload.mediaId in current)) return current;
+        const next = { ...current };
+        delete next[removed.payload.mediaId];
+        return next;
+      });
+    }
+    setBlocks(remaining);
     setKeys((current) => current.filter((_, i) => i !== index));
-    setBlocks((current) => current.filter((_, i) => i !== index));
   }
 
   function move(index: number, delta: number) {
