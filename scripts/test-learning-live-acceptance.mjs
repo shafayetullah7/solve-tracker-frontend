@@ -204,6 +204,99 @@ async function run() {
   check(unchanged.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
     "conflict leaves committed lesson unchanged");
 
+  // Exercise the complete author-to-learner assessment path through the
+  // production same-origin frontend API proxy, not merely the backend service.
+  const assessmentCreate = await call("/learning/guides/" + guideId + "/assessments", {
+    method: "POST", cookie: userA.cookie,
+    body: { title: "Proxy assessment", operationId: uuid() },
+  });
+  expectStatus(assessmentCreate, 201, "author creates assessment through frontend proxy");
+  const assessmentId = assessmentCreate.data.id;
+  const draftUrl = "/learning/guides/" + guideId + "/assessments/" + assessmentId + "/draft";
+  const questionsUrl = "/learning/guides/" + guideId + "/assessments/" + assessmentId + "/draft/questions";
+  const publishUrl = "/learning/guides/" + guideId + "/assessments/" + assessmentId + "/revisions";
+  const attemptBase = "/learning/guides/" + guideId + "/assessments/" + assessmentId + "/attempts";
+  const initialDraft = await call(draftUrl, { cookie: userA.cookie });
+  expectStatus(initialDraft, 200, "author loads assessment draft");
+  const questionPayload = [{
+    kind: "true_false",
+    prompt: { stem: "Rust borrowing is checked by the compiler." },
+    gradingConfig: { correctValue: true },
+    points: 2,
+  }];
+  const replaceOp = uuid();
+  const replacement = {
+    operationId: replaceOp,
+    expectedFingerprint: initialDraft.data.draftFingerprint,
+    questions: questionPayload,
+  };
+  const savedDraft = await call(questionsUrl, {
+    method: "PUT", cookie: userA.cookie, body: replacement,
+  });
+  expectStatus(savedDraft, 200, "author saves objective questions through frontend proxy");
+  check(savedDraft.data.draftQuestions.length === 1 &&
+    savedDraft.data.draftFingerprint !== initialDraft.data.draftFingerprint,
+    "saved draft returns new fingerprint and question set");
+  const duplicateSave = await call(questionsUrl, {
+    method: "PUT", cookie: userA.cookie, body: replacement,
+  });
+  expectStatus(duplicateSave, 200, "lost save response safely replays operation ID");
+  const staleSave = await call(questionsUrl, {
+    method: "PUT", cookie: userA.cookie,
+    body: { ...replacement, operationId: uuid() },
+  });
+  check(staleSave.res.status === 409 && staleSave.data.code === "ASSESSMENT_DRAFT_CONFLICT",
+    "two-tab stale save is rejected by frontend proxy");
+
+  const foreignDraft = await call(draftUrl, { cookie: userB.cookie });
+  check(foreignDraft.res.status === 404, "private assessment draft denies second user");
+  const publishPayload = {
+    operationId: uuid(), expectedFingerprint: savedDraft.data.draftFingerprint,
+    passingBasisPoints: 7000, feedbackPolicy: "after_submit",
+  };
+  const published = await call(publishUrl, {
+    method: "POST", cookie: userA.cookie, body: publishPayload,
+  });
+  expectStatus(published, 201, "author publishes assessment through frontend proxy");
+  check(Boolean(published.data.activeRevisionId), "published revision is activated");
+  const replayPublish = await call(publishUrl, {
+    method: "POST", cookie: userA.cookie, body: publishPayload,
+  });
+  expectStatus(replayPublish, 201, "lost publish response replays with same operation ID");
+  check(replayPublish.data.activeRevisionId === published.data.activeRevisionId,
+    "published revision is not duplicated on retry");
+
+  const foreignStart = await call(attemptBase, {
+    method: "POST", cookie: userB.cookie,
+  });
+  check(foreignStart.res.status === 404, "second learner cannot start a private assessment");
+  const attempt = await call(attemptBase, {
+    method: "POST", cookie: userA.cookie,
+  });
+  expectStatus(attempt, 201, "owner starts assessment through frontend proxy");
+  check(attempt.data.questions.length === 1 &&
+    attempt.data.questions[0].kind === "true_false",
+    "learner receives only published question content");
+  const attemptId = attempt.data.id;
+  const answer = await call(attemptBase + "/" + attemptId + "/answers", {
+    method: "PATCH", cookie: userA.cookie,
+    body: {
+      questionId: attempt.data.questions[0].id,
+      response: { value: true },
+      operationId: uuid(),
+    },
+  });
+  expectStatus(answer, 200, "learner saves an assessment answer through frontend proxy");
+  const submitted = await call(attemptBase + "/" + attemptId + "/submit", {
+    method: "POST", cookie: userA.cookie, body: { operationId: uuid() },
+  });
+  expectStatus(submitted, 201, "learner submits an assessment through frontend proxy");
+  check(submitted.data.scoreBasisPoints === 10000 && submitted.data.passed === true,
+    "correct answer is graded and passes the published threshold");
+  const retake = await call(attemptBase, { method: "POST", cookie: userA.cookie });
+  expectStatus(retake, 201, "learner can retake a completed assessment");
+  check(retake.data.id !== attemptId, "retake creates a distinct attempt");
+
   const guideWithCallout = await call("/learning/guides/" + guideId + "/export?format=json", {
     cookie: userA.cookie,
   });
