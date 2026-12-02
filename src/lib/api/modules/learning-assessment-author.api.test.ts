@@ -79,6 +79,63 @@ describe('assessment author API', () => {
     await expect(api.list(guideId)).rejects.toThrow('Invalid assessment list');
   });
 
+  test('rejects invalid author mutations locally without sending a request', async () => {
+    const request = vi.fn(async () => note);
+    const api = createLearningAssessmentAuthorApi({ request } as unknown as ApiClient);
+    const operationId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const valid = { kind: 'single_choice' as const, points: 1,
+      prompt: { stem: 'Select one', options: [
+        { id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', label: 'A' },
+        { id: 'ffffffff-ffff-4fff-8fff-ffffffffffff', label: 'B' },
+      ] },
+      gradingConfig: { correctOptionId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' },
+    };
+
+    await expect(api.create(guideId, '  ', operationId))
+      .rejects.toThrow('Invalid assessment title');
+    await expect(api.rename(guideId, assessmentId, 'Rename', 'bad-operation'))
+      .rejects.toThrow('Invalid assessment operation identifier');
+    await expect(api.replaceQuestions(guideId, assessmentId, note.draftFingerprint,
+      [{ ...valid, gradingConfig: { correctOptionId: 'missing' } }], operationId))
+      .rejects.toThrow('Invalid assessment draft replacement');
+    await expect(api.replaceQuestions(guideId, assessmentId, note.draftFingerprint,
+      [{ ...valid, prompt: { ...valid.prompt, options: [
+        valid.prompt.options[0], valid.prompt.options[0],
+      ] } }], operationId))
+      .rejects.toThrow('Invalid assessment draft replacement');
+    await expect(api.replaceQuestions(guideId, assessmentId, note.draftFingerprint,
+      [{ kind: 'numerical', points: 1, prompt: { stem: 'Calculate', unit: 'm'.repeat(65) },
+        gradingConfig: { correctValueScaled: 0, toleranceScaled: 0 } }], operationId))
+      .rejects.toThrow('Invalid assessment draft replacement');
+    await expect(api.replaceQuestions(guideId, assessmentId, note.draftFingerprint,
+      [valid], 'invalid-operation'))
+      .rejects.toThrow('Invalid assessment operation identifier');
+
+    await expect(api.publish(guideId, assessmentId, 10001, 'after_submit',
+      note.draftFingerprint, operationId))
+      .rejects.toThrow('Invalid assessment publication');
+    await expect(api.publish(guideId, assessmentId, NaN, 'after_submit',
+      note.draftFingerprint, operationId))
+      .rejects.toThrow('Invalid assessment publication');
+    await expect(api.publish(guideId, assessmentId, 7000, 'never',
+      'invalid-fingerprint', operationId))
+      .rejects.toThrow('Invalid assessment publication');
+    await expect(api.publish(guideId, assessmentId, 7000, 'invalid' as 'never',
+      note.draftFingerprint, operationId))
+      .rejects.toThrow('Invalid assessment publication');
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  test('accepts valid empty draft replacement and boundary publication values', async () => {
+    const request = vi.fn(async () => note);
+    const api = createLearningAssessmentAuthorApi({ request } as unknown as ApiClient);
+    const operationId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    await api.replaceQuestions(guideId, assessmentId, note.draftFingerprint, [], operationId);
+    await api.publish(guideId, assessmentId, 0, 'never', note.draftFingerprint, operationId);
+    await api.publish(guideId, assessmentId, 10000, 'after_submit', note.draftFingerprint, operationId);
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+
   test('rejects invalid revisions and malformed owner assessment payloads', async () => {
     const request = vi.fn(async () => ({ ...note, draftFingerprint: 'invalid' }));
     const api = createLearningAssessmentAuthorApi({ request } as unknown as ApiClient);
