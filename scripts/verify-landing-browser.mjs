@@ -100,6 +100,16 @@ try {
           if (width < 640) {
             const toggle = guestNav.getByRole("button", { name: "Open navigation menu" });
             check(await toggle.count() === 1, "mobile toggle missing");
+            const headerRows = await guestNav.evaluate((nav) => {
+              const brand = nav.querySelector("a[aria-label='Practice home'], a[href='/']");
+              const toggle = nav.querySelector('button[aria-label="Open navigation menu"]');
+              if (!brand || !toggle) return false;
+              const b = brand.getBoundingClientRect();
+              const t = toggle.getBoundingClientRect();
+              return Math.abs((b.top + b.bottom) / 2 - (t.top + t.bottom) / 2) <= 8;
+            });
+            check(headerRows, "mobile header controls are not aligned on one row");
+
             check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 0, "closed mobile menu exposes Sign in");
             await toggle.click();
             const panel = page.locator("#guest-mobile-navigation");
@@ -107,7 +117,7 @@ try {
             check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 1, "mobile sign-in missing");
             check(await guestNav.getByRole("combobox", { name: "Appearance" }).count() === 1, "mobile appearance missing");
             check(await guestNav.getByRole("button", { name: "Close navigation menu" }).getAttribute("aria-expanded") === "true", "menu expanded state incorrect");
-            check(await panel.evaluate((element) => element.contains(document.activeElement)), "menu opening did not focus a menu control");
+            await page.waitForFunction(() => { const panel = document.getElementById("guest-mobile-navigation"); return Boolean(panel?.contains(document.activeElement)); });
             await noHorizontalOverflow(page, "expanded mobile menu " + width);
             await page.keyboard.press("Escape");
             check(await panel.count() === 0, "Escape failed to close menu");
@@ -144,7 +154,7 @@ try {
       check(await page.locator("#guest-mobile-navigation").count() === 0, "outside click did not dismiss the menu");
       await nav.getByRole("button", { name: "Open navigation menu" }).click();
       await page.setViewportSize({ width: 768, height: 900 });
-      check(await page.locator("#guest-mobile-navigation").count() === 0, "menu persisted at tablet breakpoint");
+      await page.locator("#guest-mobile-navigation").waitFor({ state: "detached" });
       check(await nav.getByRole("combobox", { name: "Appearance" }).inputValue() === "dark", "theme choice lost on resize");
       await noHorizontalOverflow(page, "mobile to tablet resize");
       await noBrowserErrors(errors, "mobile navigation");
