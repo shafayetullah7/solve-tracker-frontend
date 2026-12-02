@@ -3,10 +3,15 @@ import { flush } from 'solid-js';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { AssessmentAuthorWorkspace } from './AssessmentAuthorWorkspace';
 import type { ApiClient } from '../../../lib/api/client';
+import { assessmentRecoveryKey } from '../../../lib/learning/assessment-draft-recovery';
 
 vi.mock('@solidjs/router', () => ({ useBeforeLeave: vi.fn() }));
+vi.mock('../../../lib/auth/context', () => ({
+  useAuth: () => ({ user: () => ({ id: 'owner-a' }) }),
+}));
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -38,6 +43,50 @@ function assessment(stems = ['First question', 'Second question']) {
 }
 
 describe('AssessmentAuthorWorkspace draft safety', () => {
+  test('offers explicit recovery after remount without silently overwriting server questions', async () => {
+    const request = vi.fn(async () => assessment());
+    const client = { request } as unknown as ApiClient;
+    const first = render(() => <AssessmentAuthorWorkspace guideId={guideId}
+      assessmentId={assessmentId} client={client} />);
+    const prompt = await screen.findByLabelText('Question prompt');
+    fireEvent.input(prompt, { target: { value: 'Unsaved in browser' } });
+    await waitFor(() => expect(sessionStorage.getItem(
+      assessmentRecoveryKey('owner-a', guideId, assessmentId),
+    )).toContain('Unsaved in browser'));
+    first.unmount();
+    render(() => <AssessmentAuthorWorkspace guideId={guideId}
+      assessmentId={assessmentId} client={client} />);
+    await screen.findByText('Unsaved questions were found in this browser tab.');
+    expect(screen.getByLabelText('Question prompt')).toHaveValue('First question');
+    fireEvent.click(screen.getByRole('button', { name: 'Restore unsaved questions' }));
+    await waitFor(() => expect(screen.getByLabelText('Question prompt')).toHaveValue('Unsaved in browser'));
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save draft questions' })).toBeEnabled();
+  });
+
+  test('does not restore a stale browser draft after the server fingerprint changes', async () => {
+    const key = assessmentRecoveryKey('owner-a', guideId, assessmentId);
+    sessionStorage.setItem(key, JSON.stringify({
+      fingerprint: 'a'.repeat(64),
+      savedAt: Date.now(),
+      questions: assessment(['Old unsaved question']).draftQuestions.map(q => ({
+        kind: q.kind, prompt: q.prompt, gradingConfig: q.gradingConfig, points: q.points,
+      })),
+    }));
+    const request = vi.fn(async () => ({
+      ...assessment(),
+      draftFingerprint: 'b'.repeat(64),
+    }));
+    render(() => <AssessmentAuthorWorkspace guideId={guideId}
+      assessmentId={assessmentId} client={{ request } as unknown as ApiClient} />);
+    await screen.findByText(/server draft has changed/);
+    expect(screen.getByRole('button', { name: 'Restore unsaved questions' })).toBeDisabled();
+    expect(screen.getByLabelText('Question prompt')).toHaveValue('First question');
+    expect(sessionStorage.getItem(key)).toContain('Old unsaved question');
+    fireEvent.click(screen.getByRole('button', { name: 'Discard browser copy' }));
+    expect(sessionStorage.getItem(key)).toBeNull();
+  });
+
   test('locks question inputs during a pending save and unlocks them after acknowledgment', async () => {
     let completeSave!: (value: ReturnType<typeof assessment>) => void;
     const pendingSave = new Promise<ReturnType<typeof assessment>>(resolve => { completeSave = resolve; });
