@@ -3,31 +3,36 @@ import { useAuth } from "../../lib/auth/context";
 import { paths } from "../../router";
 
 type Placement = "header" | "hero" | "footer";
+type HeaderMode = "all" | "primary" | "secondary";
 
 /** Public SSR stays session-neutral; the session result only affects client-side actions. */
-export function LandingAuthActions(props: { placement: Placement }) {
+export function LandingAuthActions(props: { placement: Placement; headerMode?: HeaderMode }) {
   const auth = useAuth();
   const header = () => props.placement === "header";
   const hero = () => props.placement === "hero";
   const footer = () => props.placement === "footer";
   const status = () => auth.status();
+  const showPrimary = () => !header() || props.headerMode !== "secondary";
+  const showSecondary = () => !header() || props.headerMode !== "primary";
 
   return (
-    <div class={header() ? "flex flex-wrap items-center gap-2 sm:gap-3" : "flex flex-wrap items-center gap-3"}>
-      <Show when={status() === "authenticated"}>
+    <div class={header() ? "flex items-center gap-2 sm:gap-3" : "flex flex-wrap items-center gap-3"}>
+      <Show when={status() === "authenticated" && showPrimary()}>
         <a class="ui-button" data-variant="primary" href={paths.app()}>
           {header() ? "Workspace" : "Open workspace"}
         </a>
       </Show>
       <Show when={status() === "anonymous"}>
-        <a class="ui-button" data-variant="primary" href={paths.register()}>
+        <Show when={showPrimary()}>
+          <a class="ui-button" data-variant="primary" href={paths.register()}>
           {header() ? "Register" : "Create account"}
-        </a>
-        <Show when={!footer()}>
+          </a>
+        </Show>
+        <Show when={!footer() && showSecondary()}>
           <a class="ui-button" data-variant="secondary" href={paths.login()}>Sign in</a>
         </Show>
       </Show>
-      <Show when={status() === "checking" && header()}>
+      <Show when={status() === "checking" && header() && showPrimary()}>
         <a class="ui-button" data-variant="secondary" href="/#landing-features-heading">Explore features</a>
       </Show>
       <Show when={status() === "checking" && hero()}>

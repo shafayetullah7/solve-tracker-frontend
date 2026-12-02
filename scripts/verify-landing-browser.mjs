@@ -89,12 +89,43 @@ async function noBrowserErrors(errors, label) {
 
 try {
   // Responsive, authenticated and anonymous behavior in real browser layouts.
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 375, 390, 430, 640, 768, 1024, 1440]) {
     for (const scheme of ["light", "dark"]) {
       await scenario("anonymous " + width + "px " + scheme, async () => {
         const { context, page, errors } = await openPage({ width, scheme });
         try {
           await page.getByRole("link", { name: "Register" }).waitFor();
+          const guestNav = page.getByRole("navigation", { name: "Main navigation" });
+          check(await guestNav.getByRole("link", { name: "Register" }).count() === 1, "register action missing");
+          if (width < 640) {
+            const toggle = guestNav.getByRole("button", { name: "Open navigation menu" });
+            check(await toggle.count() === 1, "mobile toggle missing");
+            const headerRows = await guestNav.evaluate((nav) => {
+              const brand = nav.querySelector("a[aria-label='Practice home'], a[href='/']");
+              const toggle = nav.querySelector('button[aria-label="Open navigation menu"]');
+              if (!brand || !toggle) return false;
+              const b = brand.getBoundingClientRect();
+              const t = toggle.getBoundingClientRect();
+              return Math.abs((b.top + b.bottom) / 2 - (t.top + t.bottom) / 2) <= 8;
+            });
+            check(headerRows, "mobile header controls are not aligned on one row");
+
+            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 0, "closed mobile menu exposes Sign in");
+            await toggle.click();
+            const panel = page.locator("#guest-mobile-navigation");
+            await panel.waitFor();
+            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 1, "mobile sign-in missing");
+            check(await guestNav.getByRole("combobox", { name: "Appearance" }).count() === 1, "mobile appearance missing");
+            check(await guestNav.getByRole("button", { name: "Close navigation menu" }).getAttribute("aria-expanded") === "true", "menu expanded state incorrect");
+            await page.waitForFunction(() => { const panel = document.getElementById("guest-mobile-navigation"); return Boolean(panel?.contains(document.activeElement)); });
+            await noHorizontalOverflow(page, "expanded mobile menu " + width);
+            await page.keyboard.press("Escape");
+            check(await panel.count() === 0, "Escape failed to close menu");
+            check(await toggle.evaluate((element) => element === document.activeElement), "Escape did not restore focus");
+          } else {
+            check(await guestNav.getByRole("button", { name: "Open navigation menu" }).count() === 0, "unexpected desktop menu toggle");
+            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 1, "desktop sign-in missing");
+          }
           check(await page.getByRole("link", { name: "Sign in" }).count() >= 1, "guest sign-in link missing");
           check(await page.getByRole("heading", { name: "Your learning, your choice" }).count() === 1, "privacy heading missing");
           check(await page.getByRole("link", { name: /AtCoder.*opens in a new tab/ }).count() === 1, "featured judge missing");
@@ -110,6 +141,26 @@ try {
     }
   }
 
+  await scenario("mobile menu theme, outside click and resize", async () => {
+    const { context, page, errors } = await openPage({ width: 390 });
+    try {
+      const nav = page.getByRole("navigation", { name: "Main navigation" });
+      await nav.getByRole("link", { name: "Register" }).waitFor();
+      await nav.getByRole("button", { name: "Open navigation menu" }).click();
+      const selector = page.locator("#guest-mobile-navigation").getByRole("combobox", { name: "Appearance" });
+      await selector.selectOption("dark");
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+      await page.getByRole("heading", { level: 1 }).click();
+      check(await page.locator("#guest-mobile-navigation").count() === 0, "outside click did not dismiss the menu");
+      await nav.getByRole("button", { name: "Open navigation menu" }).click();
+      await page.setViewportSize({ width: 768, height: 900 });
+      await page.locator("#guest-mobile-navigation").waitFor({ state: "detached" });
+      check(await nav.getByRole("combobox", { name: "Appearance" }).inputValue() === "dark", "theme choice lost on resize");
+      await noHorizontalOverflow(page, "mobile to tablet resize");
+      await noBrowserErrors(errors, "mobile navigation");
+    } finally { await context.close(); }
+  });
+
   await scenario("authenticated navigation and CTAs", async () => {
     const { context, page, errors } = await openPage({ session: "authenticated", width: 390 });
     try {
@@ -118,9 +169,27 @@ try {
         "hero and final authenticated CTAs not both present");
       check(await page.getByRole("link", { name: "Sign in", exact: true }).count() === 0, "signed-in visitor sees Sign in");
       check(await page.getByRole("link", { name: "Register", exact: true }).count() === 0, "signed-in visitor sees Register");
+      const guestNav = page.getByRole("navigation", { name: "Main navigation" });
+      await guestNav.getByRole("button", { name: "Open navigation menu" }).click();
+      check(await guestNav.getByRole("link", { name: "Sign in", exact: true }).count() === 0, "authenticated mobile menu exposes Sign in");
+      check(await guestNav.getByRole("combobox", { name: "Appearance" }).count() === 1, "authenticated mobile appearance missing");
+      await page.keyboard.press("Escape");
       await noHorizontalOverflow(page, "authenticated mobile");
       await noBrowserErrors(errors, "authenticated");
       await page.screenshot({ path: captures + "/authenticated-mobile.png", fullPage: true });
+    } finally { await context.close(); }
+  });
+
+  await scenario("authenticated workspace navigation has stable route feedback", async () => {
+    const { context, page, errors } = await openPage({ session: "authenticated", width: 390 });
+    try {
+      const target = page.getByRole("link", { name: "Workspace", exact: true });
+      await target.waitFor();
+      await target.click();
+      await page.waitForURL((url) => url.pathname === "/app" || url.pathname === "/app/");
+      check(await page.getByRole("main").count() > 0, "workspace navigation left no main landmark");
+      await page.getByRole("status", { name: "Loading page" }).waitFor({ state: "detached" });
+      await noBrowserErrors(errors, "workspace route");
     } finally { await context.close(); }
   });
 
