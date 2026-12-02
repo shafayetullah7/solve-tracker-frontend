@@ -38,7 +38,7 @@ describe("LandingPage", () => {
         <LandingPage />
       </LandingTestAuth>
     ));
-    expect(screen.getByRole("status", { name: "" })).toHaveTextContent("Checking your session");
+    expect(screen.getByText("Checking your session…")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /create account/i })).toBeNull();
     setStatus("authenticated");
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Open workspace" })).toHaveLength(2));
