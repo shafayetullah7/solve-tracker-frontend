@@ -9,6 +9,7 @@ export type GuideOutlineProps = {
   nodes: readonly NodeResponse[];
   currentNodeId?: string;
   onSelect?: (nodeId: string) => void;
+  onNavigate?: (event: MouseEvent) => void;
   showActions?: boolean;
   searchable?: boolean;
 };
@@ -82,12 +83,12 @@ function OutlineLevel(props: LevelProps) {
                 </div>
                 <Show when={selected() && props.onSelect && props.showActions}>
                   <div class="flex flex-wrap gap-3 pl-10 pb-2 text-xs font-medium text-brand">
-                    <a class="hover:underline" href={learningStudyPath(props.guideId, node.id)}>Study</a>
-                    <a class="hover:underline" href={learningEditPath(props.guideId, node.id)}>Content</a>
+                    <a class="hover:underline" href={learningStudyPath(props.guideId, node.id)} onClick={props.onNavigate}>Study</a>
+                    <a class="hover:underline" href={learningEditPath(props.guideId, node.id)} onClick={props.onNavigate}>Content</a>
                   </div>
                 </Show>
                 <Show when={branch() && expanded()}>
-                  <OutlineLevel guideId={props.guideId} nodes={props.nodes} index={props.index} parentId={node.id} depth={props.depth + 1} currentNodeId={props.currentNodeId} onSelect={props.onSelect} showActions={props.showActions} searching={props.searching} isExpanded={props.isExpanded} toggle={props.toggle} />
+                  <OutlineLevel guideId={props.guideId} nodes={props.nodes} index={props.index} parentId={node.id} depth={props.depth + 1} currentNodeId={props.currentNodeId} onSelect={props.onSelect} onNavigate={props.onNavigate} showActions={props.showActions} searching={props.searching} isExpanded={props.isExpanded} toggle={props.toggle} />
                 </Show>
               </li>
             );
@@ -150,7 +151,7 @@ export function GuideOutline(props: GuideOutlineProps) {
       </div>
       </Show>
       <Show when={searching() && result().matches === 0}><p class="py-4 text-center text-sm text-muted">No steps match your search.</p></Show>
-      <OutlineLevel guideId={props.guideId} nodes={result().nodes} index={index} parentId={null} depth={0} currentNodeId={props.currentNodeId} onSelect={props.onSelect} showActions={props.showActions} searching={searching()} isExpanded={isExpanded} toggle={toggle} />
+      <OutlineLevel guideId={props.guideId} nodes={result().nodes} index={index} parentId={null} depth={0} currentNodeId={props.currentNodeId} onSelect={props.onSelect} onNavigate={props.onNavigate} showActions={props.showActions} searching={searching()} isExpanded={isExpanded} toggle={toggle} />
     </Show>
   );
 }
