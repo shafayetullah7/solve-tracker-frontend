@@ -8,7 +8,7 @@ describe("MathPreview", () => {
   it("renders supported equations as native MathML without injecting HTML", () => {
     const view = render(() => <MathPreview payload={{
       mode: "display",
-      source: String.raw`\\frac{a}{b}=\\alpha^2`,
+      source: String.raw`\frac{a}{b}=\alpha^2`,
       caption: "Fraction example",
     }} />);
     const math = view.container.querySelector("math");
@@ -22,7 +22,7 @@ describe("MathPreview", () => {
   });
 
   it("preserves unsupported or dangerous notation as inert readable text", () => {
-    const source = String.raw`\\href{javascript:alert(1)}{unsafe}`;
+    const source = String.raw`\href{javascript:alert(1)}{unsafe}`;
     const view = render(() => <MathPreview payload={{
       mode: "inline", source,
     }} />);
