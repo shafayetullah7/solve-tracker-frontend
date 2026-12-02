@@ -39,8 +39,12 @@ export function PrivateNodeNotes(props: { guideId: string; nodeId: string; clien
     },
   );
 
-  createEffect(() => dirty() || saving(), unsafe => props.onDirtyChange?.(unsafe));
-  onCleanup(() => props.onDirtyChange?.(false));
+  createEffect(() => dirty() || saving(), unsafe => {
+    props.onDirtyChange?.(unsafe);
+  });
+  onCleanup(() => {
+    props.onDirtyChange?.(false);
+  });
 
   async function save() {
     const previous = note();
