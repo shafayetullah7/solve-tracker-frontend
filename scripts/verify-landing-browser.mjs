@@ -89,12 +89,33 @@ async function noBrowserErrors(errors, label) {
 
 try {
   // Responsive, authenticated and anonymous behavior in real browser layouts.
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 375, 390, 430, 640, 768, 1024, 1440]) {
     for (const scheme of ["light", "dark"]) {
       await scenario("anonymous " + width + "px " + scheme, async () => {
         const { context, page, errors } = await openPage({ width, scheme });
         try {
           await page.getByRole("link", { name: "Register" }).waitFor();
+          const guestNav = page.getByRole("navigation", { name: "Main navigation" });
+          check(await guestNav.getByRole("link", { name: "Register" }).count() === 1, "register action missing");
+          if (width < 640) {
+            const toggle = guestNav.getByRole("button", { name: "Open navigation menu" });
+            check(await toggle.count() === 1, "mobile toggle missing");
+            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 0, "closed mobile menu exposes Sign in");
+            await toggle.click();
+            const panel = page.locator("#guest-mobile-navigation");
+            await panel.waitFor();
+            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 1, "mobile sign-in missing");
+            check(await guestNav.getByRole("combobox", { name: "Appearance" }).count() === 1, "mobile appearance missing");
+            check(await guestNav.getByRole("button", { name: "Close navigation menu" }).getAttribute("aria-expanded") === "true", "menu expanded state incorrect");
+            check(await panel.evaluate((element) => element.contains(document.activeElement)), "menu opening did not focus a menu control");
+            await noHorizontalOverflow(page, "expanded mobile menu " + width);
+            await page.keyboard.press("Escape");
+            check(await panel.count() === 0, "Escape failed to close menu");
+            check(await toggle.evaluate((element) => element === document.activeElement), "Escape did not restore focus");
+          } else {
+            check(await guestNav.getByRole("button", { name: "Open navigation menu" }).count() === 0, "unexpected desktop menu toggle");
+            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 1, "desktop sign-in missing");
+          }
           check(await page.getByRole("link", { name: "Sign in" }).count() >= 1, "guest sign-in link missing");
           check(await page.getByRole("heading", { name: "Your learning, your choice" }).count() === 1, "privacy heading missing");
           check(await page.getByRole("link", { name: /AtCoder.*opens in a new tab/ }).count() === 1, "featured judge missing");
