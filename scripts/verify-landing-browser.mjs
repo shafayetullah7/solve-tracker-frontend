@@ -131,6 +131,26 @@ try {
     }
   }
 
+  await scenario("mobile menu theme, outside click and resize", async () => {
+    const { context, page, errors } = await openPage({ width: 390 });
+    try {
+      const nav = page.getByRole("navigation", { name: "Main navigation" });
+      await nav.getByRole("link", { name: "Register" }).waitFor();
+      await nav.getByRole("button", { name: "Open navigation menu" }).click();
+      const selector = page.locator("#guest-mobile-navigation").getByRole("combobox", { name: "Appearance" });
+      await selector.selectOption("dark");
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+      await page.getByRole("heading", { level: 1 }).click();
+      check(await page.locator("#guest-mobile-navigation").count() === 0, "outside click did not dismiss the menu");
+      await nav.getByRole("button", { name: "Open navigation menu" }).click();
+      await page.setViewportSize({ width: 768, height: 900 });
+      check(await page.locator("#guest-mobile-navigation").count() === 0, "menu persisted at tablet breakpoint");
+      check(await nav.getByRole("combobox", { name: "Appearance" }).inputValue() === "dark", "theme choice lost on resize");
+      await noHorizontalOverflow(page, "mobile to tablet resize");
+      await noBrowserErrors(errors, "mobile navigation");
+    } finally { await context.close(); }
+  });
+
   await scenario("authenticated navigation and CTAs", async () => {
     const { context, page, errors } = await openPage({ session: "authenticated", width: 390 });
     try {
@@ -139,6 +159,11 @@ try {
         "hero and final authenticated CTAs not both present");
       check(await page.getByRole("link", { name: "Sign in", exact: true }).count() === 0, "signed-in visitor sees Sign in");
       check(await page.getByRole("link", { name: "Register", exact: true }).count() === 0, "signed-in visitor sees Register");
+      const guestNav = page.getByRole("navigation", { name: "Main navigation" });
+      await guestNav.getByRole("button", { name: "Open navigation menu" }).click();
+      check(await guestNav.getByRole("link", { name: "Sign in", exact: true }).count() === 0, "authenticated mobile menu exposes Sign in");
+      check(await guestNav.getByRole("combobox", { name: "Appearance" }).count() === 1, "authenticated mobile appearance missing");
+      await page.keyboard.press("Escape");
       await noHorizontalOverflow(page, "authenticated mobile");
       await noBrowserErrors(errors, "authenticated");
       await page.screenshot({ path: captures + "/authenticated-mobile.png", fullPage: true });
