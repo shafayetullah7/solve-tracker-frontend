@@ -97,6 +97,7 @@ export function AssessmentAuthorWorkspace(props: {
   const [renameText, setRenameText] = createSignal('');
   const [reload, setReload] = createSignal(0);
   const [refreshing, setRefreshing] = createSignal(false);
+  const [publishUncertain, setPublishUncertain] = createSignal(false);
   const dirty = createMemo(() => JSON.stringify(rows().map(row => row.question)) !== baseline());
   const selectedRow = () => rows()[selected()];
   const current = () => selectedRow()?.question;
@@ -122,6 +123,7 @@ export function AssessmentAuthorWorkspace(props: {
         const prepared = readQuestions(row);
         saveRetry = undefined;
         publishRetry = undefined;
+        setPublishUncertain(false);
         setAssessment(row);
         setRows(prepared);
         setBaseline(JSON.stringify(prepared.map(item => item.question)));
@@ -304,12 +306,20 @@ export function AssessmentAuthorWorkspace(props: {
         row.draftFingerprint, publishRetry.operationId);
       if (alive) {
         publishRetry = undefined;
+        setPublishUncertain(false);
         setAssessment(result);
         setMessage('Published. Learners can now start a new attempt.');
       }
     } catch (cause) {
       if (alive) {
         if (cause instanceof ApiError && cause.status === 409) publishRetry = undefined;
+        // An ambiguous transport/server failure might mean the operation
+        // committed. Do not permit editing the retry payload until a fresh
+        // server read reconciles it.
+        const uncertain = !(cause instanceof ApiError) ||
+          cause.kind === 'network' || cause.kind === 'timeout' ||
+          (cause.status !== undefined && cause.status >= 500);
+        setPublishUncertain(uncertain);
         setError(cause instanceof Error ? cause.message : 'Could not publish assessment.');
       }
     } finally {
@@ -537,11 +547,11 @@ export function AssessmentAuthorWorkspace(props: {
                 setReload(value => value + 1);
               }}>{refreshing() ? 'Reloading…' : 'Reload draft'}</Button>
             <label class="space-y-1 text-sm">Passing score (%)
-              <input disabled={Boolean(pending())} class="ui-field block w-28" type="number" min="0" max="100" step="1"
+              <input disabled={Boolean(pending()) || publishUncertain()} class="ui-field block w-28" type="number" min="0" max="100" step="1"
                 value={passing()} onInput={event => setPassing(event.currentTarget.value)} />
             </label>
             <label class="space-y-1 text-sm">Feedback
-              <select disabled={Boolean(pending())} class="ui-field block" value={feedbackPolicy()}
+              <select disabled={Boolean(pending()) || publishUncertain()} class="ui-field block" value={feedbackPolicy()}
                 onChange={event => setFeedbackPolicy(event.currentTarget.value as 'never' | 'after_submit')}>
                 <option value="after_submit">After submission</option>
                 <option value="never">Do not reveal answers</option>
@@ -553,6 +563,11 @@ export function AssessmentAuthorWorkspace(props: {
                 ? 'Publish new revision' : 'Publish assessment'}
             </Button>
           </div>
+          <Show when={publishUncertain()}>
+            <p role="status" class="text-sm text-muted">
+              Publication status could not be confirmed. Retry with the same settings or reload the draft to check the server before changing publication options.
+            </p>
+          </Show>
           <p class="text-xs text-muted">Publishing creates an immutable revision. Active learner attempts keep the revision they started with. Save changes before publishing.</p>
         </footer>
       </Show>
