@@ -75,6 +75,26 @@ describe("StudyShell", () => {
     expect(screen.getByText(/Pass the required assessments/)).toBeInTheDocument();
   });
 
+  test("explains manual completion and allows returning from mobile curriculum", async () => {
+    const { view } = renderStudy();
+    expect(screen.getByRole("region", { name: "Step completion guidance" })).toHaveTextContent("Mark this step complete");
+    expect(screen.getByText("Required")).toBeInTheDocument();
+    expect(screen.getByText("Manual")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Curriculum" }));
+    await flush();
+    expect(view.container.querySelector(".study-workspace")).toHaveAttribute("data-mobile-outline", "expanded");
+    fireEvent.click(screen.getByRole("button", { name: "Return to reading" }));
+    await flush();
+    expect(view.container.querySelector(".study-workspace")).toHaveAttribute("data-mobile-outline", "collapsed");
+  });
+
+  test("shows section progress without treating a completed descendant as the parent's own completion", () => {
+    const child = { ...next, parentId: root.id, completed: true };
+    renderStudy({ nodes: [root, child] });
+    expect(screen.getByRole("region", { name: "Step completion guidance" })).toHaveTextContent("This section: 1 of 2 required steps completed");
+    expect(screen.getByText("Not completed")).toBeInTheDocument();
+  });
+
   test("keeps content available after resume persistence fails", () => {
     renderStudy({ resumeWarning: "Reading position could not be saved." });
     expect(screen.getByText("Reading position could not be saved.")).toBeInTheDocument();
