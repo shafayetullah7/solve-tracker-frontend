@@ -1,11 +1,22 @@
-# Learning guides integration
+# Practice Learning Experience — documentation index
 
-The canonical cross-repository planning documents live in the [backend learning documentation](https://github.com/shafayetullah7/solve-tracker-backend/tree/feature/learning-guides/docs/learning).
+**Current milestone (2026-12-02): Development complete; staging and operational verification explicitly deferred; private-beta rollout NOT approved.**
 
-- [Roadmap](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-guides/docs/learning/practice-learning-roadmap.md)
-- [Approved product decisions](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-guides/docs/learning/LEARNING_A0_RESULTS.md)
-- [Requirements](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-guides/docs/learning/LEARNING_REQUIREMENTS.md)
-- [Baseline audit](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-guides/docs/learning/LEARNING_BASELINE_AUDIT.md)
-- [UX specification](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-guides/docs/learning/LEARNING_A1_UX_SPEC.md)
+## Authoritative current records
 
-Use feature/learning-guides in both repositories. Follow existing frontend conventions and generated API contracts. Phase 0 runtime verification and Phase 1 design approval remain pending. No application behavior changes are authorized by this documentation alone.
+- [Development closeout, requirement alignment and exact validated commit SHAs](./LEARNING_DEVELOPMENT_SIGNOFF_2026-12-02.md).
+- [Private-beta release gate and outstanding release-only checks](./LEARNING_BETA_RELEASE_GATE.md).
+- [Staging execution runbook — deferred, not executed](./LEARNING_STAGING_EXECUTION.md).
+- [Historical browser acceptance failures, superseded by the passing Step 4 rerun](./LEARNING_STEP3_BROWSER_ACCEPTANCE.md).
+- [Passing frontend/Chrome/full-stack workflow](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/46824012637).
+
+## Canonical cross-repository planning documents
+
+These records were written at earlier stages and may retain their historical status, waived checks or old branch names. The closeout and latest validated application revisions above take precedence for current status.
+
+- [Backend learning roadmap](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-experience/docs/learning/practice-learning-roadmap.md).
+- [Approved product decisions](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-experience/docs/learning/LEARNING_A0_RESULTS.md).
+- [Original, broader release requirements](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-experience/docs/learning/LEARNING_REQUIREMENTS.md).
+- [UX specification](https://github.com/shafayetullah7/solve-tracker-backend/blob/feature/learning-experience/docs/learning/LEARNING_A1_UX_SPEC.md).
+
+**Working branch:** `feature/learning-experience` in both repositories. No merge, PR, staging deployment or production rollout is implied by engineering closeout. Do not treat a green disposable-database CI workflow as a verified staging restore/rollback or general release authorization.
