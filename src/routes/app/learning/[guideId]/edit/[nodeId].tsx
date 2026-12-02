@@ -4,7 +4,6 @@ import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "soli
 import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
 import { NodeContentEditor } from "../../../../../components/learning/editor/NodeContentEditor";
-import { ContentRecoveryPanel } from "../../../../../components/learning/editor/ContentRecoveryPanel";
 import { GuideOutline } from "../../../../../components/learning/outline/GuideOutline";
 import { GuideStructureWorkspace, type StructureApi } from "../../../../../components/learning/structure/GuideStructureWorkspace";
 import { FormAlert } from "../../../../../components/ui/FormAlert";
@@ -47,11 +46,6 @@ export default function LearningNodeEditPage() {
   const [editorSession, setEditorSession] = createSignal(0);
   const [recoveryPending, setRecoveryPending] = createSignal(false);
   const [recoveryError, setRecoveryError] = createSignal<string>();
-  const [serverSnapshot, setServerSnapshot] = createSignal<{
-    revision: string;
-    blockCount: number;
-    changedSinceEditorLoad: boolean;
-  }>();
   const [outlineOpen, setOutlineOpen] = createSignal(true);
   const [inspectorOpen, setInspectorOpen] = createSignal(false);
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
@@ -71,7 +65,6 @@ export default function LearningNodeEditPage() {
       const controller = new AbortController();
       setStatus("loading");
       pendingSaveAttempt = undefined;
-      setServerSnapshot(undefined);
       setRecoveryError(undefined);
       setRecoveryPending(false);
       setDirty(false);
@@ -117,7 +110,6 @@ export default function LearningNodeEditPage() {
     pendingSaveAttempt = attempt;
     setSavePending(true);
     setSaveState("saving");
-    setServerSnapshot(undefined);
     setRecoveryError(undefined);
     setError(undefined);
 
@@ -126,7 +118,6 @@ export default function LearningNodeEditPage() {
       // Only a read-back matching this submitted draft counts as a saved revision.
       if (pendingSaveAttempt?.operationId === attempt.operationId) pendingSaveAttempt = undefined;
       setContent(updated);
-      setServerSnapshot(undefined);
       setSaveState("saved");
       return true;
     };
@@ -176,30 +167,6 @@ export default function LearningNodeEditPage() {
     }
   }
 
-  async function inspectServerCopy() {
-    if (savePending() || recoveryPending() || structurePending()) return;
-    const g = params.guideId;
-    const n = params.nodeId;
-    const version = generation;
-    setRecoveryPending(true);
-    setRecoveryError(undefined);
-    try {
-      const latest = await api.nodeContent(g, n);
-      if (!current(g, n, version)) return;
-      setServerSnapshot({
-        revision: latest.contentRevision,
-        blockCount: latest.blocks.length,
-        changedSinceEditorLoad: latest.contentRevision !== content()?.contentRevision,
-      });
-    } catch (cause: unknown) {
-      if (current(g, n, version)) setRecoveryError(
-        cause instanceof Error ? cause.message : "Could not check the server's content.",
-      );
-    } finally {
-      if (current(g, n, version)) setRecoveryPending(false);
-    }
-  }
-
   async function discardDraftAndReload() {
     if (savePending() || structurePending() || recoveryPending()) return;
     if (!window.confirm("Discard your unsaved draft and load the latest content from the server? Copy any changes you want to keep first. This cannot be undone.")) return;
@@ -217,7 +184,6 @@ export default function LearningNodeEditPage() {
       setDirty(false);
       setError(undefined);
       setSaveState("idle");
-      setServerSnapshot(undefined);
     } catch (cause: unknown) {
       if (current(g, n, version)) setRecoveryError(
         cause instanceof Error ? cause.message : "Could not reload the server's content. Your draft is still here.",
@@ -284,17 +250,16 @@ export default function LearningNodeEditPage() {
             </aside>
             <section class="author-editor" aria-label="Content editor">
               <Show when={params.nodeId + ":" + editorSession()} keyed>
-                {(_id) => <NodeContentEditor guideId={params.guideId} ownerId={auth.user()?.id} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
+                {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
               </Show>
               <Show when={saveState() === "error"}>
-                <ContentRecoveryPanel
-                  busy={recoveryPending() || savePending() || structurePending()}
-                  checking={recoveryPending()}
-                  snapshot={serverSnapshot()}
-                  error={recoveryError()}
-                  onCheck={() => void inspectServerCopy()}
-                  onReload={() => void discardDraftAndReload()}
-                />
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                  <Button variant="secondary" disabled={recoveryPending() || savePending() || structurePending()}
+                    onClick={() => void discardDraftAndReload()}>
+                    Reload server version (discard local edits)
+                  </Button>
+                  <Show when={recoveryError()}>{message => <FormAlert variant="error">{message()}</FormAlert>}</Show>
+                </div>
               </Show>
             </section>
             <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
