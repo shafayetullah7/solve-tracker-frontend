@@ -2,6 +2,8 @@
 
 **Rendering policy:** Read [RENDERING_CONVENTIONS.md](./RENDERING_CONVENTIONS.md) before route, SEO, caching, authentication-rendering or deployment changes. Static-first, CSR for private/share-only pages, and request-time SSR only with explicit justification. [Rendering audit](./docs/RENDERING_AUDIT.md) records the migration baseline. Existing SSR deployment and auth instructions describe current behavior until the migration is implemented and verified.
 
+**SEO implementation and checks:** Only `/` is currently indexable. `config/seo-middleware.ts` serves both `robots.txt` and the homepage-only sitemap; canonical and social metadata use the build-time `VITE_PUBLIC_SITE_URL`. After building and starting the production server, run `pnpm verify:seo` or the full `node scripts/verify-deploy.mjs` (both require the expected public origin in the environment). See [RENDERING_CONVENTIONS.md](./RENDERING_CONVENTIONS.md) and [docs/DEPLOY.md](docs/DEPLOY.md) before making a route indexable.
+
 This document defines the UI scheme and implementation patterns for this repository. Examples target the installed packages below, verified on 2026-11-10. They are not React, Next.js, Solid 1.x, or a separate SolidStart 2 application. Follow the [product requirements](../solve-tracker-backend/REQUIREMENTS.md) when building features. Guest marketing copy for `/` lives in [`src/components/landing/`](src/components/landing/) (`LandingPage`); authenticated product UI lives under `/app`.
 
 ## 1. Actual framework and version boundary

@@ -17,6 +17,7 @@
     "lint": "oxlint src config",
     "typecheck": "tsc --noEmit -p .",
     "check": "pnpm typecheck && pnpm lint && vitest run",
+    "verify:seo": "node scripts/verify-seo.mjs",
     "api:generate": "pnpm --dir ../solve-tracker-backend api:types",
     "api:check": "pnpm --dir ../solve-tracker-backend api:types:check"
   },

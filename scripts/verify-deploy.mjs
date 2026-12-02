@@ -25,7 +25,7 @@ function run(scriptName) {
   });
 }
 
-const steps = ["smoke-ssr.mjs", "verify-ssr-1.mjs", "verify-ssr-2.mjs"];
+const steps = ["smoke-ssr.mjs", "verify-ssr-1.mjs", "verify-ssr-2.mjs", "verify-seo.mjs"];
 
 try {
   for (const step of steps) {

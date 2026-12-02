@@ -1,0 +1,90 @@
+name: Production SEO and deployment QA
+
+on:
+  push:
+    branches: [main, fix/production-seo-hardening]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-seo-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seo:
+    name: Production HTTP SEO contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Deliberately different from BASE_URL: validate absolute public metadata.
+      VITE_PUBLIC_SITE_URL: https://practice.example
+      BASE_URL: http://127.0.0.1:3001
+      API_PROXY_TARGET: http://127.0.0.1:3000
+      HOST: 127.0.0.1
+      PORT: '3001'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install pinned pnpm and dependencies
+        run: |
+          npm install --global pnpm@12.18.0
+          pnpm install --frozen-lockfile
+      - name: Typecheck, lint and unit tests
+        run: pnpm check
+      - name: Production build
+        run: pnpm build
+      - name: Verify production deployment and SEO
+        shell: bash
+        run: |
+          set -euo pipefail
+          node dist/server/node.js > /tmp/practice-seo-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl -fsS "$BASE_URL/robots.txt" > /dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/practice-seo-server.log
+            exit 1
+          fi
+          node scripts/verify-deploy.mjs
+      - name: Confirm SEO verifier detects wrong canonical origin
+        shell: bash
+        run: |
+          set -euo pipefail
+          node dist/server/node.js > /tmp/practice-seo-negative.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl -fsS "$BASE_URL/robots.txt" > /dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/practice-seo-negative.log
+            exit 1
+          fi
+          if SEO_PUBLIC_ORIGIN=https://wrong-origin.example pnpm verify:seo > /tmp/practice-seo-negative-result.log 2>&1; then
+            echo "SEO contract unexpectedly passed with a wrong public origin"
+            cat /tmp/practice-seo-negative-result.log
+            exit 1
+          fi
+          grep -F 'FAIL' /tmp/practice-seo-negative-result.log

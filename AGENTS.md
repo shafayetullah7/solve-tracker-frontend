@@ -23,7 +23,7 @@ requires `usage_count > 0` on the server.
 
 Auth release gate: with backend on **3000** and `pnpm dev` on **3001**, run
 `node scripts/verify-phase-4.7.mjs` (static checks, API races, backend build).
-Smoke scripts: see [scripts/README.md](./scripts/README.md) — do not add new `verify:*` entries to `package.json`.
+Smoke scripts: see [scripts/README.md](./scripts/README.md). `pnpm verify:seo` is the supported standalone production SEO gate; other verifiers remain direct `node scripts/...` commands unless specifically documented.
 Reset tokens for API race scripts use `solve-tracker-backend/scripts/phase-4.7-issue-reset-token.mjs` (not deployed).
 
 Production SSR smoke: `pnpm build && pnpm start` (separate terminal), then `node scripts/verify-deploy.mjs` — see [docs/DEPLOY.md](docs/DEPLOY.md).
