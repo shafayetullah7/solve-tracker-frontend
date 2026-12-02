@@ -26,6 +26,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   const [error, setError] = createSignal("");
   const [uploading, setUploading] = createSignal(false);
   const [uploaded, setUploaded] = createSignal(false);
+  const [pendingInsertion, setPendingInsertion] = createSignal<{ block: ReturnType<typeof imageBlockFromUpload>; url: string }>();
   let controller: AbortController | undefined;
 
   // Keep a single object URL alive for the currently selected file.
@@ -63,13 +64,30 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
   };
 
   function selectedFile(value?: File) {
-    if (uploading() || uploaded()) return;
+    if (uploading() || uploaded() || pendingInsertion()) return;
     setFile(value);
     setError("");
   }
 
+  function insertUploaded(block: ReturnType<typeof imageBlockFromUpload>, url: string): boolean {
+    if (!props.onInserted(block, url)) {
+      setError("Image uploaded, but the lesson draft could not accept it. Retry insertion when the editor is ready; the image will not be uploaded again.");
+      return false;
+    }
+    setPendingInsertion(undefined);
+    setUploaded(true);
+    setError("");
+    return true;
+  }
+
+  function retryInsertion() {
+    const pending = pendingInsertion();
+    if (!pending || props.disabled || uploading() || uploaded()) return;
+    insertUploaded(pending.block, pending.url);
+  }
+
   async function upload() {
-    if (props.disabled || uploading() || uploaded() || validation()) return;
+    if (props.disabled || uploading() || uploaded() || pendingInsertion() || validation()) return;
     const selected = file();
     if (!selected) return;
     const attempt = new AbortController();
@@ -80,11 +98,8 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
       const receipt = await props.onUpload(selected, attempt.signal);
       if (attempt.signal.aborted || controller !== attempt) return;
       const block = imageBlockFromUpload(receipt, props.guideId, altText(), caption());
-      if (!props.onInserted(block, receipt.url)) {
-        setError("Image uploaded, but the lesson draft could not accept it. The uploaded file may remain unused. When the editor is ready, retry the upload and insertion.");
-        return;
-      }
-      setUploaded(true);
+      setPendingInsertion({ block, url: receipt.url });
+      insertUploaded(block, receipt.url);
     } catch (cause) {
       if (!attempt.signal.aborted && controller === attempt) {
         setError(cause instanceof Error ? cause.message : "Image upload failed. Try again.");
@@ -104,7 +119,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
         <span class="text-muted">Select image (PNG, JPEG or WebP, up to 5 MiB)</span>
         <input class="ui-field w-full" type="file" aria-label="Image file"
           accept="image/png,image/jpeg,image/webp"
-          disabled={props.disabled || uploading() || uploaded()}
+          disabled={props.disabled || uploading() || uploaded() || Boolean(pendingInsertion())}
           onChange={(event) => selectedFile(event.currentTarget.files?.[0])} />
       </label>
       <Show when={preview()}>
@@ -114,7 +129,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
       <label class="block space-y-1 text-sm">
         <span class="text-muted">Alternative text (required)</span>
         <input class="ui-field w-full" aria-label="New image alternative text" maxlength={500}
-          disabled={props.disabled || uploading() || uploaded()}
+          disabled={props.disabled || uploading() || uploaded() || Boolean(pendingInsertion())}
           value={altText()} onInput={(event) => {
             setAltText(event.currentTarget.value);
           }} />
@@ -122,7 +137,7 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
       <label class="block space-y-1 text-sm">
         <span class="text-muted">Caption (optional)</span>
         <input class="ui-field w-full" aria-label="New image caption" maxlength={500}
-          disabled={props.disabled || uploading() || uploaded()}
+          disabled={props.disabled || uploading() || uploaded() || Boolean(pendingInsertion())}
           value={caption()} onInput={(event) => setCaption(event.currentTarget.value)} />
       </label>
       <Show when={error()}>
@@ -131,11 +146,17 @@ export function ImageUploadPanel(props: ImageUploadPanelProps) {
       <p class="text-xs text-muted" role="status">
         {uploading() ? "Uploading image…" :
           uploaded() ? "Image added to the draft. Save the lesson to keep the reference." :
+          pendingInsertion() ? "Upload completed. The lesson has not accepted the image yet." :
           file() ? validation() ?? "Ready to upload." : "Select an image to begin."}
       </p>
       <div class="flex flex-wrap gap-2">
-        <Button type="button" disabled={props.disabled || uploading() || uploaded() || Boolean(validation())}
-          onClick={() => void upload()}>{uploading() ? "Uploading…" : "Upload and insert"}</Button>
+        <Show when={pendingInsertion()} fallback={
+          <Button type="button" disabled={props.disabled || uploading() || uploaded() || Boolean(validation())}
+            onClick={() => void upload()}>{uploading() ? "Uploading…" : "Upload and insert"}</Button>
+        }>
+          <Button type="button" disabled={props.disabled || uploading() || uploaded()}
+            onClick={retryInsertion}>Retry insertion</Button>
+        </Show>
         <Show when={uploading()} fallback={
           <Button type="button" variant="secondary" onClick={props.onCancel}>Cancel</Button>
         }>
