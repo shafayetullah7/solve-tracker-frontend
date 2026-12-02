@@ -7,7 +7,7 @@ export function LandingSectionHeader(props: {
 }) {
   return (
     <header class="max-w-2xl space-y-2">
-      <h2 id={props.id} class="text-section font-semibold tracking-tight text-ink">
+      <h2 id={props.id} class="scroll-mt-32 text-section font-semibold tracking-tight text-ink sm:scroll-mt-20">
         {props.title}
       </h2>
       <Show when={props.subtitle}>

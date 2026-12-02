@@ -18,7 +18,7 @@ describe("LandingPage", () => {
     expect(screen.getByRole("region", { name: LANDING_PREVIEW_ARIA })).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Example guide progress" })).toHaveAttribute("aria-valuenow", "3");
     expect(screen.getByText("Embedded Rust foundations")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("img", { name: "SPOJ" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument());
     expect(request).toHaveBeenCalledWith(expect.objectContaining({ path: "/platforms", recoverAuth: false }));
   });
   test("authenticated landing offers workspace, never registration or sign-in", () => {

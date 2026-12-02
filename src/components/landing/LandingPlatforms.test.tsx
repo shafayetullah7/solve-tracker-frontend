@@ -10,10 +10,11 @@ describe("LandingPlatforms", () => {
     const listPlatforms = vi.fn().mockResolvedValue(landingPlatformListFixture);
     render(() => <LandingTestAuth><LandingPlatforms listPlatforms={listPlatforms} /></LandingTestAuth>);
     expect(screen.getByRole("heading", { name: "Coding platforms" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "AtCoder" })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("img", { name: "SPOJ" })).toBeInTheDocument());
+    expect(screen.getByRole("link", { name: /AtCoder.*opens in a new tab/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument());
+    expect(screen.queryByRole("img", { name: "AtCoder" })).toBeNull();
     expect(listPlatforms).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("link", { name: /LeetCode/i })).toHaveAttribute("href", "https://leetcode.com");
+    expect(screen.getByRole("link", { name: /LeetCode.*opens in a new tab/ })).toHaveAttribute("href", "https://leetcode.com");
   });
   test("retains platform fallback and lets visitors retry after network failure", async () => {
     const listPlatforms = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(landingPlatformListFixture);

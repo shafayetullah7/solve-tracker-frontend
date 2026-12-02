@@ -18,7 +18,7 @@ export function LandingPage() {
         <span>Practice · Learn, track, and solve</span>
         <nav class="flex flex-wrap gap-4" aria-label="Landing sections">
           <a class="hover:text-brand hover:underline" href="#landing-features-heading">Features</a>
-          <a class="hover:text-brand hover:underline" href="#landing-privacy-heading">Privacy</a>
+          <a class="hover:text-brand hover:underline" href="#landing-privacy-heading">Privacy overview</a>
         </nav>
       </footer>
     </div>

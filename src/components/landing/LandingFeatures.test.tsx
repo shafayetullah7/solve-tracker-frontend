@@ -13,5 +13,7 @@ describe("LandingFeatures", () => {
     expect(grid).not.toBeNull();
     expect(grid?.className).toContain("sm:grid-cols-2");
     expect(grid?.className).toContain("lg:grid-cols-4");
+    expect(view.getAllByRole("heading", { level: 3 })).toHaveLength(4);
+    expect(view.getByRole("heading", { name: LANDING_FEATURES.title, level: 2 })).toBeInTheDocument();
   });
 });
