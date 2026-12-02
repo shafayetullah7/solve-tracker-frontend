@@ -50,6 +50,7 @@ describe("GuideStructureWorkspace unsaved title protection", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await flush();
     fireEvent.input(screen.getByLabelText("Step title"), { target: { value: "Unsaved title" } });
+    await flush();
     fireEvent.click(screen.getByRole("button", { name: /Second step/ }));
     expect(confirm).toHaveBeenCalledOnce();
     expect(onSelect).not.toHaveBeenCalled();
@@ -62,6 +63,7 @@ describe("GuideStructureWorkspace unsaved title protection", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await flush();
     fireEvent.input(screen.getByLabelText("Step title"), { target: { value: "Unsaved title" } });
+    await flush();
     fireEvent.click(screen.getByRole("button", { name: /Second step/ }));
     expect(confirm).toHaveBeenCalledOnce();
     expect(onSelect).toHaveBeenCalledWith(ids[1]);
@@ -82,6 +84,7 @@ describe("GuideStructureWorkspace unsaved title protection", () => {
     const confirm = vi.spyOn(window, "confirm");
     await flush();
     fireEvent.input(screen.getByLabelText("Step title"), { target: { value: "Saved title" } });
+    await flush();
     fireEvent.click(screen.getByRole("button", { name: "Save title" }));
     await Promise.resolve();
     expect(patchNode).toHaveBeenCalledWith(ids[0], expect.objectContaining({ title: "Saved title" }));
