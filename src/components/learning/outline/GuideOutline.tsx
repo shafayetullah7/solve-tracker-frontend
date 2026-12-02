@@ -57,7 +57,7 @@ function OutlineLevel(props: LevelProps) {
   const items = () => props.index().get(props.parentId) ?? [];
   return (
     <Show when={items().length > 0}>
-      <ul class="space-y-0.5" style={props.depth > 0 ? { "padding-left": props.depth <= 3 ? "0.75rem" : "0.25rem", "border-left": "1px solid var(--color-line, currentColor)" } : undefined}>
+      <ul class={["space-y-0.5", props.depth > 0 && "border-l border-line"]} style={props.depth > 0 ? { "padding-left": props.depth <= 3 ? "0.75rem" : "0.25rem" } : undefined}>
         <For each={items()}>
           {(node) => {
             const branch = () => Boolean(props.index().get(node.id)?.length);
