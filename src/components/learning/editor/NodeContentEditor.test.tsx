@@ -69,6 +69,29 @@ describe("NodeContentEditor", () => {
     }
   });
 
+  test("removes an image draft without retaining its media reference in the save", async () => {
+    const save = vi.fn().mockResolvedValue(true);
+    const image: ContentBlock = {
+      id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      position: 0,
+      schemaVersion: 1,
+      type: "image",
+      payload: {
+        mediaId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        altText: "Sensor wiring diagram",
+      },
+    } as ContentBlock;
+    render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
+      nodeTitle="Images" initialBlocks={[image]} contentRevision="1"
+      savePending={false} saveState="idle" onSave={save} />);
+    expect(screen.getByRole("img", { name: "Sensor wiring diagram" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await flush();
+    expect(screen.queryByRole("img", { name: "Sensor wiring diagram" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith([], "1"));
+  });
+
   test("includes resource edits in the saved snapshot", async () => {
     const save = setup();
     fireEvent.click(screen.getByRole("button", { name: "+ link" }));
