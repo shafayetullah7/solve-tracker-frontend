@@ -5,7 +5,7 @@ import { createLearningNotesApi, type LearningNote } from '../../../lib/api/modu
 import { Button } from '../../ui/Button';
 
 export function PrivateNodeNotes(props: { guideId: string; nodeId: string; client: ApiClient; onDirtyChange?: (unsafe: boolean) => void }) {
-  const api = createLearningNotesApi(props.client);
+  const api = createMemo(() => createLearningNotesApi(props.client));
   const [note, setNote] = createSignal<LearningNote>();
   const [body, setBody] = createSignal('');
   const [loading, setLoading] = createSignal(true);
@@ -25,7 +25,7 @@ export function PrivateNodeNotes(props: { guideId: string; nodeId: string; clien
       setError('');
       setNotice('');
       setLoading(true);
-      void api.get(guideId, nodeId, controller.signal).then(value => {
+      void api().get(guideId, nodeId, controller.signal).then(value => {
         if (controller.signal.aborted) return;
         setNote(value);
         setBody(value.body);
@@ -56,7 +56,7 @@ export function PrivateNodeNotes(props: { guideId: string; nodeId: string; clien
     setError('');
     setNotice('');
     try {
-      const result = await api.save(guideId, nodeId, previous.revision, submission);
+      const result = await api().save(guideId, nodeId, previous.revision, submission);
       if (!active || props.guideId !== guideId || props.nodeId !== nodeId) return;
       setNote(result);
       setNotice(body() === submission ? 'Notes saved.' : 'Saved; newer unsaved edits remain.');
@@ -79,7 +79,7 @@ export function PrivateNodeNotes(props: { guideId: string; nodeId: string; clien
     setError('');
     setNotice('');
     try {
-      const current = await api.get(guideId, nodeId);
+      const current = await api().get(guideId, nodeId);
       if (!active || props.guideId !== guideId || props.nodeId !== nodeId) return;
       setNote(current);
       setBody(current.body);
@@ -99,7 +99,7 @@ export function PrivateNodeNotes(props: { guideId: string; nodeId: string; clien
     setSaving(true);
     setError('');
     try {
-      await api.delete(guideId, nodeId, current.revision);
+      await api().delete(guideId, nodeId, current.revision);
       if (!active || props.guideId !== guideId || props.nodeId !== nodeId) return;
       setNote({ nodeId, revision: '0', body: '', updatedAt: null });
       setBody('');

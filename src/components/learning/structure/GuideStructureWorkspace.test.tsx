@@ -23,6 +23,7 @@ afterEach(() => {
 function setup() {
   const [selected, setSelected] = createSignal<string>(ids[0]);
   const onSelect = vi.fn((id: string) => setSelected(id));
+  const onReload = vi.fn().mockResolvedValue(undefined);
   const patchNode = vi.fn().mockResolvedValue({});
   const api: StructureApi = {
     patchNode,
@@ -39,7 +40,7 @@ function setup() {
     guideId={guideId} guideTitle="My guide" tree={tree} selectedId={selected()}
     onSelect={onSelect} recoverable={[]} pending={false}
     onClearError={() => {}} onError={() => {}}
-    onReload={async () => {}} api={api}
+    onReload={onReload} api={api}
   />);
   return { onSelect, patchNode, selected };
 }
