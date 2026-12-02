@@ -161,7 +161,7 @@ export default function LearningImportPage() {
                 </section>
                 <aside class="import-surface space-y-4">
                   <h2 class="text-lg font-semibold">Before importing</h2>
-                  <Show when={row().format === "markdown"} fallback={<p class="text-sm text-muted">Portable JSON can restore authored assessments and embedded PNG, JPEG, WebP or GIF images (up to 2 MiB each and 5 MiB total). Learner progress, attempts, grades and private notes are never imported.</p>}>
+                  <Show when={row().format === "markdown"} fallback={<p class="text-sm text-muted">Portable JSON restores curriculum and authored assessments, but cannot transfer images between accounts. Export of guides with image blocks is unavailable. Learner progress, attempts, grades and private notes are never imported.</p>}>
                     <p class="text-sm text-muted">Headings become curriculum steps. Paragraphs and fenced code become text/code blocks; other Markdown formatting remains plain text, and images are not uploaded. The first heading becomes the guide title and a step. This preview lists step titles, not the imported content.</p>
                   </Show>
                   <Show when={row().response.warnings.length > 0}><div class="rounded-control border border-line bg-warning-soft p-3"><p class="font-medium text-warning">Import warnings</p><ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><For each={row().response.warnings}>{(warning) => <li class="break-words">{warning}</li>}</For></ul></div></Show>
