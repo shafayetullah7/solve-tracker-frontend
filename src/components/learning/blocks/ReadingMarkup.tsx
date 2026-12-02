@@ -18,8 +18,8 @@ function InlineText(props: { items: readonly RichInline[] }) {
   }}</For>;
 }
 
-function ReadingNode(props: { node: RichReadingNode }) {
-  const node = props.node;
+/** Render an immutable parsed node. <For> owns changes to the parsed node list. */
+function renderReadingNode(node: RichReadingNode) {
   switch (node.kind) {
     case "heading": {
       const content = <InlineText items={node.inline} />;
@@ -93,6 +93,6 @@ function ReadingNode(props: { node: RichReadingNode }) {
 export function ReadingMarkup(props: { body: string }) {
   const nodes = createMemo(() => parseRichReading(props.body));
   return <div class="min-w-0 space-y-3" data-reading-format="markdown-subset">
-    <For each={nodes()}>{(node) => <ReadingNode node={node} />}</For>
+    <For each={nodes()}>{(node) => renderReadingNode(node)}</For>
   </div>;
 }

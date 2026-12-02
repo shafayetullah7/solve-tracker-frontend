@@ -6,6 +6,8 @@ import { learningEditPath, learningGuidePath, learningStructurePath, learningStu
 import { completionMode } from "../../../lib/learning/completion-modes";
 import { hasOpenProblems } from "../../../lib/learning/problem-resolution";
 import { ancestors, studyNeighbors } from "../../../lib/learning/tree-nav";
+import { sectionProgress } from "../../../lib/learning/outline-progress";
+import { chooseGuideNextStep } from "../../../lib/learning/guide-next-step";
 import { BlockList } from "../blocks/BlockViews";
 import { GuideOutline } from "../outline/GuideOutline";
 import { Button } from "../../ui/Button";
@@ -52,6 +54,15 @@ export function StudyShell(props: StudyShellProps) {
   const children = createMemo(() => props.nodes.filter((node) => node.parentId === props.node.id).sort((a, b) => a.position - b.position));
   const position = () => props.nodes.findIndex((node) => node.id === props.node.id) + 1;
   const manual = () => props.node.completionMode === completionMode.Manual;
+  const sectionSummary = createMemo(() => sectionProgress(props.nodes).get(props.node.id));
+  const nextRequired = createMemo(() => chooseGuideNextStep(props.nodes, null));
+  const guidance = () => {
+    if (props.node.completed && props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
+    if (props.node.completed) return "This step is complete. You can revisit it at any time.";
+    if (manual()) return "Mark this step complete after you finish the material.";
+    if (props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
+    return "Completion is determined by the requirements of this step and its structure.";
+  };
 
   return (
     <div class="study-workspace" data-reading-size={readingSize()} data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
@@ -67,7 +78,7 @@ export function StudyShell(props: StudyShellProps) {
       <aside id="study-curriculum" class="study-curriculum" aria-label="Curriculum">
         <div class="study-curriculum-scroll">
         <div class="space-y-3 border-b border-line px-4 py-5">
-          <h2 class="font-semibold">Curriculum</h2>
+          <div class="flex items-center justify-between gap-2"><h2 class="font-semibold">Curriculum</h2><button type="button" class="ui-button study-mobile-outline-toggle" data-variant="ghost" onClick={() => { setMobileOutlineOpen(false); queueMicrotask(() => document.getElementById("study-reading")?.focus()); }}>Return to reading</button></div>
           <Show when={props.progress.percent !== null} fallback={<p class="text-xs text-muted">No required steps yet</p>}>
             <div class="flex flex-wrap justify-between gap-2 text-xs text-muted">
               <span>{props.progress.completedRequired} of {props.progress.totalRequired} required</span>
@@ -82,7 +93,7 @@ export function StudyShell(props: StudyShellProps) {
         </div>
       </aside>
       <div class="study-reader">
-        <article class="study-article">
+        <article id="study-reading" tabindex="-1" class="study-article">
           <nav aria-label="Breadcrumb" class="text-sm text-muted">
             <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <li><a href={learningGuidePath(props.guideId)} class="hover:text-brand">Overview</a></li>
@@ -92,15 +103,19 @@ export function StudyShell(props: StudyShellProps) {
           <header class="space-y-4 border-b border-line pb-6">
             <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-muted">
               <span class="uppercase tracking-widest">Step {position()} of {props.nodes.length}</span>
-              <Show when={!props.node.required}><span>Optional</span></Show>
-              <Show when={props.node.completed}><span class="rounded-full bg-success-soft px-2.5 py-1 text-success">Completed</span></Show>
+              <span class="rounded-full border border-line px-2.5 py-1">{props.node.required ? "Required" : "Optional"}</span>
+              <span>{manual() ? "Manual" : props.node.completionMode === completionMode.Gated ? "Activity-gated" : "Structural"}</span>
+              <span class={props.node.completed ? "rounded-full bg-success-soft px-2.5 py-1 text-success" : "rounded-full bg-surface-muted px-2.5 py-1 text-muted"}>{props.node.completed ? "Completed" : "Not completed"}</span>
             </div>
             <h1 class="study-title">{props.node.title}</h1>
           </header>
           <Show when={props.resumeWarning}><p class="text-sm text-muted" role="status">{props.resumeWarning}</p></Show>
-          <Show when={props.node.completionMode === completionMode.Gated}>
-            <p class="rounded-control border border-line bg-surface-muted px-4 py-3 text-sm" role="status">{gatedBannerText(props.node)}</p>
-          </Show>
+          <section aria-label="Step completion guidance" class="space-y-2 rounded-control border border-line bg-surface-muted px-4 py-3">
+            <p class="text-sm text-muted">{guidance()}</p>
+            <Show when={children().length > 0 && sectionSummary() && sectionSummary()!.total > 0}>
+              <p class="text-xs tabular-nums text-muted">This section: {sectionSummary()!.completed} of {sectionSummary()!.total} required steps completed, including nested steps.</p>
+            </Show>
+          </section>
           <Show when={!props.contentLoading} fallback={<LoadingPlaceholder variant="block" />}>
             <Show when={props.blocks.length > 0 || children().length === 0}>
               <BlockList blocks={props.blocks} guideId={props.guideId} returnNodeId={props.node.id} contentRevision={props.contentRevision} client={props.client} />
@@ -127,6 +142,11 @@ export function StudyShell(props: StudyShellProps) {
                   {props.completePending ? "Saving…" : props.node.completed ? "Mark incomplete" : "Mark complete"}
                 </Button>
               </div>
+            </Show>
+            <Show when={nextRequired().reason === "required" && nextRequired().node?.id !== props.node.id ? nextRequired().node : undefined}>
+              {(node) => (
+                <p class="text-sm text-muted">Next unfinished required step: <a class="font-medium text-brand hover:underline" href={learningStudyPath(props.guideId, node().id)}>{node().title}</a></p>
+              )}
             </Show>
             <nav aria-label="Step navigation" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Show when={neighbors().previous} fallback={<a class="study-step-link" href={learningGuidePath(props.guideId)}><span class="text-xs text-muted">← Back</span><strong>Guide overview</strong></a>}>

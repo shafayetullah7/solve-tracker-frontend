@@ -7,6 +7,22 @@ export type MathPayload = {
   caption?: string;
 };
 
+type ScriptNode = Extract<MathNode, { kind: "scripts" }>;
+type TokenNode = Extract<MathNode, { kind: "token" }>;
+
+function renderScripts(node: ScriptNode) {
+  if (node.sub && node.sup) return <msubsup><MathTree node={node.base} /><MathTree node={node.sub} /><MathTree node={node.sup} /></msubsup>;
+  if (node.sub) return <msub><MathTree node={node.base} /><MathTree node={node.sub} /></msub>;
+  if (node.sup) return <msup><MathTree node={node.base} /><MathTree node={node.sup} /></msup>;
+  return <mrow><MathTree node={node.base} /></mrow>;
+}
+
+function renderToken(token: TokenNode) {
+  if (token.role === "mn") return <mn>{token.value}</mn>;
+  if (token.role === "mo") return <mo>{token.value}</mo>;
+  return <mi>{token.value}</mi>;
+}
+
 function MathTree(props: { node: MathNode }) {
   return (
     <Switch>
@@ -23,20 +39,10 @@ function MathTree(props: { node: MathNode }) {
         <msqrt><MathTree node={(props.node as Extract<MathNode, { kind: "root" }>).child} /></msqrt>
       </Match>
       <Match when={props.node.kind === "scripts"}>
-        {(() => {
-          const node = props.node as Extract<MathNode, { kind: "scripts" }>;
-          if (node.sub && node.sup) return <msubsup><MathTree node={node.base} /><MathTree node={node.sub} /><MathTree node={node.sup} /></msubsup>;
-          if (node.sub) return <msub><MathTree node={node.base} /><MathTree node={node.sub} /></msub>;
-          return <msup><MathTree node={node.base} /><MathTree node={node.sup!} /></msup>;
-        })()}
+        {renderScripts(props.node as ScriptNode)}
       </Match>
       <Match when={props.node.kind === "token"}>
-        {(() => {
-          const token = props.node as Extract<MathNode, { kind: "token" }>;
-          if (token.role === "mn") return <mn>{token.value}</mn>;
-          if (token.role === "mo") return <mo>{token.value}</mo>;
-          return <mi>{token.value}</mi>;
-        })()}
+        {renderToken(props.node as TokenNode)}
       </Match>
     </Switch>
   );

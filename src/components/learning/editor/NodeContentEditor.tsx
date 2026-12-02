@@ -220,6 +220,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const invalidMath = () => blocks().some((block) =>
     block.type === "math" &&
     (!block.payload.source.trim() || block.payload.source.length > 8000 ||
+  // The control-character range is intentional: reject unsafe authored input.
+  // eslint-disable-next-line no-control-regex
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(block.payload.source)));
   const dirty = () => snapshot() !== savedSnapshot();
   const busy = () => saving() || props.savePending || Boolean(props.disabled) || unreadable.length > 0;
@@ -254,9 +256,9 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   }
 
   createEffect(
-    () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot()] as const,
-    ([value, pending, saved, attempted]) => {
-      if (pending || value === saved || value === attempted || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()) return;
+    () => [snapshot(), busy(), savedSnapshot(), attemptedSnapshot(), invalidMath(), invalidDiagram(), invalidActivity(), invalidImage()] as const,
+    ([value, pending, saved, attempted, badMath, badDiagram, badActivity, badImage]) => {
+      if (pending || value === saved || value === attempted || badMath || badDiagram || badActivity || badImage) return;
       const timer = setTimeout(() => void save(), 1500);
       return () => clearTimeout(timer);
     },
