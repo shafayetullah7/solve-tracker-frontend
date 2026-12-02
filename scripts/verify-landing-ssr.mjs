@@ -10,7 +10,7 @@ for (const content of [
   "AtCoder",
   "Codeforces",
   "LeetCode",
-  "Private workspace",
+  "Your learning, your choice",
 ]) {
   if (!html.includes(content)) throw new Error(`Landing SSR is missing content: ${content}`);
 }
