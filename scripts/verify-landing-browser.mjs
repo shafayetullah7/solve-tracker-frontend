@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+/**
+ * Real Chromium acceptance of the production landing page, using mocked
+ * same-origin API responses. Does not require a backend or test credentials.
+ *
+ * Install browser tools separately (keeps them out of the app lockfile):
+ *   npm install --prefix /tmp/practice-browser-qa --no-save playwright@1.55.1
+ *   node /tmp/practice-browser-qa/node_modules/playwright/cli.js install chromium --with-deps
+ *   node scripts/verify-landing-browser.mjs
+ */
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+
+const moduleFile = process.env.PLAYWRIGHT_MODULE ??
+  "/tmp/practice-browser-qa/node_modules/playwright/index.mjs";
+const { chromium } = await import(pathToFileURL(moduleFile).href);
+const baseURL = process.env.LANDING_BROWSER_URL ?? "http://127.0.0.1:3001";
+const captures = "artifacts/landing-browser";
+await mkdir(captures, { recursive: true });
+
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+const failures = [];
+let passed = 0;
+
+function check(condition, message) {
+  assert.ok(condition, message);
+}
+async function scenario(name, run) {
+  try {
+    await run();
+    passed += 1;
+    console.log("ok " + name);
+  } catch (error) {
+    failures.push({ name, message: String(error?.stack ?? error) });
+    console.error("FAIL " + name + ": " + String(error?.message ?? error));
+  }
+}
+async function openPage({ width = 1280, height = 900, scheme = "light", session = "anonymous" } = {}) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    colorScheme: scheme,
+    reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("console", (message) => {
+    if (message.type() === "error" && /hydrat|uncaught|not defined/i.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
+  await page.route("**/api/auth/session", async (route) => {
+    if (session === "authenticated") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: { id: "acceptance-user", name: "Test Learner", email: "learner@example.test", handle: "test-learner" },
+          account: { googleLinked: false, hasPassword: true },
+        }),
+      });
+    } else if (session === "unavailable") {
+      await route.abort("failed");
+    } else {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "UNAUTHENTICATED", message: "Not signed in" }),
+      });
+    }
+  });
+  await page.goto(baseURL + "/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  return { context, page, errors };
+}
+async function noHorizontalOverflow(page, label) {
+  const metrics = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth,
+  }));
+  check(metrics.scroll <= metrics.viewport + 2 && metrics.body <= metrics.viewport + 2,
+    label + " horizontal overflow: " + JSON.stringify(metrics));
+}
+async function noBrowserErrors(errors, label) {
+  check(errors.length === 0, label + " browser errors: " + errors.join("; "));
+}
+
+try {
+  // Responsive, authenticated and anonymous behavior in real browser layouts.
+  for (const width of [320, 390, 768, 1440]) {
+    for (const scheme of ["light", "dark"]) {
+      await scenario("anonymous " + width + "px " + scheme, async () => {
+        const { context, page, errors } = await openPage({ width, scheme });
+        try {
+          await page.getByRole("link", { name: "Register" }).waitFor();
+          check(await page.getByRole("link", { name: "Sign in" }).count() >= 1, "guest sign-in link missing");
+          check(await page.getByRole("heading", { name: "Your learning, your choice" }).count() === 1, "privacy heading missing");
+          check(await page.getByRole("link", { name: /AtCoder.*opens in a new tab/ }).count() === 1, "featured judge missing");
+          check(await page.getByRole("link", { name: /SPOJ.*opens in a new tab/ }).count() === 0,
+            "full list was loaded without visitor action");
+          await noHorizontalOverflow(page, width + "px " + scheme);
+          await noBrowserErrors(errors, "anonymous " + width + "px");
+          if (width === 390 || width === 1440) {
+            await page.screenshot({ path: captures + "/anonymous-" + width + "-" + scheme + ".png", fullPage: true });
+          }
+        } finally { await context.close(); }
+      });
+    }
+  }
+
+  await scenario("authenticated navigation and CTAs", async () => {
+    const { context, page, errors } = await openPage({ session: "authenticated", width: 390 });
+    try {
+      await page.getByRole("link", { name: "Workspace", exact: true }).waitFor();
+      check(await page.getByRole("link", { name: "Open workspace" }).count() === 2,
+        "hero and final authenticated CTAs not both present");
+      check(await page.getByRole("link", { name: "Sign in", exact: true }).count() === 0, "signed-in visitor sees Sign in");
+      check(await page.getByRole("link", { name: "Register", exact: true }).count() === 0, "signed-in visitor sees Register");
+      await noHorizontalOverflow(page, "authenticated mobile");
+      await noBrowserErrors(errors, "authenticated");
+      await page.screenshot({ path: captures + "/authenticated-mobile.png", fullPage: true });
+    } finally { await context.close(); }
+  });
+
+  await scenario("session unavailable shows a single retry control", async () => {
+    const { context, page } = await openPage({ session: "unavailable" });
+    try {
+      await page.getByRole("button", { name: "Retry session" }).waitFor();
+      check(await page.getByRole("button", { name: "Retry session" }).count() === 1,
+        "session recovery shown more than once");
+      check(await page.getByRole("link", { name: "Register", exact: true }).count() === 0,
+        "unable-to-verify state wrongly treated as signed out");
+    } finally { await context.close(); }
+  });
+
+  await scenario("theme selection, persistence, and system preference", async () => {
+    const { context, page, errors } = await openPage();
+    try {
+      const select = page.getByRole("combobox", { name: "Appearance" });
+      await select.selectOption("dark");
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+      check(await select.inputValue() === "dark", "dark preference not restored");
+      await select.selectOption("system");
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+      await noBrowserErrors(errors, "theme");
+    } finally { await context.close(); }
+  });
+
+  await scenario("keyboard, skip link, and sticky-header anchor", async () => {
+    const { context, page, errors } = await openPage({ width: 390 });
+    try {
+      await page.keyboard.press("Tab");
+      check(await page.evaluate(() => document.activeElement?.textContent?.trim() === "Skip to content"),
+        "skip link is not the first keyboard focus target");
+      await page.getByRole("link", { name: "Privacy & sharing" }).click();
+      check(new URL(page.url()).hash === "#landing-privacy-heading", "privacy anchor did not navigate");
+      const heading = page.locator("#landing-privacy-heading");
+      await heading.scrollIntoViewIfNeeded();
+      const rect = await heading.boundingBox();
+      check(rect && rect.y >= -1, "privacy anchor heading clipped outside viewport");
+      await noBrowserErrors(errors, "navigation");
+    } finally { await context.close(); }
+  });
+
+  await scenario("catalog expansion, collapse, and failed API retry", async () => {
+    const { context, page, errors } = await openPage({ width: 390 });
+    try {
+      let attempts = 0;
+      const catalog = {
+        items: [
+          { slug: "atcoder", name: "AtCoder", baseUrl: "https://atcoder.jp", urlHosts: ["atcoder.jp"] },
+          { slug: "spoj", name: "SPOJ", baseUrl: "https://www.spoj.com", urlHosts: ["spoj.com"] },
+          { slug: "codeforces", name: "Codeforces", baseUrl: "https://codeforces.com", urlHosts: ["codeforces.com"] },
+          { slug: "leetcode", name: "LeetCode", baseUrl: "https://leetcode.com", urlHosts: ["leetcode.com"] },
+          { slug: "cses", name: "CSES", baseUrl: "https://cses.fi", urlHosts: ["cses.fi"] },
+        ],
+      };
+      await page.route("**/api/platforms", async (route) => {
+        attempts += 1;
+        if (attempts === 1) {
+          await route.fulfill({ status: 503, contentType: "application/json", body: '{"message":"Offline"}' });
+        } else {
+          await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(catalog) });
+        }
+      });
+      check(attempts === 0, "full catalog fetched before click");
+      await page.getByRole("button", { name: "Show all platforms" }).click();
+      await page.getByRole("button", { name: "Retry", exact: true }).waitFor();
+      check(await page.getByRole("link", { name: /AtCoder.*opens in a new tab/ }).count() === 1,
+        "featured platforms disappear during failure");
+      await page.getByRole("button", { name: "Retry", exact: true }).click();
+      await page.getByRole("link", { name: /SPOJ.*opens in a new tab/ }).waitFor();
+      await noHorizontalOverflow(page, "expanded catalog");
+      await page.screenshot({ path: captures + "/expanded-catalog.png", fullPage: true });
+      await page.getByRole("button", { name: "Show featured platforms" }).click();
+      await page.getByRole("link", { name: /SPOJ.*opens in a new tab/ }).waitFor({ state: "detached" });
+      await page.getByRole("button", { name: "Show all platforms" }).click();
+      await page.getByRole("link", { name: /SPOJ.*opens in a new tab/ }).waitFor();
+      check(attempts === 2, "cached catalog unexpectedly refetched");
+      await noBrowserErrors(errors, "catalog");
+    } finally { await context.close(); }
+  });
+} finally {
+  await browser.close();
+}
+
+console.log("Browser acceptance: " + passed + " passed; " + failures.length + " failed");
+if (failures.length > 0) {
+  for (const failure of failures) console.error(failure.name + "\n" + failure.message);
+  process.exitCode = 1;
+}
