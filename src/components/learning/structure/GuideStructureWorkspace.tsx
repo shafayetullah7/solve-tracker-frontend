@@ -77,10 +77,33 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
     const node = selected();
     if (node) setTitleDraft(node.title);
   };
-  createEffect(() => [selected()?.id, selected()?.title] as const, ([, title]) => { if (title !== undefined) setTitleDraft(title); });
+  let lastSelectedId: string | undefined;
+  createEffect(
+    () => [selected()?.id, selected()?.title] as const,
+    ([id, title]) => {
+      if (title === undefined) return;
+      // A tree refresh must not silently replace a locally edited title.
+      if (id !== lastSelectedId || titleDraft().trim() === selected()?.title) {
+        setTitleDraft(title);
+      }
+      lastSelectedId = id;
+    },
+  );
 
-  async function runMutation(task: () => Promise<unknown>) {
-    if (busy()) return;
+  const titleChanged = () => Boolean(selected() && titleDraft().trim() !== selected()!.title);
+  function confirmTitleDiscard(): boolean {
+    return !titleChanged() || window.confirm("Discard your unsaved step title? Save title first to keep it.");
+  }
+  function selectStep(nodeId: string) {
+    if (busy() || nodeId === props.selectedId || !confirmTitleDiscard()) return;
+    props.onSelect(nodeId);
+  }
+  function allowNavigation(event: MouseEvent) {
+    if (!confirmTitleDiscard()) event.preventDefault();
+  }
+
+  async function runMutation(task: () => Promise<unknown>, confirmDiscard = true) {
+    if (busy() || (confirmDiscard && !confirmTitleDiscard())) return;
     setMutating(true);
     props.onClearError();
     try {
@@ -148,6 +171,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
         expectedStructureRevision: revision,
         operationId: crypto.randomUUID(),
       }),
+      false,
     );
   }
 
@@ -214,7 +238,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
           guideId={props.guideId}
           nodes={props.tree.nodes}
           currentNodeId={props.selectedId}
-          onSelect={props.onSelect}
+          onSelect={selectStep}
           showActions
         />
       </div>
@@ -222,7 +246,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
       <div class="space-y-4">
         <Show when={!props.embedded}>
         <header>
-          <a href={learningGuidePath(props.guideId)} class="text-sm text-brand hover:underline">
+          <a href={learningGuidePath(props.guideId)} onClick={allowNavigation} class="text-sm text-brand hover:underline">
             ← Guide overview
           </a>
           <p class="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">Curriculum management</p>
@@ -289,6 +313,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                   class="ui-button inline-flex"
                   data-variant="secondary"
                   href={learningStudyPath(props.guideId, node().id)}
+                  onClick={allowNavigation}
                 >
                   Study
                 </a>
@@ -296,6 +321,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                   class="ui-button inline-flex"
                   data-variant="secondary"
                   href={learningEditPath(props.guideId, node().id)}
+                  onClick={allowNavigation}
                 >
                   Edit content
                 </a>
