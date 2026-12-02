@@ -50,6 +50,8 @@ export function unreadableContentBlocks(blocks: readonly ContentBlock[]): number
         supported = (payload.mode === "inline" || payload.mode === "display") &&
           typeof payload.source === "string" && payload.source.length <= 8000 &&
           payload.source.trim().length > 0 &&
+  // The control-character range is intentional: reject unsafe authored input.
+  // eslint-disable-next-line no-control-regex
           !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(payload.source) &&
           (payload.caption === undefined ||
             (typeof payload.caption === "string" && payload.caption.length <= 240)) &&
