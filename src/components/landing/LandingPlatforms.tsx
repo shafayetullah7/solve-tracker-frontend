@@ -99,7 +99,7 @@ export function LandingPlatforms(props: LandingPlatformsProps = {}) {
           class="ui-button"
           data-variant="secondary"
           aria-controls="landing-platforms-list"
-          aria-expanded={expanded()}
+          aria-expanded={expanded() ? "true" : "false"}
           onClick={toggleCatalog}
         >
           {expanded() ? "Show featured platforms" : "Show all platforms"}
