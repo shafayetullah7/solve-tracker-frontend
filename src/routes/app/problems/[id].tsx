@@ -4,6 +4,7 @@ import {
   createEffect,
   createSignal,
   Match,
+  onCleanup,
   Show,
   Switch,
   untrack,
@@ -76,7 +77,7 @@ export default function ProblemDetail() {
       api.getOne(id),
       api.getLearningReferences(id),
     ]);
-    if (revision !== loadRevision || params.id !== id) return;
+    if (revision !== loadRevision || params.id !== id || auth.status() !== "authenticated") return;
     if (detail.status === "rejected") {
       setProblem(undefined);
       setLearningRefs([]);
@@ -96,21 +97,30 @@ export default function ProblemDetail() {
     const revision = loadRevision;
     try {
       const result = await api.getLearningReferences(id);
-      if (revision !== loadRevision || params.id !== id) return;
+      if (revision !== loadRevision || params.id !== id || auth.status() !== "authenticated") return;
       setLearningRefs(result.items);
       setLearningRefsError(false);
     } catch {
-      if (revision === loadRevision && params.id === id) setLearningRefsError(true);
+      if (revision === loadRevision && params.id === id && auth.status() === "authenticated")
+        setLearningRefsError(true);
     }
   }
 
   createEffect(
     () => [auth.status(), params.id] as const,
     ([status, id]) => {
-      if (status !== "authenticated") return;
+      if (status !== "authenticated") {
+        loadRevision++;
+        setProblem(undefined);
+        setLearningRefs([]);
+        setLearningRefsError(false);
+        setLoadStatus("idle");
+        return;
+      }
       void loadProblem(id);
     },
   );
+  onCleanup(() => { loadRevision++; });
 
   createEffect(
     () => deleteOpen(),
