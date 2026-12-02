@@ -7,8 +7,8 @@ import { resolveAllPlatforms, type LandingPlatformCell } from "./landing-platfor
 import { LandingPlatformTile } from "./LandingPlatformTile";
 import { LandingSectionHeader } from "./LandingSectionHeader";
 
-// Small, already-supported representative catalog remains in the initial HTML.
-// The API enhances this to the complete catalog without hiding marketing content.
+// These supported judges are part of the initial HTML, independent of the API.
+// The full list is loaded only when someone asks to see it.
 const FEATURED_PLATFORMS: readonly LandingPlatformCell[] = [
   { slug: "atcoder", name: "AtCoder", baseUrl: "https://atcoder.jp" },
   { slug: "codeforces", name: "Codeforces", baseUrl: "https://codeforces.com" },
@@ -24,40 +24,62 @@ export type LandingPlatformsProps = {
 
 export function LandingPlatforms(props: LandingPlatformsProps = {}) {
   const auth = useAuth();
+  const [expanded, setExpanded] = createSignal(false);
   const [status, setStatus] = createSignal<"idle" | "loading" | "ready" | "error">("idle");
   const [entries, setEntries] = createSignal<PlatformListResponse["items"]>();
+  let controller: AbortController | undefined;
   let inflight: Promise<void> | undefined;
   let disposed = false;
 
   async function loadCatalog(): Promise<void> {
     if (inflight) return inflight;
+    const request = new AbortController();
+    controller = request;
     setStatus("loading");
     const task = (async () => {
       try {
         const list = props.listPlatforms ?? ((signal?: AbortSignal) =>
           createPlatformsApi(auth.productClient).listPlatforms(signal));
-        const { items } = await list();
-        if (!disposed) {
-          setEntries(items);
-          setStatus("ready");
-        }
+        const { items } = await list(request.signal);
+        if (disposed || request.signal.aborted) return;
+        setEntries(items);
+        setStatus("ready");
       } catch {
-        if (!disposed) setStatus("error");
+        if (!disposed && !request.signal.aborted) setStatus("error");
+      } finally {
+        if (controller === request) controller = undefined;
       }
     })();
     inflight = task;
-    await task;
-    inflight = undefined;
+    try {
+      await task;
+    } finally {
+      if (inflight === task) inflight = undefined;
+    }
+  }
+
+  function toggleCatalog() {
+    if (expanded()) {
+      setExpanded(false);
+      // Do not discard a completed catalog; it can be reopened without fetching.
+      // An in-flight request may finish and populate the cache without expanding.
+      return;
+    }
+    setExpanded(true);
+    if (status() === "idle" || status() === "error") void loadCatalog();
   }
 
   onSettled(() => {
     disposed = false;
-    void loadCatalog();
-    return () => { disposed = true; };
+    return () => {
+      disposed = true;
+      controller?.abort();
+    };
   });
 
   const fullCatalog = createMemo(() => resolveAllPlatforms(entries()));
-  const platforms = () => fullCatalog().length > 0 ? fullCatalog() : FEATURED_PLATFORMS;
+  const showingFull = () => expanded() && status() === "ready" && fullCatalog().length > 0;
+  const platforms = () => showingFull() ? fullCatalog() : FEATURED_PLATFORMS;
 
   return (
     <section aria-labelledby="landing-platforms-heading">
@@ -67,21 +89,34 @@ export function LandingPlatforms(props: LandingPlatformsProps = {}) {
           title="Coding platforms"
           subtitle="Keep your problems organized while solving them on their original sites."
         />
-        <Show when={status() === "loading"}>
-          <span class="text-caption text-muted" role="status">Updating platform list…</span>
-        </Show>
       </div>
-      <ul class={gridClass}>
+      <ul class={gridClass} id="landing-platforms-list">
         <For each={platforms()}>{(cell) => <li><LandingPlatformTile cell={cell} /></li>}</For>
       </ul>
-      <Show when={status() === "error"}>
-        <div class="mt-4 flex flex-wrap items-center gap-3 text-caption text-muted" role="status">
-          <span>{LANDING_PLATFORMS.gridLoadError}</span>
-          <button type="button" class="font-medium text-brand underline-offset-2 hover:underline" onClick={() => void loadCatalog()}>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          class="ui-button"
+          data-variant="secondary"
+          aria-controls="landing-platforms-list"
+          aria-expanded={expanded()}
+          onClick={toggleCatalog}
+        >
+          {expanded() ? "Show featured platforms" : "Show all platforms"}
+        </button>
+        <Show when={expanded() && status() === "loading"}>
+          <span role="status" class="text-caption text-muted">Loading full platform list…</span>
+        </Show>
+        <Show when={expanded() && status() === "error"}>
+          <span role="status" class="text-caption text-muted">{LANDING_PLATFORMS.gridLoadError}</span>
+          <button type="button" class="ui-button" data-variant="secondary" onClick={() => void loadCatalog()}>
             Retry
           </button>
-        </div>
-      </Show>
+        </Show>
+        <Show when={expanded() && status() === "ready" && fullCatalog().length === 0}>
+          <span role="status" class="text-caption text-muted">The full platform list is empty. Featured platforms remain available.</span>
+        </Show>
+      </div>
     </section>
   );
 }
