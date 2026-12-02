@@ -20,10 +20,6 @@ import { DiagramEditor } from "./DiagramEditor";
 import { ActivityBlock, isActivityPayload } from "../blocks/ActivityBlock";
 import { LearningImageBlock, isLearningImagePayload } from "../blocks/LearningImageBlock";
 import { ImageUploadPanel } from "./ImageUploadPanel";
-import {
-  contentRecoveryKey, discardContentRecovery, readContentRecovery,
-  saveContentRecovery, type RecoveredContentDraft,
-} from "../../../lib/learning/content-draft-recovery";
 import type { LearningImageUploadReceipt } from "../../../lib/learning/learning-image-upload";
 
 type DraftBlock = ReplaceNodeContentInput["blocks"][number];
@@ -131,8 +127,6 @@ function fromContent(blocks: readonly ContentBlock[]): DraftBlock[] {
 
 export type NodeContentEditorProps = {
   guideId: string;
-  /** Account-scoped recovery is disabled if no authenticated owner is known. */
-  ownerId?: string;
   client?: ApiClient;
   nodeId: string;
   nodeTitle: string;
@@ -159,13 +153,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const readingEditors = new Map<number, HTMLTextAreaElement>();
   const [formatWarning, setFormatWarning] = createSignal("");
   const [savedSnapshot, setSavedSnapshot] = createSignal(JSON.stringify(initialDraft));
-  const recoveryKey = () => props.ownerId
-    ? contentRecoveryKey(props.ownerId, props.guideId, props.nodeId)
-    : undefined;
-  const [recovered, setRecovered] = createSignal<RecoveredContentDraft | undefined>(
-    recoveryKey() ? readContentRecovery(recoveryKey()!) : undefined,
-  );
-  const [recoveryWarning, setRecoveryWarning] = createSignal("");
   const [attemptedSnapshot, setAttemptedSnapshot] = createSignal("");
   const [saving, setSaving] = createSignal(false);
   const [preview, setPreview] = createSignal(false);
@@ -237,43 +224,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   const dirty = () => snapshot() !== savedSnapshot();
   const busy = () => saving() || props.savePending || Boolean(props.disabled) || unreadable.length > 0;
 
-  createEffect(
-    () => [snapshot(), savedSnapshot(), recovered(), recoveryKey()] as const,
-    ([value, baseline, copy, key]) => {
-      if (!key || copy || unreadable.length > 0) return;
-      if (value === baseline) discardContentRecovery(key);
-      else saveContentRecovery(key, props.contentRevision, blocks());
-    },
-  );
-
-  function discardRecovery() {
-    const key = recoveryKey();
-    if (key) discardContentRecovery(key);
-    setRecovered(undefined);
-    setRecoveryWarning("");
-  }
-
-  function restoreRecovery() {
-    const copy = recovered();
-    if (!copy || copy.revision !== props.contentRevision || unreadable.length > 0) return;
-    if (dirty() && !window.confirm("Replace the current unsaved edits with the recovered copy?")) return;
-    try {
-      const converted = copy.blocks.map((block, position) => ({
-        ...block, id: crypto.randomUUID(), position, schemaVersion: 1,
-      })) as ContentBlock[];
-      if (unreadableContentBlocks(converted).length) throw new Error("unsupported blocks");
-      const normalized = fromContent(converted);
-      setBlocks(normalized);
-      setKeys(normalized.map((_, index) => index));
-      nextKey = normalized.length;
-      setAttemptedSnapshot("");
-      setRecoveryWarning("Recovered browser draft. Review your changes before saving.");
-      setRecovered(undefined);
-    } catch {
-      setRecoveryWarning("The browser copy contains unsupported blocks and cannot be restored. Discard it to continue.");
-    }
-  }
-
   createEffect(() => dirty() || saving(), (value) => { props.onDirtyChange?.(value || unreadable.length > 0); });
   useBeforeLeave((event) => {
     if (!dirty() && !saving()) return;
@@ -297,13 +247,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
     setAttemptedSnapshot(submitted);
     setSaving(true);
     try {
-      if (await props.onSave(draft, props.contentRevision)) {
-        setSavedSnapshot(submitted);
-        const key = recoveryKey();
-        if (key) discardContentRecovery(key);
-        setRecovered(undefined);
-        setRecoveryWarning("");
-      }
+      if (await props.onSave(draft, props.contentRevision)) setSavedSnapshot(submitted);
     } finally {
       setSaving(false);
     }
@@ -581,22 +525,6 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
       </header>
-      <Show when={recovered()}>{(copy) => (
-        <section class="space-y-3 rounded-panel border border-line bg-surface p-4" aria-label="Unsaved lesson recovery">
-          <h2 class="font-semibold">Unsaved lesson edits found in this browser tab</h2>
-          <p class="text-sm text-muted">
-            {copy().revision === props.contentRevision
-              ? "Restore this copy to review and save it, or discard it. Nothing is restored automatically."
-              : "The server revision has changed since this copy was saved. To protect newer content, restoration is disabled."}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <Button variant="secondary" disabled={busy() || copy().revision !== props.contentRevision}
-              onClick={restoreRecovery}>Restore lesson edits</Button>
-            <Button variant="ghost" disabled={saving()} onClick={discardRecovery}>Discard browser copy</Button>
-          </div>
-        </section>
-      )}</Show>
-      <Show when={recoveryWarning()}>{(message) => <p class="text-sm text-muted" role="status">{message()}</p>}</Show>
       <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
       <Show when={invalidActivity()}><FormAlert variant="error">Activity needs a title and instructions. Estimated time must be 1–480 minutes.</FormAlert></Show>
       <Show when={invalidImage()}><FormAlert variant="error">Image requires a valid media ID and descriptive alternative text before saving.</FormAlert></Show>
