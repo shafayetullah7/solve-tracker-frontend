@@ -180,6 +180,19 @@ try {
     } finally { await context.close(); }
   });
 
+  await scenario("authenticated workspace navigation has stable route feedback", async () => {
+    const { context, page, errors } = await openPage({ session: "authenticated", width: 390 });
+    try {
+      const target = page.getByRole("link", { name: "Workspace", exact: true });
+      await target.waitFor();
+      await target.click();
+      await page.waitForURL((url) => url.pathname === "/app" || url.pathname === "/app/");
+      check(await page.getByRole("main").count() > 0, "workspace navigation left no main landmark");
+      check(await page.getByRole("status", { name: "Loading page" }).count() === 0, "pending navigation feedback remained after completion");
+      await noBrowserErrors(errors, "workspace route");
+    } finally { await context.close(); }
+  });
+
   await scenario("session unavailable shows a single retry control", async () => {
     const { context, page } = await openPage({ session: "unavailable" });
     try {
