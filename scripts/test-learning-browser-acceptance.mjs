@@ -70,8 +70,8 @@ async function register(email) {
 }
 async function login(page, email) {
   await page.goto(base + "/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.locator("#login-email").fill(email);
+  await page.locator("#login-password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(url => url.pathname.startsWith("/app"), { timeout: 12000 });
 }
