@@ -48,7 +48,7 @@ describe("LandingPlatforms", () => {
 
   test("aborts active catalog fetch on disposal and ignores late resolution", async () => {
     let resolve!: (value: PlatformListResponse) => void;
-    const listPlatforms = vi.fn(() => new Promise<PlatformListResponse>((done) => { resolve = done; }));
+    const listPlatforms = vi.fn((_signal?: AbortSignal) => new Promise<PlatformListResponse>((done) => { resolve = done; }));
     const view = render(() => <LandingTestAuth><LandingPlatforms listPlatforms={listPlatforms} /></LandingTestAuth>);
     fireEvent.click(screen.getByRole("button", { name: "Show all platforms" }));
     const signal = listPlatforms.mock.calls[0]?.[0] as AbortSignal | undefined;
