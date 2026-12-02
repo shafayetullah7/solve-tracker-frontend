@@ -284,7 +284,7 @@ export default function LearningNodeEditPage() {
             </aside>
             <section class="author-editor" aria-label="Content editor">
               <Show when={params.nodeId + ":" + editorSession()} keyed>
-                {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
+                {(_id) => <NodeContentEditor guideId={params.guideId} ownerId={auth.user()?.id} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
               </Show>
               <Show when={saveState() === "error"}>
                 <ContentRecoveryPanel
