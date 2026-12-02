@@ -64,6 +64,21 @@ describe("DashboardContinueLearningSection", () => {
     );
   });
 
+  test("secondary guides stay accessible without repeating full progress cards", () => {
+    const second = {
+      ...row,
+      guide: { ...row.guide, id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", title: "Dynamic programming" },
+      resumeHref: "/app/learning/cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    };
+    const view = render(() => (
+      <DashboardContinueLearningSection status="ready" items={[row, second]} />
+    ));
+    expect(view.getByText("Other active guides")).toBeInTheDocument();
+    expect(view.getByRole("link", { name: "Dynamic programming" })).toBeInTheDocument();
+    expect(view.getByRole("link", { name: "View all guides" })).toBeInTheDocument();
+    expect(view.getAllByRole("progressbar")).toHaveLength(1);
+  });
+
   test("ready shows guide card and continue link", () => {
     const view = render(() => (
       <DashboardContinueLearningSection status="ready" items={[row]} />
