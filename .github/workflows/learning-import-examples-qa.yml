@@ -45,3 +45,33 @@ jobs:
           node scripts/verify-deploy.mjs
           node scripts/verify-theme-csp.mjs
           node scripts/verify-landing-ssr.mjs
+      - name: Install isolated Chromium browser runner
+        run: |
+          npm install --prefix /tmp/practice-browser-qa --no-save --no-audit --no-fund playwright@1.55.1
+          node /tmp/practice-browser-qa/node_modules/playwright/cli.js install chromium --with-deps
+      - name: Landing page Chromium acceptance
+        run: |
+          set -euo pipefail
+          ENABLE_NODE_CSP=1 pnpm start > /tmp/landing-browser-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3001/ > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/landing-browser-server.log
+            exit 1
+          fi
+          node scripts/verify-landing-browser.mjs
+      - name: Upload landing browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: landing-browser-screenshots
+          path: artifacts/landing-browser/
+          if-no-files-found: ignore
