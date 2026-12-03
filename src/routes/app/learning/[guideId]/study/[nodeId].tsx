@@ -251,8 +251,8 @@ export default function LearningStudyPage() {
         <Match when={status() === "error"}>
           <AppPageContainer layout="reading"><div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>Try again</Button></div></AppPageContainer>
         </Match>
-        <Match when={status() === "ready" && guide() && tree()}>
-          <Show when={node()} fallback={
+        <Match when={status() === "ready" && Boolean(guide()) && Boolean(tree())}>
+          <Show when={Boolean(node())} fallback={
             <AppPageContainer layout="reading"><FormAlert variant="error">This step no longer exists in the guide.</FormAlert></AppPageContainer>
           }>
             <StudyShell
