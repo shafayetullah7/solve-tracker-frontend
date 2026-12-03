@@ -10,6 +10,7 @@ import {
   onCleanup,
   Show,
   Switch,
+  untrack,
 } from "solid-js";
 import { TopicsManageList } from "../../../components/topics/TopicsManageList";
 import { TopicSortNav } from "../../../components/topics/TopicSortNav";
@@ -185,7 +186,8 @@ export default function TopicsIndex() {
 
   async function loadList() {
     const version = ++listGeneration;
-    const retain = hasLoadedList();
+    // Read once for this request, without subscribing the calling effect.
+    const retain = untrack(hasLoadedList);
     if (retain) setListRefreshing(true);
     else setListStatus("loading");
     setListMessage(undefined);
