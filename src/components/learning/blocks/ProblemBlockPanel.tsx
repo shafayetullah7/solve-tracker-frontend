@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { safeLearningExternalHref } from "../../../lib/learning/safe-external-url";
 import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
 import {
@@ -23,6 +24,7 @@ export function ProblemBlockPanel(props: {
 }) {
   const url = () =>
     typeof props.block.payload.url === "string" ? props.block.payload.url : "";
+  const externalHref = () => safeLearningExternalHref(url());
   const resolution = () => effectiveProblemResolution(props.block.problemResolution);
   const label = () => problemLabel(props.block.payload as Record<string, unknown>);
   const canAddToLibrary = () =>
@@ -73,7 +75,7 @@ export function ProblemBlockPanel(props: {
             </a>
           )}
         </Show>
-        <Show when={url()}>
+        <Show when={externalHref()}>
           {(href) => (
             <a
               class="ui-button inline-flex items-center"
