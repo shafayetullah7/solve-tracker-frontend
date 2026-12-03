@@ -306,7 +306,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                       <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
                       <a class="ui-button" data-variant="primary" href={displayedStatusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{displayedStatusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
                       <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
-                      <Button type="button" variant="ghost" disabled={lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, displayedStatusTab() === "archived" ? "unarchive" : "archive")}>
+                      <Button type="button" variant="ghost" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, displayedStatusTab() === "archived" ? "unarchive" : "archive")}>
                         {lifecyclePendingId() === row.guide.id ? "Updating…" : displayedStatusTab() === "archived" ? "Unarchive" : "Archive"}
                       </Button>
                     </div>
