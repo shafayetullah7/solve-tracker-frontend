@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
-import { createSignal, flush, onCleanup } from "solid-js";
+import { createSignal, flush, onCleanup, type ParentProps } from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { GuideResponse, NodeResponse, TreeResponse } from "../../../../../lib/api/modules/learning-guides.api";
 
@@ -29,7 +29,7 @@ vi.mock("../../../../../lib/api/modules/learning-guides.api", () => ({
   }),
 }));
 vi.mock("../../../../../components/learning/LearningFeatureGate", () => ({
-  LearningFeatureGate: (props: { children: unknown }) => <>{props.children}</>,
+  LearningFeatureGate: (props: ParentProps) => <>{props.children}</>,
 }));
 vi.mock("../../../../../components/learning/study/StudyShell", () => ({
   StudyShell: (props: { node: NodeResponse; nodes: readonly NodeResponse[]; blocks: readonly unknown[]; contentLoading: boolean; onToggleComplete: () => void }) => {
