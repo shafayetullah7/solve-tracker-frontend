@@ -10,7 +10,7 @@ import { DashboardQueueGrid } from "../../components/dashboard/DashboardQueueGri
 import { DashboardStatsStrip } from "../../components/dashboard/DashboardStatsStrip";
 import { AppPageContainer } from "../../components/app/AppPageContainer";
 import { DashboardToolbar } from "../../components/dashboard/DashboardToolbar";
-import { DashboardTopicProgressList } from "../../components/dashboard/DashboardTopicProgressList";
+import { DashboardPracticeInsights } from "../../components/dashboard/DashboardPracticeInsights";
 import { Button } from "../../components/ui/Button";
 import { LoadingPlaceholder } from "../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../lib/auth/context";
@@ -291,11 +291,30 @@ export default function DashboardPage() {
           </section>
 
           <section aria-labelledby="overview-breakdown" class="space-y-4">
-            <h2 id="overview-breakdown" class="text-xl font-semibold tracking-tight">Your practice by topic and platform</h2>
-            <div class="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start">
-              <DashboardTopicProgressList topics={topics()} />
-              <DashboardPlatformGrid platforms={platforms()} />
+            <div>
+              <h2 id="overview-breakdown" class="text-xl font-semibold tracking-tight">Practice insights</h2>
+              <p class="mt-1 text-sm text-muted">Find unfinished topics and compare the problems saved across platforms.</p>
             </div>
+            <Switch>
+              <Match when={summaryStatus() === "idle" || summaryStatus() === "loading"}>
+                <div class="grid min-w-0 gap-4 lg:grid-cols-2">
+                  <LoadingPlaceholder variant="block" />
+                  <LoadingPlaceholder variant="block" />
+                </div>
+              </Match>
+              <Match when={summaryStatus() === "error"}>
+                <div role="alert" class="space-y-3 rounded-panel border border-line bg-surface p-5">
+                  <p class="text-sm text-muted">{summaryError() ?? "Could not load practice insights."}</p>
+                  <Button variant="secondary" onClick={() => void loadSummaries()}>Try again</Button>
+                </div>
+              </Match>
+              <Match when={summaryStatus() === "ready"}>
+                <div class="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
+                  <DashboardPracticeInsights topics={topics()} />
+                  <DashboardPlatformGrid platforms={platforms()} />
+                </div>
+              </Match>
+            </Switch>
             <Show when={isDiscoverFullEnabled()}>
               <DiscoverPeopleLikeYouCard />
             </Show>

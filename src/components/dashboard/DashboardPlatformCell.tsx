@@ -23,7 +23,7 @@ export function DashboardPlatformCell(props: DashboardPlatformCellProps) {
         class="text-body font-medium text-foreground"
       />
       <p class="mt-2 text-sm text-muted tabular-nums">
-        {props.row.solved} / {props.row.total} solved
+        {props.row.solved} of {props.row.total} solved · {props.row.unsolved} remaining
       </p>
       <div class="mt-2">
         <ProgressBar
@@ -35,7 +35,7 @@ export function DashboardPlatformCell(props: DashboardPlatformCellProps) {
         when={!props.readOnly}
         fallback={<p class="mt-2 text-label text-muted">{props.row.name}</p>}
       >
-        <p class={`mt-2 text-label ${linkClass}`}>View on {props.row.name}</p>
+        <p class={`mt-2 text-label ${linkClass}`}>Browse {props.row.name} problems</p>
       </Show>
     </>
   );
