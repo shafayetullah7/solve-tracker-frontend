@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { NodeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { learningStructurePath, learningStudyPath } from "../../../lib/learning/paths";
@@ -100,6 +100,37 @@ describe("StudyShell", () => {
     expect(screen.getByText(/Next unfinished required step:/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Timers" }).some((link) => link.getAttribute("href") === learningStudyPath(guideId, next.id))).toBe(true);
     expect(screen.getByRole("link", { name: /Next.*Timers/ })).toBeInTheDocument();
+  });
+
+  test("preserves curriculum search and workspace identity when the selected node changes", async () => {
+    const [current, setCurrent] = createSignal(root);
+    const view = render(() => (
+      <StudyShell
+        guideId={guideId}
+        client={{ request: async () => ({ nodeId: current().id, body: "", revision: "0", updatedAt: null }) }}
+        guideTitle="Embedded foundations"
+        node={current()}
+        nodes={[root, next]}
+        blocks={[]}
+        contentRevision="1"
+        progress={{ totalRequired: 2, completedRequired: 0, percent: 0 }}
+        contentLoading={false}
+        completePending={false}
+        onToggleComplete={() => undefined}
+      />
+    ));
+    const shell = view.container.querySelector(".study-workspace");
+    const input = screen.getByPlaceholderText("Search curriculum…") as HTMLInputElement;
+    fireEvent.input(input, { target: { value: "Timers" } });
+    await flush();
+    expect(input.value).toBe("Timers");
+
+    setCurrent(next);
+    await flush();
+    expect(view.container.querySelector(".study-workspace")).toBe(shell);
+    expect(screen.getByPlaceholderText("Search curriculum…")).toBe(input);
+    expect(input.value).toBe("Timers");
+    expect(screen.getByRole("link", { name: /Timers/ })).toHaveAttribute("aria-current", "page");
   });
 
   test("keeps content available after resume persistence fails", () => {
