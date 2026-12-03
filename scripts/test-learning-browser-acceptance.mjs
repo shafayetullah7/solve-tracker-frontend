@@ -85,8 +85,9 @@ async function register(email) {
     headers: { "Content-Type": "application/json", "Origin": base, "X-Requested-With": "practice" },
     body: JSON.stringify({ name: "Browser Acceptance", email, password }),
   });
-  assert.equal(res.status, 202, "test account registration: " + await res.text());
-  const { registrationId } = await res.json();
+  const registrationBody = await res.text();
+  assert.equal(res.status, 202, "test account registration: " + registrationBody);
+  const { registrationId } = JSON.parse(registrationBody);
   const token = await awaitVerificationEmail(outboxFile, registrationId);
   const cookie = res.headers.getSetCookie().find(value =>
     value.startsWith("practice_pending_registration="))?.split(";")[0];
