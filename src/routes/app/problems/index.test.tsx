@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const [search, setSearch] = createSignal("");
+const [authState, setAuthState] = createSignal("authenticated");
 
 vi.mock("@solidjs/meta", () => ({ Title: () => null }));
 vi.mock("@solidjs/router", async (importOriginal) => ({
@@ -34,10 +35,10 @@ vi.mock("../../../lib/api/modules/topics.api", () => ({
   createTopicsApi: () => ({ list: mocks.topics }),
 }));
 vi.mock("../../../components/app/WorkspacePageHeader", () => ({
-  WorkspacePageHeader: (props: { title: string }) => <h1>{props.title}</h1>,
+  WorkspacePageHeader: (props: { title: string; metadata?: unknown }) => <><h1>{props.title}</h1>{props.metadata as string}</>,
 }));
 vi.mock("../../../components/problems/LibraryProgressStrip", () => ({
-  LibraryProgressStrip: () => null,
+  LibraryProgressStrip: (props: { overall: () => unknown }) => <span data-testid="overall-progress">{JSON.stringify(props.overall())}</span>,
 }));
 vi.mock("../../../components/problems/ProblemBrowseFiltersSection", () => ({
   ProblemBrowseFiltersSection: () => <div>Filters</div>,
@@ -64,6 +65,8 @@ const result = (title: string) => ({
 
 beforeEach(() => {
   setSearch("");
+  setAuthState("authenticated");
+  mocks.auth.status = authState;
   mocks.navigate.mockReset();
   mocks.list.mockReset().mockResolvedValue(result("Original problem"));
   mocks.setStatus.mockReset().mockImplementation(async (id: string, status: string) => ({ ...problem(id, "Original problem"), status }));
@@ -114,6 +117,19 @@ describe("problem browse transition retention", () => {
     await waitFor(() => expect(mocks.summaries).toHaveBeenCalledTimes(2));
     expect(mocks.list).toHaveBeenCalledTimes(2);
     expect(mocks.summaries).toHaveBeenCalledTimes(2);
+  });
+
+  test("ignores a late progress response after authentication is lost", async () => {
+    let finish: ((value: { overall: { solved: number } }) => void) | undefined;
+    mocks.summaries.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const view = render(() => <ProblemsIndex />);
+    await waitFor(() => expect(mocks.summaries).toHaveBeenCalledTimes(1));
+    setAuthState("anonymous");
+    flush();
+    finish?.({ overall: { solved: 123 } });
+    await Promise.resolve();
+    flush();
+    expect(view.getByTestId("overall-progress")).not.toHaveTextContent("123");
   });
 
   test("failed completion does not invalidate any read", async () => {
