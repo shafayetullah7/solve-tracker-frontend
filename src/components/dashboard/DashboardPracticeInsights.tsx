@@ -6,7 +6,6 @@ import { ProgressBar } from "../ui/ProgressBar";
 
 export function DashboardPracticeInsights(props: { topics: readonly TopicProgress[] }) {
   const focus = createMemo(() => topUnfinishedTopics(props.topics));
-  const hasUnfinished = () => props.topics.some((topic) => topic.unsolved > 0);
 
   return (
     <section aria-labelledby="dashboard-practice-insights" class="min-w-0 space-y-3">
@@ -16,7 +15,7 @@ export function DashboardPracticeInsights(props: { topics: readonly TopicProgres
       </div>
       <Show when={focus().length > 0} fallback={
         <div class="rounded-panel border border-line bg-surface px-5 py-5">
-          <p class="text-sm text-muted">{props.topics.length === 0 ? "No topics yet. Add topics to organize your practice." : hasUnfinished() ? "No topic results available." : "No unfinished problems in your tagged topics."}</p>
+          <p class="text-sm text-muted">{props.topics.length === 0 ? "No topics yet. Add topics to organize your practice." : "No unfinished problems in your tagged topics."}</p>
           <a class="mt-2 inline-block text-sm font-medium text-brand hover:underline" href={paths.app.topics()}>Manage topics</a>
         </div>
       }>
