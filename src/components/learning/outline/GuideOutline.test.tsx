@@ -156,6 +156,26 @@ describe("GuideOutline", () => {
     expect(bar).toHaveAttribute("aria-valuenow", "3");
   });
 
+  test("a 500-node expanded curriculum preserves every selectable row", async () => {
+    const idAt = (index: number) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
+    const nodes = Array.from({ length: 500 }, (_, i) =>
+      node(idAt(i), i === 0 ? null : idAt(Math.floor((i - 1) / 5)), i, `Step ${i + 1}`),
+    );
+    const view = render(() => <GuideOutline guideId={guideId} nodes={nodes} />);
+    fireEvent.click(view.getByRole("button", { name: "Expand all" }));
+    await flush();
+    expect(view.container.querySelectorAll(".outline-row")).toHaveLength(500);
+    expect(view.getByRole("link", { name: "Step 500" }))
+      .toHaveAttribute("href", learningStudyPath(guideId, idAt(499)));
+
+    fireEvent.click(view.getByRole("button", { name: "Collapse all" }));
+    await flush();
+    expect(view.container.querySelectorAll(".outline-row")).toHaveLength(1);
+    fireEvent.click(view.getByRole("button", { name: "Expand Step 1" }));
+    await flush();
+    expect(view.container.querySelectorAll(".outline-row")).toHaveLength(6);
+  });
+
   test("very long leaf title renders without error", async () => {
     const longTitle = `${"DeepTitleSegment".repeat(15)}-end`;
     const nodes = fourLevelTree(longTitle);
