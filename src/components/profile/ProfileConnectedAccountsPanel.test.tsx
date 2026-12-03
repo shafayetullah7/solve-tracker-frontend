@@ -4,7 +4,6 @@ import { ProfileConnectedAccountsPanel } from "./ProfileConnectedAccountsPanel";
 
 vi.mock("../../lib/auth/google-oauth", () => ({
   isGoogleOAuthEnabled: () => true,
-  googleOAuthLinkHref: () => "/api/auth/google?mode=link",
 }));
 
 describe("ProfileConnectedAccountsPanel", () => {
@@ -15,9 +14,11 @@ describe("ProfileConnectedAccountsPanel", () => {
         unlinkPending={false}
         onUnlink={() => {}}
         onSetPassword={() => {}}
+        onLinkGoogle={async () => {}}
+        onRequestEmailVerification={async () => {}}
       />
     ));
-    expect(screen.getByRole("link", { name: /Link Google account/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Link Google account/i })).toBeDefined();
   });
 
   test("shows set-password CTA when linked without password", () => {
@@ -27,6 +28,8 @@ describe("ProfileConnectedAccountsPanel", () => {
         unlinkPending={false}
         onUnlink={() => {}}
         onSetPassword={() => {}}
+        onLinkGoogle={async () => {}}
+        onRequestEmailVerification={async () => {}}
       />
     ));
     expect(screen.getByRole("button", { name: /Set password/i })).toBeDefined();
@@ -40,6 +43,8 @@ describe("ProfileConnectedAccountsPanel", () => {
         unlinkPending={false}
         onUnlink={() => {}}
         onSetPassword={() => {}}
+        onLinkGoogle={async () => {}}
+        onRequestEmailVerification={async () => {}}
       />
     ));
     expect(screen.getByRole("button", { name: /Unlink Google/i })).toBeDefined();
