@@ -346,7 +346,7 @@ async function run() {
         title: "Rust foundations", required: true, completionMode: "manual",
         blocks: [
           { type: "text", payload: { body: "Read about ownership." } },
-          { type: "code", payload: { language: "rust", body: "## Not a curriculum step\\nfn main() {}" } },
+          { type: "code", payload: { language: "rust", body: "## Not a curriculum step\nfn main() {}" } },
         ],
       },
       {
