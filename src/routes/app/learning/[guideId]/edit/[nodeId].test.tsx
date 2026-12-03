@@ -94,6 +94,23 @@ describe("persistent content author navigation", () => {
     expect(mock.editorMount).toHaveBeenCalledTimes(2);
   });
 
+  test("preserves author outline scroll while changing the active editor", async () => {
+    const [nodeId, setNodeId] = createSignal(firstId);
+    mock.params = { get guideId() { return guideId; }, get nodeId() { return nodeId(); } };
+    const view = render(() => <EditorPage />);
+    await waitFor(() => expect(screen.getByTestId("node-editor")).toHaveTextContent(firstId));
+    const scrollPane = view.container.querySelector(".author-outline-scroll") as HTMLElement;
+    expect(scrollPane).not.toBeNull();
+    scrollPane.scrollTop = 186;
+    setNodeId(nextId);
+    flush();
+    await waitFor(() => expect(screen.getByTestId("node-editor")).toHaveTextContent(nextId));
+    expect(view.container.querySelector(".author-outline-scroll")).toBe(scrollPane);
+    expect(scrollPane.scrollTop).toBe(186);
+    expect(mock.get).toHaveBeenCalledTimes(1);
+    expect(mock.tree).toHaveBeenCalledTimes(1);
+  });
+
   test("ignores late content responses from a previously selected node", async () => {
     let finishOld: ((value: { contentRevision: string; blocks: unknown[] }) => void) | undefined;
     mock.nodeContent.mockImplementation((_guideId: string, nodeId: string) =>
