@@ -92,7 +92,7 @@ async function register(email, activate = true) {
   const cookie = res.headers.getSetCookie().find(value =>
     value.startsWith("practice_pending_registration="))?.split(";")[0];
   assert.ok(cookie, "registration initiation cookie required");
-  if (!activate) return { registrationId, token, cookie };
+  if (!activate) return { registrationId, token, cookie, email };
   const confirmed = await fetch(base + "/api/auth/verify-email", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: base,
@@ -187,7 +187,7 @@ async function run() {
     // Merely opening the email URL must not activate the account.
     const before = await page.context().request.post(base + "/api/auth/login", {
       headers: { Origin: base, "X-Requested-With": "practice" },
-      data: { email: "browser-proof-" + "invalid@example.test", password },
+      data: { email: pending.email, password },
     });
     assert.equal(before.status(), 401);
     await page.getByRole("button", { name: "Confirm email" }).click();
