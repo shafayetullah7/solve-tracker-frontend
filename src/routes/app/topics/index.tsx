@@ -117,6 +117,7 @@ export default function TopicsIndex() {
 
   const [deleteTarget, setDeleteTarget] = createSignal<TopicResponse | undefined>();
   const [deletePending, setDeletePending] = createSignal(false);
+  const [deleteError, setDeleteError] = createSignal<string>();
   let deleteDialogRef: HTMLDialogElement | undefined;
 
   const progressRows = createMemo(() =>
@@ -352,6 +353,7 @@ export default function TopicsIndex() {
   }
 
   function openDelete(topic: TopicResponse) {
+    setDeleteError(undefined);
     setDeleteTarget(topic);
   }
 
@@ -364,12 +366,13 @@ export default function TopicsIndex() {
     const topic = deleteTarget();
     if (!topic || deletePending()) return;
     setDeletePending(true);
+    setDeleteError(undefined);
     try {
       await api.delete(topic.id);
       setDeleteTarget(undefined);
       await refreshTopics({ progress: true, discovery: true });
     } catch (error) {
-      setListMessage(topicFormMessage(error));
+      setDeleteError(topicFormMessage(error));
       setDeleteTarget(undefined);
       // A failed delete does not invalidate topics or progress.
     } finally {
@@ -380,6 +383,7 @@ export default function TopicsIndex() {
   return (
     <>
       <Title>Topics — Practice</Title>
+      <Show when={deleteError()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
       <WorkspacePageHeader class="mb-8" eyebrow="Coding practice" title="Your topics" description="Build collections of problems and follow your progress in each subject." />
 
       <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:items-start">
