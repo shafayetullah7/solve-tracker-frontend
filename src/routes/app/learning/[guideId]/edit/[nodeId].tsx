@@ -192,6 +192,7 @@ export default function LearningNodeEditPage() {
       // Only a read-back matching this submitted draft counts as a saved revision.
       if (pendingSaveAttempt?.operationId === attempt.operationId) pendingSaveAttempt = undefined;
       setContent(updated);
+      setContentNodeId(n);
       setSaveState("saved");
       return true;
     };
@@ -254,6 +255,7 @@ export default function LearningNodeEditPage() {
       if (!current(g, n, version)) return;
       pendingSaveAttempt = undefined;
       setContent(latest);
+      setContentNodeId(n);
       setEditorSession((value) => value + 1);
       setDirty(false);
       setError(undefined);
@@ -273,7 +275,7 @@ export default function LearningNodeEditPage() {
     const version = generation;
     const [latest, recovery] = await Promise.all([api.tree(g), api.recoverable(g, {}).catch(() => undefined)]);
     if (!current(g, n, version)) return;
-    setTree(latest);
+    setTree((previous) => reconcileStudyTree(previous, latest));
     if (recovery) setRecoverable(recovery.items.map(({ id, title }) => ({ id, title })));
     if (!latest.nodes.some((item) => item.id === n)) navigate(learningStructurePath(g), { replace: true });
   }
@@ -307,7 +309,7 @@ export default function LearningNodeEditPage() {
       <Switch>
         <Match when={status() === "loading" || status() === "idle"}><AppPageContainer layout="reading"><LoadingPlaceholder variant="block" /></AppPageContainer></Match>
         <Match when={status() === "error"}><AppPageContainer layout="reading"><FormAlert variant="error">{error()}</FormAlert><Button class="mt-4" variant="secondary" onClick={() => setRetry((v) => v + 1)}>Try again</Button></AppPageContainer></Match>
-        <Match when={status() === "ready" && guide() && tree() && node() && content()}>
+        <Match when={status() === "ready" && Boolean(guide()) && Boolean(tree())}>
           <div class="author-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"} data-inspector={inspectorOpen() ? "expanded" : "collapsed"}>
             <header class="author-context">
               <a class="learning-context-title min-w-0 break-words font-semibold hover:text-brand" href={learningGuidePath(params.guideId)}>{guide()!.title}</a>
@@ -325,8 +327,16 @@ export default function LearningNodeEditPage() {
               </div>
             </aside>
             <section class="author-editor" aria-label="Content editor">
-              <Show when={params.nodeId + ":" + editorSession()} keyed>
-                {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={content()!.blocks} contentRevision={content()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
+              <Show when={contentLoading()}>
+                <LoadingPlaceholder variant="block" />
+              </Show>
+              <Show when={contentError()}>
+                {(message) => <div class="space-y-3" role="alert"><FormAlert variant="error">{message()}</FormAlert><Button variant="secondary" onClick={retrySelectedContent}>Retry step content</Button></div>}
+              </Show>
+              <Show when={!contentLoading() && !contentError() && selectedContent() && node()}>
+                <Show when={params.nodeId + ":" + editorSession()} keyed>
+                  {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={selectedContent()!.blocks} contentRevision={selectedContent()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
+                </Show>
               </Show>
               <Show when={saveState() === "error"}>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
