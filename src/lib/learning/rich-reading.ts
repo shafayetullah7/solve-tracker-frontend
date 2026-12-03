@@ -6,6 +6,8 @@
  * Unsupported Markdown stays visible as text. No network requests, HTML parsing,
  * HTML injection, arbitrary media or unsafe links.
  */
+import { safeLearningExternalHref } from "./safe-external-url";
+
 const TICK = String.fromCharCode(96);
 
 export type RichInline =
@@ -18,17 +20,6 @@ export type RichReadingNode =
   | { kind: "code"; body: string; language: string }
   | { kind: "table"; headers: RichInline[][]; rows: RichInline[][][] }
   | { kind: "rule" };
-
-function safeHref(raw: string): string | undefined {
-  try {
-    const url = new URL(raw);
-    if ((url.protocol !== "https:" && url.protocol !== "http:") ||
-      !url.hostname || url.username || url.password) return undefined;
-    return url.href;
-  } catch {
-    return undefined;
-  }
-}
 
 export function parseRichInline(source: string): RichInline[] {
   const result: RichInline[] = [];
@@ -55,7 +46,7 @@ export function parseRichInline(source: string): RichInline[] {
         const end = source.indexOf(")", close + 2);
         if (end > close + 2 && end - close <= 2051) {
           const raw = source.slice(close + 2, end);
-          const href = raw.includes(" ") || raw.includes("\n") ? undefined : safeHref(raw);
+          const href = raw.includes(" ") || raw.includes("\n") ? undefined : safeLearningExternalHref(raw);
           if (href) {
             flush();
             result.push({ kind: "link", text: source.slice(index + 1, close), href });
