@@ -107,7 +107,7 @@ describe("StudyShell", () => {
     const view = render(() => (
       <StudyShell
         guideId={guideId}
-        client={{ request: async () => ({ nodeId: current().id, body: "", revision: "0", updatedAt: null }) }}
+        client={{ request: async () => ({ nodeId: root.id, body: "", revision: "0", updatedAt: null }) }}
         guideTitle="Embedded foundations"
         node={current()}
         nodes={[root, next]}
