@@ -1662,8 +1662,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** Format: uuid */
-                        /** Format: uuid */
-                    registrationId: string;
+                        registrationId: string;
                     };
                 };
             };
