@@ -66,14 +66,61 @@ export default function LearningNodeEditPage() {
     return generation === version && untrack(() => params.guideId === g && params.nodeId === n);
   }
 
+
+  // The guide and curriculum are stable for the entire authoring session.
   createEffect(
-    () => [auth.status(), params.guideId, params.nodeId, retry()] as const,
-    ([authStatus, g, n]) => {
-      if (authStatus !== "authenticated" || !g || !n) return;
-      const version = ++generation;
+    () => [auth.status(), params.guideId, retry()] as const,
+    ([authStatus, guideId]) => {
+      workspaceAbort?.abort();
+      contentAbort?.abort();
+      workspaceGeneration++;
+      if (authStatus !== "authenticated" || !guideId) {
+        setGuide(undefined);
+        setTree(undefined);
+        setContent(undefined);
+        setStatus("idle");
+        return;
+      }
       const controller = new AbortController();
+      const version = workspaceGeneration;
+      workspaceAbort = controller;
+      setGuide(undefined);
+      setTree(undefined);
+      setRecoverable([]);
       setStatus("loading");
+      setError(undefined);
+      setStructureError(undefined);
+      setMobileOutlineOpen(false);
+      void Promise.all([
+        api.get(guideId, controller.signal),
+        api.tree(guideId, controller.signal),
+        api.recoverable(guideId, {}, controller.signal).catch(() => undefined),
+      ]).then(([guideRow, treeRow, recovery]) => {
+        if (controller.signal.aborted || workspaceGeneration !== version || !matchesGuide(guideId)) return;
+        setGuide(guideRow);
+        setTree(treeRow);
+        setRecoverable(recovery?.items.map(({ id, title }) => ({ id, title })) ?? []);
+        setStatus("ready");
+      }).catch((cause: unknown) => {
+        if (controller.signal.aborted || workspaceGeneration !== version || !matchesGuide(guideId)) return;
+        setError(cause instanceof Error ? cause.message : "Could not open editor.");
+        setStatus("error");
+      });
+      return () => controller.abort();
+    },
+  );
+
+  // Changing a node replaces only the document editor; the outline remains mounted.
+  createEffect(
+    () => [auth.status(), params.guideId, params.nodeId] as const,
+    ([authStatus, guideId, nodeId]) => {
+      contentAbort?.abort();
+      const version = ++generation;
       pendingSaveAttempt = undefined;
+      setContent(undefined);
+      setContentNodeId(undefined);
+      setContentLoading(true);
+      setContentError(undefined);
       setRecoveryError(undefined);
       setRecoveryPending(false);
       setDirty(false);
@@ -82,28 +129,46 @@ export default function LearningNodeEditPage() {
       setSaveState("idle");
       setError(undefined);
       setStructureError(undefined);
-      setMobileOutlineOpen(false);
-      void Promise.all([
-        api.get(g, controller.signal),
-        api.tree(g, controller.signal),
-        api.nodeContent(g, n, controller.signal),
-        api.recoverable(g, {}, controller.signal).catch(() => undefined),
-      ]).then(([guideRow, treeRow, contentRow, recovery]) => {
-        if (controller.signal.aborted || !current(g, n, version)) return;
-        if (!treeRow.nodes.some((item) => item.id === n)) throw new Error("Step was not found in this guide.");
-        setGuide(guideRow);
-        setTree(treeRow);
-        setContent(contentRow);
-        setRecoverable(recovery?.items.map(({ id, title }) => ({ id, title })) ?? []);
-        setStatus("ready");
+      if (authStatus !== "authenticated" || !guideId || !nodeId) return;
+      const controller = new AbortController();
+      contentAbort = controller;
+      void api.nodeContent(guideId, nodeId, controller.signal).then((row) => {
+        if (controller.signal.aborted || !current(guideId, nodeId, version)) return;
+        setContent(row);
+        setContentNodeId(nodeId);
+        setContentLoading(false);
       }).catch((cause: unknown) => {
-        if (controller.signal.aborted || !current(g, n, version)) return;
-        setError(cause instanceof Error ? cause.message : "Could not open editor.");
-        setStatus("error");
+        if (controller.signal.aborted || !current(guideId, nodeId, version)) return;
+        setContentError(cause instanceof Error ? cause.message : "Could not load step content.");
+        setContentLoading(false);
       });
-      onCleanup(() => { controller.abort(); generation++; });
+      return () => controller.abort();
     },
   );
+
+  onCleanup(() => { workspaceAbort?.abort(); contentAbort?.abort(); });
+
+  function retrySelectedContent() {
+    const guideId = params.guideId;
+    const nodeId = params.nodeId;
+    if (!guideId || !nodeId) return;
+    contentAbort?.abort();
+    const version = ++generation;
+    const controller = new AbortController();
+    contentAbort = controller;
+    setContentLoading(true);
+    setContentError(undefined);
+    void api.nodeContent(guideId, nodeId, controller.signal).then((row) => {
+      if (controller.signal.aborted || !current(guideId, nodeId, version)) return;
+      setContent(row);
+      setContentNodeId(nodeId);
+      setContentLoading(false);
+    }).catch((cause: unknown) => {
+      if (controller.signal.aborted || !current(guideId, nodeId, version)) return;
+      setContentError(cause instanceof Error ? cause.message : "Could not load step content.");
+      setContentLoading(false);
+    });
+  }
 
   async function persistContent(
     blocks: Parameters<typeof api.replaceNodeContent>[2]["blocks"],
