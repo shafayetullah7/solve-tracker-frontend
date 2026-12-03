@@ -81,7 +81,7 @@ describe("problem browse transition retention", () => {
     await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
     expect(view.getByText("Original problem")).toBeInTheDocument();
     expect(view.getByText(/previous filter and is temporarily read-only/)).toBeInTheDocument();
-    expect(view.getByRole("button", { name: "Row action" })).toBeDisabled();
+    expect(view.container.querySelector("ul button")).toBeDisabled();
     expect(view.getByText("Original problem").closest("ul")).toHaveAttribute("inert");
 
     finish?.(result("Updated problem"));
