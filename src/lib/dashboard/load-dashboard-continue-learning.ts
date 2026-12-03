@@ -1,39 +1,22 @@
 import type {
   createLearningGuidesApi,
-  EnrollmentResponse,
-  GuideResponse,
-  TreeResponse,
+  GuideListResponse,
 } from "../api/modules/learning-guides.api";
 import { resumeHrefForGuide } from "../learning/resume-guide";
 
 export const CONTINUE_LEARNING_LIMIT = 5;
 
+type GuideListItem = GuideListResponse["items"][number];
+
 export type DashboardContinueGuide = {
-  guide: GuideResponse;
+  guide: GuideListItem;
   resumeNodeId: string | null;
-  progress?: TreeResponse["progress"];
+  progress: GuideListItem["summary"]["progress"];
   resumeHref: string;
   resumeLabel: "Continue" | "Open guide";
 };
 
 type LearningGuidesApi = ReturnType<typeof createLearningGuidesApi>;
-
-function rowFromGuide(
-  guide: GuideResponse,
-  enrollment: EnrollmentResponse | undefined,
-  tree: TreeResponse | undefined,
-): DashboardContinueGuide {
-  const resumeNodeId = enrollment?.resumeNodeId ?? null;
-  const firstNodeId = tree?.nodes[0]?.id ?? null;
-  const { href, label } = resumeHrefForGuide(guide.id, resumeNodeId, firstNodeId);
-  return {
-    guide,
-    resumeNodeId,
-    progress: tree?.progress,
-    resumeHref: href,
-    resumeLabel: label,
-  };
-}
 
 export async function loadDashboardContinueLearning(
   api: LearningGuidesApi,
@@ -44,18 +27,15 @@ export async function loadDashboardContinueLearning(
     signal,
   );
 
-  const rows = await Promise.all(
-    list.items.map(async (guide) => {
-      const [enrollmentResult, treeResult] = await Promise.allSettled([
-        api.enrollment(guide.id, signal),
-        api.tree(guide.id, signal),
-      ]);
-      const enrollment =
-        enrollmentResult.status === "fulfilled" ? enrollmentResult.value : undefined;
-      const tree = treeResult.status === "fulfilled" ? treeResult.value : undefined;
-      return rowFromGuide(guide, enrollment, tree);
-    }),
-  );
-
-  return rows;
+  return list.items.map((guide) => {
+    const resumeNodeId = guide.summary.resumeNodeId;
+    const { href, label } = resumeHrefForGuide(guide.id, resumeNodeId);
+    return {
+      guide,
+      resumeNodeId,
+      progress: guide.summary.progress,
+      resumeHref: href,
+      resumeLabel: label,
+    };
+  });
 }
