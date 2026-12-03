@@ -10,7 +10,7 @@ describe("ProfileConnectedAccountsPanel", () => {
   test("shows link when Google is not linked", () => {
     render(() => (
       <ProfileConnectedAccountsPanel
-        account={() => ({ googleLinked: false, hasPassword: true })}
+        account={() => ({ googleLinked: false, hasPassword: true, emailVerified: true })}
         unlinkPending={false}
         onUnlink={() => {}}
         onSetPassword={() => {}}
@@ -24,7 +24,7 @@ describe("ProfileConnectedAccountsPanel", () => {
   test("shows set-password CTA when linked without password", () => {
     render(() => (
       <ProfileConnectedAccountsPanel
-        account={() => ({ googleLinked: true, hasPassword: false })}
+        account={() => ({ googleLinked: true, hasPassword: false, emailVerified: true })}
         unlinkPending={false}
         onUnlink={() => {}}
         onSetPassword={() => {}}
@@ -39,7 +39,7 @@ describe("ProfileConnectedAccountsPanel", () => {
   test("shows unlink when linked with password", () => {
     render(() => (
       <ProfileConnectedAccountsPanel
-        account={() => ({ googleLinked: true, hasPassword: true })}
+        account={() => ({ googleLinked: true, hasPassword: true, emailVerified: true })}
         unlinkPending={false}
         onUnlink={() => {}}
         onSetPassword={() => {}}

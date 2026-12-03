@@ -31,11 +31,12 @@ function parseAccount(value: unknown): AccountFlags | undefined {
   if (!isRecord(value)) return undefined;
   if (
     typeof value.googleLinked !== "boolean" ||
-    typeof value.hasPassword !== "boolean"
+    typeof value.hasPassword !== "boolean" ||
+    typeof value.emailVerified !== "boolean"
   )
     return undefined;
   return { googleLinked: value.googleLinked, hasPassword: value.hasPassword,
-    emailVerified: typeof value.emailVerified === "boolean" ? value.emailVerified : undefined };
+    emailVerified: value.emailVerified as boolean };
 }
 
 function session(value: unknown): SessionResponse {
