@@ -61,6 +61,20 @@ describe("Discover people transitions", () => {
     expect(view.queryByText("Outdated")).not.toBeInTheDocument();
   });
 
+  test("failed filters retain previous people and can be retried", async () => {
+    const view = render(() => <DiscoverPeoplePage />);
+    await waitFor(() => expect(view.getByText("Original")).toBeInTheDocument());
+    mock.listPeople.mockRejectedValueOnce(new Error("Offline"));
+    setRail("ahead");
+    flush();
+    await waitFor(() => expect(view.getByText(/Could not update people: Offline/)).toBeInTheDocument());
+    expect(view.getByText("Original").parentElement).toHaveAttribute("inert");
+    mock.listPeople.mockResolvedValueOnce(data("Recovered"));
+    const retry = view.getByRole("button", { name: "Retry" });
+    retry.click();
+    await waitFor(() => expect(view.getByText("Recovered")).toBeInTheDocument());
+  });
+
   test("removes private results after authentication is lost", async () => {
     const view = render(() => <DiscoverPeoplePage />);
     await waitFor(() => expect(view.getByText("Original")).toBeInTheDocument());
