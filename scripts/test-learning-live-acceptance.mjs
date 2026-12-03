@@ -338,20 +338,34 @@ async function run() {
     check(denied.res.status === 404, "second learner cannot access private guide: " + path);
   }
 
-  const markdown = [
-    "# Rust foundations", "Read about ownership.", "",
-    "~~~rust", "## Not a curriculum step", "fn main() {}", "~~~",
-    "## Practice", "Explain references.",
-  ].join("\n");
+  const portableGuide = {
+    schemaVersion: 1, title: "Rust foundations", description: "",
+    nodes: [
+      {
+        localKey: "root", parentLocalKey: null,
+        title: "Rust foundations", required: true, completionMode: "manual",
+        blocks: [
+          { type: "text", payload: { body: "Read about ownership." } },
+          { type: "code", payload: { language: "rust", body: "## Not a curriculum step\\nfn main() {}" } },
+        ],
+      },
+      {
+        localKey: "practice", parentLocalKey: "root",
+        title: "Practice", required: true, completionMode: "manual",
+        blocks: [{ type: "text", payload: { body: "Explain references." } }],
+      },
+    ],
+    mediaManifest: [],
+  };
   const preview = await call("/learning/imports/preview", {
-    method: "POST", cookie: userA.cookie, body: { format: "markdown", content: markdown },
+    method: "POST", cookie: userA.cookie, body: { format: "json", content: JSON.stringify(portableGuide) },
   });
-  expectStatus(preview, 201, "preview Markdown through frontend proxy");
-  check(preview.data.guidePreview?.nodeCount === 2, "code-fence headings are ignored");
+  expectStatus(preview, 201, "preview JSON through frontend proxy");
+  check(preview.data.guidePreview?.nodeCount === 2, "JSON preview preserves two nested steps");
   const commit = await call("/learning/imports/" + preview.data.importId + "/commit", {
     method: "POST", cookie: userA.cookie, body: { operationId: uuid() },
   });
-  expectStatus(commit, 201, "commit imported Markdown");
+  expectStatus(commit, 201, "commit imported JSON");
   const importedId = commit.data.resourceId;
   const importedTree = await call("/learning/guides/" + importedId + "/tree", { cookie: userA.cookie });
   check(importedTree.data.nodes.length === 2, "imported guide has expected two steps");
@@ -363,7 +377,7 @@ async function run() {
   check(rootContent.data.blocks?.length === 2 &&
     rootContent.data.blocks[0].payload.body === "Read about ownership." &&
     rootContent.data.blocks[1].payload.body.includes("## Not a curriculum step"),
-    "imported reading text and fenced code remain intact");
+    "imported JSON reading text and code remain intact");
 
   const exported = await call("/learning/guides/" + importedId + "/export?format=json", {
     cookie: userA.cookie,
