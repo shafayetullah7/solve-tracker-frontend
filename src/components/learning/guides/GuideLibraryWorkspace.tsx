@@ -62,6 +62,8 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   const listQuery = createMemo(() => parseLibrarySearch(location.search));
 
   const [loadStatus, setLoadStatus] = createSignal<LoadStatus>("idle");
+  const [hasListSnapshot, setHasListSnapshot] = createSignal(false);
+  const showingPreviousResults = () => hasListSnapshot() && items().length > 0 && loadStatus() !== "ready";
   const [items, setItems] = createSignal<GuideLibraryRow[]>([]);
   const [meta, setMeta] = createSignal<GuideListResponse["meta"] | undefined>();
   const [loadError, setLoadError] = createSignal<string | undefined>();
@@ -93,6 +95,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     }));
     setItems(rows.slice());
     setMeta(body.meta);
+    setHasListSnapshot(true);
     setLoadStatus("ready");
     for (let offset = 0; offset < body.items.length; offset += 4) {
       if (signal.aborted) return;
@@ -122,7 +125,14 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   createEffect(
     () => [props.authStatus(), location.search, retryVersion(), props.api] as const,
     ([authStatus, search, , api]) => {
-      if (authStatus !== "authenticated") return;
+      if (authStatus !== "authenticated") {
+        listAbort?.abort();
+        setItems([]);
+        setMeta(undefined);
+        setHasListSnapshot(false);
+        setLoadStatus("idle");
+        return;
+      }
 
       listAbort?.abort();
       const controller = new AbortController();
@@ -135,8 +145,10 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         if (controller.signal.aborted) return;
         setLoadStatus("error");
         setLoadError(cause instanceof Error ? cause.message : "Could not load guides.");
-        setItems([]);
-        setMeta(undefined);
+        if (!hasListSnapshot()) {
+          setItems([]);
+          setMeta(undefined);
+        }
       });
 
       return () => controller.abort();
@@ -157,7 +169,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   }
 
   async function runLifecycle(guide: GuideResponse, action: "archive" | "unarchive") {
-    if (lifecyclePendingId()) return;
+    if (lifecyclePendingId() || loadStatus() !== "ready") return;
     setActionError(undefined);
     setLifecyclePendingId(guide.id);
     try {
