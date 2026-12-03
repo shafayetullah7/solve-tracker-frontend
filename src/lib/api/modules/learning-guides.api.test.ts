@@ -13,6 +13,12 @@ const guide = {
   deletedAt: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
+  summary: {
+    progress: { completedRequired: 0, totalRequired: 1, percent: 0 },
+    resumeNodeId: "22222222-2222-4222-8222-222222222222",
+    nextTitle: "Introduction",
+    lastActivityAt: null,
+  },
 };
 
 describe("typed learning guides API", () => {
@@ -23,12 +29,21 @@ describe("typed learning guides API", () => {
     });
     const result = await createLearningGuidesApi({ request }).list();
     expect(result.items[0]?.title).toBe("Algorithms");
+    expect(result.items[0]?.summary).toEqual(guide.summary);
     expect(request).toHaveBeenCalledWith({
       path: "/learning/guides",
       query: {},
       signal: undefined,
       recoverAuth: true,
     });
+  });
+
+  test("rejects a missing guide summary instead of silently showing stale progress", async () => {
+    const request = vi.fn().mockResolvedValue({
+      items: [{ ...guide, summary: undefined }],
+      meta: { page: 1, pageSize: 25, total: 1 },
+    });
+    await expect(createLearningGuidesApi({ request }).list()).rejects.toThrow(ApiError);
   });
 
   test("list forwards search and status query", async () => {
