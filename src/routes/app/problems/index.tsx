@@ -78,7 +78,7 @@ export default function ProblemsIndex() {
   });
   const [listStatus, setListStatus] = createSignal<ListStatus>("idle");
   const [hasListSnapshot, setHasListSnapshot] = createSignal(false);
-  const showingPreviousResults = () => hasListSnapshot() && listStatus() !== "ready";
+  const showingPreviousResults = () => hasListSnapshot() && items().length > 0 && listStatus() !== "ready";
   const [listMessage, setListMessage] = createSignal<string | undefined>();
 
   const [topics, setTopics] = createSignal<TopicResponse[]>([]);
