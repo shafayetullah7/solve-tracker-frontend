@@ -6552,7 +6552,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    format: "markdown" | "json";
+                    format: "json";
                     content: string;
                 };
             };
