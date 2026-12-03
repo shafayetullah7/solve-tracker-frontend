@@ -242,14 +242,26 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         </nav>
       </div>
 
+      <Show when={showingPreviousResults()}>
+        <div class="rounded-control border border-line bg-surface-muted px-3 py-3 text-sm text-muted" role={loadStatus() === "error" ? "alert" : "status"}>
+          <Show when={loadStatus() === "loading"} fallback={
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span>Could not update guides: {loadError()}. Showing the previous results, which may not match the selected filters.</span>
+              <Button variant="secondary" onClick={() => setRetryVersion((value) => value + 1)}>Retry</Button>
+            </div>
+          }>
+            Updating guides… Previous results are temporarily read-only.
+          </Show>
+        </div>
+      </Show>
       <Switch>
-        <Match when={loadStatus() === "loading" || loadStatus() === "idle"}>
+        <Match when={(loadStatus() === "loading" || loadStatus() === "idle") && !showingPreviousResults()}>
           <LoadingPlaceholder variant="block" />
         </Match>
-        <Match when={loadStatus() === "error"}>
+        <Match when={loadStatus() === "error" && !showingPreviousResults()}>
           <WorkspaceContentState kind="error" title="Could not load guides" description={loadError()} actions={<Button variant="secondary" onClick={() => setRetryVersion((value) => value + 1)}>Try again</Button>} />
         </Match>
-        <Match when={loadStatus() === "ready"}>
+        <Match when={loadStatus() === "ready" || showingPreviousResults()}>
           <Show
             when={items().length > 0}
             fallback={
@@ -261,7 +273,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
               />
             }
           >
-            <ul class="grid min-w-0 gap-4 workspace-guide-grid">
+            <ul class="grid min-w-0 gap-4 workspace-guide-grid" inert={showingPreviousResults()} aria-busy={loadStatus() === "loading"}>
               <For each={items()}>
                 {(row) => (
                   <li class="flex min-w-0 flex-col gap-4 rounded-panel border border-line bg-surface p-5 transition-colors hover:border-brand/40">
@@ -301,6 +313,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
             </ul>
           </Show>
 
+          <div inert={showingPreviousResults()}>
           <Show when={meta()} keyed>
             {(m) => (
               <Show when={m.total > 0}>
@@ -309,7 +322,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                 aria-label="Guide library pagination"
               >
                 <p class="text-sm text-muted">
-                  Page {currentPage()} of {pages()} · {m.total} guide
+                  {showingPreviousResults() ? "Previous results: " : ""}Page {showingPreviousResults() ? m.page : currentPage()} of {pages()} · {m.total} guide
                   {m.total === 1 ? "" : "s"}
                 </p>
                 <div class="flex gap-2">
@@ -336,6 +349,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
               </Show>
             )}
           </Show>
+          </div>
         </Match>
       </Switch>
     </div>
