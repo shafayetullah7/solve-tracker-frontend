@@ -77,6 +77,8 @@ export default function ProblemsIndex() {
     total: 0,
   });
   const [listStatus, setListStatus] = createSignal<ListStatus>("idle");
+  const [hasListSnapshot, setHasListSnapshot] = createSignal(false);
+  const showingPreviousResults = () => hasListSnapshot() && listStatus() !== "ready";
   const [listMessage, setListMessage] = createSignal<string | undefined>();
 
   const [topics, setTopics] = createSignal<TopicResponse[]>([]);
@@ -144,6 +146,7 @@ export default function ProblemsIndex() {
       const result = await api.list(query, controller.signal);
       if (controller.signal.aborted) return;
       setItems(result.items);
+      setHasListSnapshot(true);
       setListMeta({
         page: result.meta.page,
         pageSize: result.meta.pageSize,
@@ -152,8 +155,10 @@ export default function ProblemsIndex() {
       setListStatus("ready");
     } catch (error) {
       if (controller.signal.aborted) return;
-      setItems([]);
-      setListMeta((prev) => ({ ...prev, total: 0 }));
+      if (!hasListSnapshot()) {
+        setItems([]);
+        setListMeta((prev) => ({ ...prev, total: 0 }));
+      }
       setListStatus("unavailable");
       setListMessage(problemListMessage(error));
     }
@@ -162,7 +167,13 @@ export default function ProblemsIndex() {
   createEffect(
     () => [auth.status(), listQuery()] as const,
     ([status, query]) => {
-      if (status !== "authenticated") return;
+      if (status !== "authenticated") {
+        listAbort?.abort();
+        setHasListSnapshot(false);
+        setItems([]);
+        setListStatus("idle");
+        return;
+      }
       void loadList(query);
     },
   );
@@ -196,6 +207,7 @@ export default function ProblemsIndex() {
   }
 
   function openDelete(problem: ProblemResponse) {
+    if (listStatus() !== "ready") return;
     setDeleteError(undefined);
     setDeleteTarget(problem);
   }
@@ -207,7 +219,7 @@ export default function ProblemsIndex() {
   }
 
   async function toggleCompletion(problem: ProblemResponse) {
-    if (statusPendingId()) return;
+    if (statusPendingId() || listStatus() !== "ready") return;
     setStatusPendingId(problem.id);
     setStatusError((current) =>
       current?.id === problem.id ? undefined : current,
@@ -237,7 +249,7 @@ export default function ProblemsIndex() {
 
   async function confirmDelete() {
     const problem = deleteTarget();
-    if (!problem || deletePending()) return;
+    if (!problem || deletePending() || listStatus() !== "ready") return;
     setDeletePending(true);
     setDeleteError(undefined);
     try {
