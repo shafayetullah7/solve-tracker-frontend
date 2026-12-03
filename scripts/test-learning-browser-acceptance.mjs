@@ -444,6 +444,28 @@ async function run() {
     }
   });
 
+  await check("dashboard continue learning uses one compact guide list, no per-guide reads", async () => {
+    const requests = [];
+    const observe = request => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/")) requests.push(url.pathname);
+    };
+    page.on("request", observe);
+    try {
+      await page.goto(base + "/app");
+      await page.getByRole("heading", { name: "Continue your work" }).waitFor();
+      await page.waitForLoadState("networkidle");
+      const guideLists = requests.filter(path => path === "/api/learning/guides");
+      const enrichment = requests.filter(path =>
+        /\\/api\\/learning\\/guides\\/[0-9a-f-]{36}\\/(tree|enrollment)$/.test(path));
+      assert.equal(guideLists.length, 1, "dashboard should request one compact guide list");
+      assert.deepEqual(enrichment, [], "dashboard must not fetch per-guide trees or enrollments");
+      console.log("Phase 2 browser dashboard API request count: " + requests.length);
+    } finally {
+      page.off("request", observe);
+    }
+  });
+
   await check("light, dark and system appearance persist in the browser", async () => {
     await page.goto(base + `/app/learning/${guideId}`);
     await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
