@@ -111,7 +111,7 @@ export default function ProblemsIndex() {
       setOverallProgress(data.overall);
       setProgressStatus("ready");
     } catch (error) {
-      setOverallProgress(undefined);
+      // Keep the last confirmed progress summary visible if a background read fails.
       setProgressStatus("error");
       setProgressError(progressMessage(error));
     }
@@ -218,6 +218,12 @@ export default function ProblemsIndex() {
     setDeleteError(undefined);
   }
 
+  // A problem mutation can change both filtered membership and aggregate progress.
+  // These reads are independent: a failed list refresh must not suppress progress refresh.
+  async function refreshAfterProblemMutation() {
+    await Promise.all([loadList(), loadProgress()]);
+  }
+
   async function toggleCompletion(problem: ProblemResponse) {
     if (statusPendingId() || listStatus() !== "ready") return;
     setStatusPendingId(problem.id);
@@ -233,8 +239,7 @@ export default function ProblemsIndex() {
       setItems((prev) =>
         prev.map((row) => (row.id === updated.id ? updated : row)),
       );
-      await loadList();
-      await loadProgress();
+      await refreshAfterProblemMutation();
     } catch (error) {
       setStatusError({
         id: problem.id,
@@ -255,8 +260,7 @@ export default function ProblemsIndex() {
     try {
       await api.delete(problem.id);
       setDeleteTarget(undefined);
-      await loadList();
-      await loadProgress();
+      await refreshAfterProblemMutation();
     } catch (error) {
       setDeleteError(problemFormMessage(error));
     } finally {
