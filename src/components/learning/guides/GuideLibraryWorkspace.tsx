@@ -180,13 +180,9 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         expectedMetadataRevision: guide.metadataRevision,
         operationId: crypto.randomUUID(),
       });
-      listAbort?.abort();
-      const controller = new AbortController();
-      listAbort = controller;
-      setLoadStatus("loading");
-      await loadList(controller.signal, listQuery(), props.api);
-    } catch (cause: unknown) {
+      // One refresh path: the effect owns cancellation and the current filters.
       setRetryVersion((value) => value + 1);
+    } catch (cause: unknown) {
       setActionError(cause instanceof Error ? cause.message : "Could not update guide.");
     } finally {
       setLifecyclePendingId(undefined);
