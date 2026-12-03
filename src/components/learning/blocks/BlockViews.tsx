@@ -1,4 +1,5 @@
 import { createSignal, For, Show } from "solid-js";
+import { safeLearningExternalHref } from "../../../lib/learning/safe-external-url";
 import type { ApiClient } from "../../../lib/api/client";
 import { ChecklistProgressBlock } from "./ChecklistProgressBlock";
 import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
@@ -47,16 +48,6 @@ function checklistItems(payload: Record<string, unknown>) {
       typeof (item as { id?: string }).id === "string" &&
       typeof (item as { label?: string }).label === "string",
   );
-}
-
-function safeResourceUrl(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function CodeSnippet(props: { payload: Record<string, unknown> }) {
@@ -144,7 +135,7 @@ export function BlockList(props: {
             </Show>
             <Show when={block.type === "link"}>
               {(() => {
-                const url = safeResourceUrl(block.payload.url);
+                const url = safeLearningExternalHref(block.payload.url);
                 const label = typeof block.payload.label === "string" && block.payload.label.trim() ? block.payload.label : url;
                 return (
                   <div class="study-resource">
