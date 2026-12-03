@@ -2,7 +2,7 @@ name: Learning experience frontend QA
 
 on:
   push:
-    branches: [feature/learning-experience, fix/learning-workspace-layout]
+    branches: [feature/learning-experience, fix/learning-workspace-layout, refactor/targeted-revalidation]
   workflow_dispatch:
     inputs:
       backend_ref:

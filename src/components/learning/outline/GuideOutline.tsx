@@ -1,5 +1,5 @@
 import { IconCheck, IconChevronDown, IconChevronRight, IconCircle } from "../../../icons";
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import type { NodeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { learningEditPath, learningStudyPath } from "../../../lib/learning/paths";
 import { searchOutline } from "../../../lib/learning/outline-search";
@@ -129,8 +129,8 @@ export function GuideOutline(props: GuideOutlineProps) {
 
   createEffect(() => props.guideId, () => { setOverrides(new Map()); setQuery(""); });
   createEffect(
-    () => [props.currentNodeId, props.nodes] as const,
-    ([id, nodes]) => {
+    () => [props.guideId, props.currentNodeId, untrack(() => props.nodes)] as const,
+    ([, id, nodes]) => {
       if (!id) return;
       const byId = new Map(nodes.map((node) => [node.id, node]));
       const seen = new Set<string>();

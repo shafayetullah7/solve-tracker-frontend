@@ -62,6 +62,9 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   const listQuery = createMemo(() => parseLibrarySearch(location.search));
 
   const [loadStatus, setLoadStatus] = createSignal<LoadStatus>("idle");
+  const [hasListSnapshot, setHasListSnapshot] = createSignal(false);
+  const [snapshotStatus, setSnapshotStatus] = createSignal<"active" | "archived">("active");
+  const showingPreviousResults = () => hasListSnapshot() && items().length > 0 && loadStatus() !== "ready";
   const [items, setItems] = createSignal<GuideLibraryRow[]>([]);
   const [meta, setMeta] = createSignal<GuideListResponse["meta"] | undefined>();
   const [loadError, setLoadError] = createSignal<string | undefined>();
@@ -93,6 +96,8 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     }));
     setItems(rows.slice());
     setMeta(body.meta);
+    setHasListSnapshot(true);
+    setSnapshotStatus(query.status === "archived" ? "archived" : "active");
     setLoadStatus("ready");
     for (let offset = 0; offset < body.items.length; offset += 4) {
       if (signal.aborted) return;
@@ -122,7 +127,14 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   createEffect(
     () => [props.authStatus(), location.search, retryVersion(), props.api] as const,
     ([authStatus, search, , api]) => {
-      if (authStatus !== "authenticated") return;
+      if (authStatus !== "authenticated") {
+        listAbort?.abort();
+        setItems([]);
+        setMeta(undefined);
+        setHasListSnapshot(false);
+        setLoadStatus("idle");
+        return;
+      }
 
       listAbort?.abort();
       const controller = new AbortController();
@@ -135,8 +147,10 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         if (controller.signal.aborted) return;
         setLoadStatus("error");
         setLoadError(cause instanceof Error ? cause.message : "Could not load guides.");
-        setItems([]);
-        setMeta(undefined);
+        if (!hasListSnapshot()) {
+          setItems([]);
+          setMeta(undefined);
+        }
       });
 
       return () => controller.abort();
@@ -157,7 +171,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   }
 
   async function runLifecycle(guide: GuideResponse, action: "archive" | "unarchive") {
-    if (lifecyclePendingId()) return;
+    if (lifecyclePendingId() || loadStatus() !== "ready") return;
     setActionError(undefined);
     setLifecyclePendingId(guide.id);
     try {
@@ -166,13 +180,9 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         expectedMetadataRevision: guide.metadataRevision,
         operationId: crypto.randomUUID(),
       });
-      listAbort?.abort();
-      const controller = new AbortController();
-      listAbort = controller;
-      setLoadStatus("loading");
-      await loadList(controller.signal, listQuery(), props.api);
-    } catch (cause: unknown) {
+      // One refresh path: the effect owns cancellation and the current filters.
       setRetryVersion((value) => value + 1);
+    } catch (cause: unknown) {
       setActionError(cause instanceof Error ? cause.message : "Could not update guide.");
     } finally {
       setLifecyclePendingId(undefined);
@@ -182,6 +192,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   const pages = () => (meta() ? totalPages(meta()!) : 1);
   const currentPage = () => listQuery().page ?? 1;
   const statusTab = () => listQuery().status ?? "active";
+  const displayedStatusTab = () => showingPreviousResults() ? snapshotStatus() : statusTab();
 
   return (
     <div class="space-y-4">
@@ -230,14 +241,26 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         </nav>
       </div>
 
+      <Show when={showingPreviousResults()}>
+        <div class="rounded-control border border-line bg-surface-muted px-3 py-3 text-sm text-muted" role={loadStatus() === "error" ? "alert" : "status"}>
+          <Show when={loadStatus() === "loading"} fallback={
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span>Could not update guides: {loadError()}. Showing the previous results, which may not match the selected filters.</span>
+              <Button variant="secondary" onClick={() => setRetryVersion((value) => value + 1)}>Retry</Button>
+            </div>
+          }>
+            Updating guides… Previous results are temporarily read-only.
+          </Show>
+        </div>
+      </Show>
       <Switch>
-        <Match when={loadStatus() === "loading" || loadStatus() === "idle"}>
+        <Match when={(loadStatus() === "loading" || loadStatus() === "idle") && !showingPreviousResults()}>
           <LoadingPlaceholder variant="block" />
         </Match>
-        <Match when={loadStatus() === "error"}>
+        <Match when={loadStatus() === "error" && !showingPreviousResults()}>
           <WorkspaceContentState kind="error" title="Could not load guides" description={loadError()} actions={<Button variant="secondary" onClick={() => setRetryVersion((value) => value + 1)}>Try again</Button>} />
         </Match>
-        <Match when={loadStatus() === "ready"}>
+        <Match when={loadStatus() === "ready" || showingPreviousResults()}>
           <Show
             when={items().length > 0}
             fallback={
@@ -249,7 +272,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
               />
             }
           >
-            <ul class="grid min-w-0 gap-4 workspace-guide-grid">
+            <ul class="grid min-w-0 gap-4 workspace-guide-grid" inert={showingPreviousResults()} aria-busy={loadStatus() === "loading" ? "true" : "false"}>
               <For each={items()}>
                 {(row) => (
                   <li class="flex min-w-0 flex-col gap-4 rounded-panel border border-line bg-surface p-5 transition-colors hover:border-brand/40">
@@ -269,7 +292,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                         <ProgressBar value={row.progress?.percent ?? 0} label="Required guide steps completed" />
                       </Show>
                     </div>
-                    <Show when={row.nextTitle && statusTab() === "active"}>
+                    <Show when={row.nextTitle && displayedStatusTab() === "active"}>
                       <div class="rounded-control bg-surface-muted px-3 py-3">
                         <p class="text-xs font-medium uppercase tracking-wide text-muted">Resume step</p>
                         <p class="mt-1 break-words text-sm font-medium">{row.nextTitle}</p>
@@ -277,10 +300,10 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                     </Show>
                     <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
                       <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
-                      <a class="ui-button" data-variant="primary" href={statusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{statusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
+                      <a class="ui-button" data-variant="primary" href={displayedStatusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{displayedStatusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
                       <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
-                      <Button type="button" variant="ghost" disabled={lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, statusTab() === "archived" ? "unarchive" : "archive")}>
-                        {lifecyclePendingId() === row.guide.id ? "Updating…" : statusTab() === "archived" ? "Unarchive" : "Archive"}
+                      <Button type="button" variant="ghost" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, displayedStatusTab() === "archived" ? "unarchive" : "archive")}>
+                        {lifecyclePendingId() === row.guide.id ? "Updating…" : displayedStatusTab() === "archived" ? "Unarchive" : "Archive"}
                       </Button>
                     </div>
                   </li>
@@ -289,6 +312,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
             </ul>
           </Show>
 
+          <div inert={showingPreviousResults()}>
           <Show when={meta()} keyed>
             {(m) => (
               <Show when={m.total > 0}>
@@ -297,7 +321,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                 aria-label="Guide library pagination"
               >
                 <p class="text-sm text-muted">
-                  Page {currentPage()} of {pages()} · {m.total} guide
+                  {showingPreviousResults() ? "Previous results: " : ""}Page {showingPreviousResults() ? m.page : currentPage()} of {pages()} · {m.total} guide
                   {m.total === 1 ? "" : "s"}
                 </p>
                 <div class="flex gap-2">
@@ -324,6 +348,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
               </Show>
             )}
           </Show>
+          </div>
         </Match>
       </Switch>
     </div>

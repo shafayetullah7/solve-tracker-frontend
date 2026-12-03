@@ -214,6 +214,68 @@ async function run() {
     await page.getByRole("link", { name: "Manage curriculum" }).waitFor();
   });
 
+  await check("study step links preserve mounted curriculum and skip redundant guide reads", async () => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(base + `/app/learning/${guideId}/study/${nodeId}`);
+    await page.getByRole("heading", { name: "Borrowing and ownership", exact: true }).waitFor();
+    const guideTree = await jsonApi(page, `/learning/guides/${guideId}/tree`);
+    const nextNode = guideTree.nodes.find(item => item.parentId === nodeId);
+    assert.ok(nextNode, "test fixture is missing its child step");
+
+    await page.locator(".study-curriculum-scroll").evaluate(el => {
+      el.dataset.phaseEPersist = "study-outline";
+    });
+    const before = { guide: 0, tree: 0, content: 0 };
+    const onRequest = request => {
+      if (request.method() !== "GET") return;
+      const pathname = new URL(request.url()).pathname;
+      if (pathname === `/api/learning/guides/${guideId}`) before.guide++;
+      if (pathname === `/api/learning/guides/${guideId}/tree`) before.tree++;
+      if (pathname === `/api/learning/guides/${guideId}/nodes/${nextNode.id}/content`) before.content++;
+    };
+    page.on("request", onRequest);
+    try {
+      await page.locator(".study-curriculum").getByRole("link", { name: /New step/ }).first().click();
+      await page.waitForURL(url => url.pathname.endsWith(`/study/${nextNode.id}`));
+      await page.getByRole("heading", { name: "New step", exact: true }).waitFor();
+      assert.equal(await page.locator(".study-curriculum-scroll").getAttribute("data-phase-e-persist"), "study-outline",
+        "curriculum DOM remounted when selecting another step");
+      assert.equal(before.guide, 0, "guide metadata refetched on same-guide navigation");
+      assert.equal(before.tree, 0, "guide tree refetched on same-guide navigation");
+      assert.equal(before.content, 1, "selected step content was not requested exactly once");
+    } finally { page.off("request", onRequest); }
+  });
+
+  await check("editor step links preserve outline while resetting only selected content", async () => {
+    await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
+    await page.locator(".author-outline-scroll").waitFor();
+    const guideTree = await jsonApi(page, `/learning/guides/${guideId}/tree`);
+    const nextNode = guideTree.nodes.find(item => item.parentId === nodeId);
+    assert.ok(nextNode, "test fixture is missing its child step");
+    await page.locator(".author-outline-scroll").evaluate(el => {
+      el.dataset.phaseEPersist = "author-outline";
+    });
+    const counts = { guide: 0, tree: 0, content: 0 };
+    const onRequest = request => {
+      if (request.method() !== "GET") return;
+      const pathname = new URL(request.url()).pathname;
+      if (pathname === `/api/learning/guides/${guideId}`) counts.guide++;
+      if (pathname === `/api/learning/guides/${guideId}/tree`) counts.tree++;
+      if (pathname === `/api/learning/guides/${guideId}/nodes/${nextNode.id}/content`) counts.content++;
+    };
+    page.on("request", onRequest);
+    try {
+      await page.locator(".author-outline").getByRole("button", { name: /New step/ }).first().click();
+      await page.waitForURL(url => url.pathname.endsWith(`/edit/${nextNode.id}`));
+      await page.getByRole("heading", { name: "New step", exact: true }).waitFor();
+      assert.equal(await page.locator(".author-outline-scroll").getAttribute("data-phase-e-persist"), "author-outline",
+        "editor outline DOM remounted on selected-step navigation");
+      assert.equal(counts.guide, 0, "guide metadata refetched on editor node navigation");
+      assert.equal(counts.tree, 0, "guide tree refetched on editor node navigation");
+      assert.equal(counts.content, 1, "selected editor document was not requested exactly once");
+    } finally { page.off("request", onRequest); }
+  });
+
   await check("long study content stays inside reader grid and full-height curriculum", async () => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });

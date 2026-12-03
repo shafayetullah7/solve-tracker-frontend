@@ -7,8 +7,10 @@ import {
   createSignal,
   For,
   Match,
+  onCleanup,
   Show,
   Switch,
+  untrack,
 } from "solid-js";
 import { TopicsManageList } from "../../../components/topics/TopicsManageList";
 import { TopicSortNav } from "../../../components/topics/TopicSortNav";
@@ -100,8 +102,14 @@ export default function TopicsIndex() {
   >();
   const [listStatus, setListStatus] = createSignal<ListStatus>("idle");
   const [listMessage, setListMessage] = createSignal<string | undefined>();
+  const [hasLoadedList, setHasLoadedList] = createSignal(false);
+  const [listRefreshing, setListRefreshing] = createSignal(false);
   const [truncatedTotal, setTruncatedTotal] = createSignal(false);
   const [sortMode, setSortMode] = createSignal<DashboardTopicSortMode>("default");
+  let listGeneration = 0;
+  let progressGeneration = 0;
+  let discoveryGeneration = 0;
+  let visibilityGeneration = 0;
 
   const [createName, setCreateName] = createSignal("");
 
@@ -110,6 +118,7 @@ export default function TopicsIndex() {
 
   const [deleteTarget, setDeleteTarget] = createSignal<TopicResponse | undefined>();
   const [deletePending, setDeletePending] = createSignal(false);
+  const [deleteError, setDeleteError] = createSignal<string>();
   let deleteDialogRef: HTMLDialogElement | undefined;
 
   const progressRows = createMemo(() =>
@@ -124,32 +133,37 @@ export default function TopicsIndex() {
   });
 
   async function loadProgress() {
+    const version = ++progressGeneration;
     setProgressLoadMessage(undefined);
     try {
       const data = await progressApi.getSummaries();
+      if (version !== progressGeneration) return;
       setTopicProgress(topicProgressById(data.topics));
     } catch (error) {
-      setTopicProgress(new Map());
+      if (version !== progressGeneration) return;
+      // Do not erase the last known summary when a background refresh fails.
       setProgressLoadMessage(progressMessage(error));
     }
   }
 
   async function loadShareStats() {
     if (!isDiscoverFullEnabled()) return;
+    const version = discoveryGeneration;
     try {
       const stats = await profileApi.getShareStats();
       const map = new Map<string, { views: number; copies: number }>();
       for (const row of stats.topics) {
         map.set(row.topicId, { views: row.views, copies: row.copies });
       }
-      setShareStatsByTopic(map);
+      if (version === discoveryGeneration) setShareStatsByTopic(map);
     } catch {
-      setShareStatsByTopic(new Map());
+      if (version === discoveryGeneration) setShareStatsByTopic(new Map());
     }
   }
 
   async function loadTopicHints() {
     if (!isDiscoverFullEnabled()) return;
+    const version = discoveryGeneration;
     try {
       const res = await discoverApi.topicHints();
       const map = new Map<
@@ -164,48 +178,86 @@ export default function TopicsIndex() {
           topicName: item.topicName,
         });
       }
-      setTopicHints(map);
+      if (version === discoveryGeneration) setTopicHints(map);
     } catch {
-      setTopicHints(new Map());
+      if (version === discoveryGeneration) setTopicHints(new Map());
     }
   }
 
   async function loadList() {
-    setListStatus("loading");
+    const version = ++listGeneration;
+    // Read once for this request, without subscribing the calling effect.
+    const retain = untrack(hasLoadedList);
+    if (retain) setListRefreshing(true);
+    else setListStatus("loading");
     setListMessage(undefined);
     try {
       const result = await api.list({ page: 1, pageSize: 100 });
+      if (version !== listGeneration) return;
       setItems(result.items);
       setTruncatedTotal(result.meta.total > result.items.length);
+      setHasLoadedList(true);
       setListStatus("ready");
-      void loadTopicHints();
-      void loadShareStats();
     } catch (error) {
-      setItems([]);
-      setListStatus("unavailable");
+      if (version !== listGeneration) return;
+      if (!retain) {
+        setItems([]);
+        setListStatus("unavailable");
+      }
       setListMessage(topicFormMessage(error));
+    } finally {
+      if (version === listGeneration) setListRefreshing(false);
     }
+  }
+
+  // Revalidate only resources affected by a confirmed topic mutation.
+  // Keep independent reads concurrent and do not treat refresh failures as mutation failures.
+  async function refreshTopics(options: { progress?: boolean; discovery?: boolean } = {}) {
+    const requests: Promise<void>[] = [loadList()];
+    if (options.progress) requests.push(loadProgress());
+    if (options.discovery) {
+      discoveryGeneration++;
+      requests.push(loadTopicHints(), loadShareStats());
+    }
+    await Promise.all(requests);
   }
 
   async function loadPracticeVisibility() {
     if (isDiscoverOff()) return;
+    const version = ++visibilityGeneration;
     try {
       const profile = await profileApi.getProfile();
-      setPracticeVisibility(profile.practiceVisibility);
+      if (version === visibilityGeneration) setPracticeVisibility(profile.practiceVisibility);
     } catch {
-      setPracticeVisibility("private");
+      if (version === visibilityGeneration) setPracticeVisibility("private");
     }
   }
 
   createEffect(
     () => auth.status(),
     (status) => {
-      if (status !== "authenticated") return;
-      void loadList();
-      void loadProgress();
+      if (status !== "authenticated") {
+        listGeneration++;
+        progressGeneration++;
+        discoveryGeneration++;
+        visibilityGeneration++;
+        setPracticeVisibility("private");
+        setItems([]);
+        setTopicProgress(new Map());
+        setTopicHints(new Map());
+        setShareStatsByTopic(new Map());
+        setListStatus("idle");
+        setHasLoadedList(false);
+        setListRefreshing(false);
+        setListMessage(undefined);
+        return;
+      }
+      void refreshTopics({ progress: true, discovery: true });
       void loadPracticeVisibility();
     },
   );
+
+  onCleanup(() => { listGeneration++; progressGeneration++; discoveryGeneration++; visibilityGeneration++; });
 
   async function enableTopicSharing() {
     setShareTopicsPending(true);
@@ -226,7 +278,7 @@ export default function TopicsIndex() {
     if (input.isPublic) {
       trackDiscoverEvent("discover_share_visibility_save", "topics");
     }
-    await loadList();
+    await refreshTopics({ discovery: true });
   }
 
   createEffect(
@@ -257,8 +309,7 @@ export default function TopicsIndex() {
       await api.create({ name });
       setCreateName("");
       createForm.resetErrors();
-      await loadList();
-      await loadProgress();
+      await refreshTopics({ progress: true, discovery: true });
     } catch (error) {
       createForm.applyApiError(error);
       focusFirstInvalid(formEl);
@@ -293,8 +344,8 @@ export default function TopicsIndex() {
     try {
       await api.rename(topicId, { name });
       cancelRename();
-      await loadList();
-      await loadProgress();
+      // Renaming changes labels and discovery metadata, not solved counts.
+      await refreshTopics({ discovery: true });
     } catch (error) {
       renameForm.applyApiError(error);
       focusFirstInvalid(formEl);
@@ -304,6 +355,7 @@ export default function TopicsIndex() {
   }
 
   function openDelete(topic: TopicResponse) {
+    setDeleteError(undefined);
     setDeleteTarget(topic);
   }
 
@@ -316,15 +368,15 @@ export default function TopicsIndex() {
     const topic = deleteTarget();
     if (!topic || deletePending()) return;
     setDeletePending(true);
+    setDeleteError(undefined);
     try {
       await api.delete(topic.id);
       setDeleteTarget(undefined);
-      await loadList();
-      await loadProgress();
+      await refreshTopics({ progress: true, discovery: true });
     } catch (error) {
-      setListMessage(topicFormMessage(error));
+      setDeleteError(topicFormMessage(error));
       setDeleteTarget(undefined);
-      await loadList();
+      // A failed delete does not invalidate topics or progress.
     } finally {
       setDeletePending(false);
     }
@@ -333,6 +385,7 @@ export default function TopicsIndex() {
   return (
     <>
       <Title>Topics — Practice</Title>
+      <Show when={deleteError()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
       <WorkspacePageHeader class="mb-8" eyebrow="Coding practice" title="Your topics" description="Build collections of problems and follow your progress in each subject." />
 
       <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:items-start">
@@ -393,6 +446,15 @@ export default function TopicsIndex() {
             </Show>
           }
         >
+          <Show when={listRefreshing()}>
+            <p class="mb-4 text-sm text-muted" role="status">Updating topics… Existing results remain available.</p>
+          </Show>
+          <Show when={listStatus() === "ready" && listMessage() && !listRefreshing()}>
+            <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-danger" role="alert">
+              <span>Could not refresh topics: {listMessage()}</span>
+              <Button variant="secondary" onClick={() => void loadList()}>Retry refresh</Button>
+            </div>
+          </Show>
           <Show when={progressLoadMessage()}>
             <p class="mb-4 text-sm text-muted" role="status">
               {progressLoadMessage()}

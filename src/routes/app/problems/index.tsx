@@ -77,6 +77,8 @@ export default function ProblemsIndex() {
     total: 0,
   });
   const [listStatus, setListStatus] = createSignal<ListStatus>("idle");
+  const [hasListSnapshot, setHasListSnapshot] = createSignal(false);
+  const showingPreviousResults = () => hasListSnapshot() && items().length > 0 && listStatus() !== "ready";
   const [listMessage, setListMessage] = createSignal<string | undefined>();
 
   const [topics, setTopics] = createSignal<TopicResponse[]>([]);
@@ -97,19 +99,24 @@ export default function ProblemsIndex() {
   const [progressError, setProgressError] = createSignal<string | undefined>();
 
   let listAbort: AbortController | undefined;
-  onCleanup(() => listAbort?.abort());
+  let progressGeneration = 0;
+  let topicsGeneration = 0;
+  onCleanup(() => { listAbort?.abort(); progressGeneration++; topicsGeneration++; });
 
   let deleteDialogRef: HTMLDialogElement | undefined;
 
   async function loadProgress() {
+    const version = ++progressGeneration;
     setProgressStatus("loading");
     setProgressError(undefined);
     try {
       const data = await progressApi.getSummaries();
+      if (version !== progressGeneration) return;
       setOverallProgress(data.overall);
       setProgressStatus("ready");
     } catch (error) {
-      setOverallProgress(undefined);
+      if (version !== progressGeneration) return;
+      // Keep the last confirmed progress summary visible if a background read fails.
       setProgressStatus("error");
       setProgressError(progressMessage(error));
     }
@@ -122,15 +129,17 @@ export default function ProblemsIndex() {
   });
 
   async function loadTopics() {
+    const version = ++topicsGeneration;
     setTopicsLoading(true);
     try {
       const result = await topicsApi.list({ page: 1, pageSize: 100 });
+      if (version !== topicsGeneration) return;
       setTopics(result.items);
       setTopicsTruncated(result.meta.total > result.items.length);
     } catch {
-      setTopics([]);
+      if (version === topicsGeneration) setTopics([]);
     } finally {
-      setTopicsLoading(false);
+      if (version === topicsGeneration) setTopicsLoading(false);
     }
   }
 
@@ -144,6 +153,7 @@ export default function ProblemsIndex() {
       const result = await api.list(query, controller.signal);
       if (controller.signal.aborted) return;
       setItems(result.items);
+      setHasListSnapshot(true);
       setListMeta({
         page: result.meta.page,
         pageSize: result.meta.pageSize,
@@ -152,8 +162,10 @@ export default function ProblemsIndex() {
       setListStatus("ready");
     } catch (error) {
       if (controller.signal.aborted) return;
-      setItems([]);
-      setListMeta((prev) => ({ ...prev, total: 0 }));
+      if (!hasListSnapshot()) {
+        setItems([]);
+        setListMeta((prev) => ({ ...prev, total: 0 }));
+      }
       setListStatus("unavailable");
       setListMessage(problemListMessage(error));
     }
@@ -162,7 +174,13 @@ export default function ProblemsIndex() {
   createEffect(
     () => [auth.status(), listQuery()] as const,
     ([status, query]) => {
-      if (status !== "authenticated") return;
+      if (status !== "authenticated") {
+        listAbort?.abort();
+        setHasListSnapshot(false);
+        setItems([]);
+        setListStatus("idle");
+        return;
+      }
       void loadList(query);
     },
   );
@@ -170,7 +188,16 @@ export default function ProblemsIndex() {
   createEffect(
     () => auth.status(),
     (status) => {
-      if (status !== "authenticated") return;
+      if (status !== "authenticated") {
+        progressGeneration++;
+        topicsGeneration++;
+        setOverallProgress(undefined);
+        setTopics([]);
+        setTopicsTruncated(false);
+        setProgressStatus("idle");
+        setTopicsLoading(false);
+        return;
+      }
       void loadTopics();
       void loadProgress();
     },
@@ -196,6 +223,7 @@ export default function ProblemsIndex() {
   }
 
   function openDelete(problem: ProblemResponse) {
+    if (listStatus() !== "ready") return;
     setDeleteError(undefined);
     setDeleteTarget(problem);
   }
@@ -206,8 +234,14 @@ export default function ProblemsIndex() {
     setDeleteError(undefined);
   }
 
+  // A problem mutation can change both filtered membership and aggregate progress.
+  // These reads are independent: a failed list refresh must not suppress progress refresh.
+  async function refreshAfterProblemMutation() {
+    await Promise.all([loadList(), loadProgress()]);
+  }
+
   async function toggleCompletion(problem: ProblemResponse) {
-    if (statusPendingId()) return;
+    if (statusPendingId() || listStatus() !== "ready") return;
     setStatusPendingId(problem.id);
     setStatusError((current) =>
       current?.id === problem.id ? undefined : current,
@@ -221,8 +255,7 @@ export default function ProblemsIndex() {
       setItems((prev) =>
         prev.map((row) => (row.id === updated.id ? updated : row)),
       );
-      await loadList();
-      await loadProgress();
+      await refreshAfterProblemMutation();
     } catch (error) {
       setStatusError({
         id: problem.id,
@@ -237,14 +270,13 @@ export default function ProblemsIndex() {
 
   async function confirmDelete() {
     const problem = deleteTarget();
-    if (!problem || deletePending()) return;
+    if (!problem || deletePending() || listStatus() !== "ready") return;
     setDeletePending(true);
     setDeleteError(undefined);
     try {
       await api.delete(problem.id);
       setDeleteTarget(undefined);
-      await loadList();
-      await loadProgress();
+      await refreshAfterProblemMutation();
     } catch (error) {
       setDeleteError(problemFormMessage(error));
     } finally {
@@ -334,11 +366,23 @@ export default function ProblemsIndex() {
         </div>
 
         <div class="p-4 sm:p-5">
+        <Show when={showingPreviousResults()}>
+          <div class="mb-4 rounded-control border border-line bg-surface-muted px-3 py-3 text-sm text-muted" role={listStatus() === "unavailable" ? "alert" : "status"}>
+            <Show when={listStatus() === "loading"} fallback={
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span>Could not update results: {listMessage()}. Showing the previous results, which may not match the selected filters.</span>
+                <Button variant="secondary" onClick={() => void loadList()}>Retry</Button>
+              </div>
+            }>
+              Updating results… The list below is from your previous filter and is temporarily read-only.
+            </Show>
+          </div>
+        </Show>
         <Switch>
-          <Match when={listStatus() === "loading" || listStatus() === "idle"}>
+          <Match when={(listStatus() === "loading" || listStatus() === "idle") && !hasListSnapshot()}>
             <LoadingPlaceholder variant="row" lines={3} />
           </Match>
-          <Match when={listStatus() === "unavailable"}>
+          <Match when={listStatus() === "unavailable" && !hasListSnapshot()}>
             <WorkspaceContentState inset kind="error" title="Could not load problems" description={listMessage()} actions={<><Button variant="secondary" onClick={() => void loadList()}>Try again</Button><Show when={hasActiveBrowseFilters(location.search)}><a class="ui-button" data-variant="ghost" href={browseClearHref()}>Clear filters</a></Show></>} />
           </Match>
           <Match
@@ -359,14 +403,14 @@ export default function ProblemsIndex() {
           >
             <WorkspaceContentState inset title="No problems match these filters." description="Try a different search or remove filters to see more problems." actions={<a class="ui-button" data-variant="secondary" href={browseClearHref()}>Clear filters</a>} />
           </Match>
-          <Match when={listStatus() === "ready" && listMeta().total > 0}>
-            <ul class="-mx-4 divide-y divide-line sm:-mx-5">
+          <Match when={(listStatus() === "ready" || showingPreviousResults()) && listMeta().total > 0}>
+            <ul class="-mx-4 divide-y divide-line sm:-mx-5" inert={showingPreviousResults()} aria-busy={listStatus() === "loading" ? "true" : "false"}>
               <For each={items()}>
                 {(problem) => (
                   <ProblemLibraryRow
                     problem={problem}
                     statusPending={statusPendingId() === problem.id}
-                    actionsDisabled={statusPendingId() !== undefined}
+                    actionsDisabled={showingPreviousResults() || statusPendingId() !== undefined}
                     statusErrorMessage={
                       statusError()?.id === problem.id
                         ? statusError()!.message
@@ -381,19 +425,19 @@ export default function ProblemsIndex() {
 
             <div class="workspace-collection-footer mt-3">
               <p class="text-sm text-muted tabular-nums" role="status">
-                Page {listMeta().page} of {totalPages()} · {listMeta().total} results
+                {showingPreviousResults() ? "Previous results: " : ""}Page {listMeta().page} of {totalPages()} · {listMeta().total} results
               </p>
               <div class="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
-                  disabled={listMeta().page <= 1}
+                  disabled={showingPreviousResults() || listMeta().page <= 1}
                   onClick={() => setPage(listMeta().page - 1)}
                 >
                   Previous
                 </Button>
                 <Button
                   variant="secondary"
-                  disabled={listMeta().page >= totalPages()}
+                  disabled={showingPreviousResults() || listMeta().page >= totalPages()}
                   onClick={() => setPage(listMeta().page + 1)}
                 >
                   Next
