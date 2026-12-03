@@ -1,6 +1,6 @@
 import { Meta, Title } from "@solidjs/meta";
 import { useBeforeLeave, useParams } from "@solidjs/router";
-import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, createSignal, Match, onCleanup, Show, Switch, untrack } from "solid-js";
 import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
 import { StudyShell } from "../../../../../components/learning/study/StudyShell";
@@ -37,6 +37,10 @@ export default function LearningStudyPage() {
   const [retry, setRetry] = createSignal(0);
   const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
   const visibleContent = () => contentForNode() === params.nodeId ? content() : undefined;
+  // Async responses check the current route once; they must not create reactive dependencies.
+  const matchesGuide = (guideId: string) => untrack(() => params.guideId === guideId);
+  const matchesNode = (guideId: string, nodeId: string) =>
+    untrack(() => params.guideId === guideId && params.nodeId === nodeId);
 
   let workspaceAbort: AbortController | undefined;
   let contentAbort: AbortController | undefined;
@@ -51,12 +55,12 @@ export default function LearningStudyPage() {
   async function loadGuide(guideId: string, signal: AbortSignal, generation: number) {
     try {
       const [guideRow, treeRow] = await Promise.all([api.get(guideId, signal), api.tree(guideId, signal)]);
-      if (signal.aborted || generation !== workspaceGeneration || params.guideId !== guideId) return;
+      if (signal.aborted || generation !== workspaceGeneration || !matchesGuide(guideId)) return;
       setGuide(guideRow);
       setTree(treeRow);
       setStatus("ready");
     } catch (cause: unknown) {
-      if (signal.aborted || generation !== workspaceGeneration || params.guideId !== guideId) return;
+      if (signal.aborted || generation !== workspaceGeneration || !matchesGuide(guideId)) return;
       setError(cause instanceof Error ? cause.message : "Could not open this guide.");
       setStatus("error");
     }
@@ -70,10 +74,10 @@ export default function LearningStudyPage() {
       await api.resume(guideId, {
         nodeId, expectedStructureRevision: structureRevision, operationId: crypto.randomUUID(),
       }, controller.signal);
-      if (!signal.aborted && !controller.signal.aborted && generation === contentGeneration && params.guideId === guideId && params.nodeId === nodeId)
+      if (!signal.aborted && !controller.signal.aborted && generation === contentGeneration && matchesNode(guideId, nodeId))
         setResumeWarning(undefined);
     } catch {
-      if (!signal.aborted && !controller.signal.aborted && generation === contentGeneration && params.guideId === guideId && params.nodeId === nodeId)
+      if (!signal.aborted && !controller.signal.aborted && generation === contentGeneration && matchesNode(guideId, nodeId))
         setResumeWarning("Your reading position could not be saved. You can still study this step.");
     }
   }
@@ -82,12 +86,12 @@ export default function LearningStudyPage() {
   async function loadNodeContent(guideId: string, nodeId: string, signal: AbortSignal, generation: number) {
     try {
       const row = await api.nodeContent(guideId, nodeId, signal);
-      if (signal.aborted || generation !== contentGeneration || params.guideId !== guideId || params.nodeId !== nodeId) return;
+      if (signal.aborted || generation !== contentGeneration || !matchesNode(guideId, nodeId)) return;
       setContent(row);
       setContentForNode(nodeId);
       setContentLoading(false);
     } catch (cause: unknown) {
-      if (signal.aborted || generation !== contentGeneration || params.guideId !== guideId || params.nodeId !== nodeId) return;
+      if (signal.aborted || generation !== contentGeneration || !matchesNode(guideId, nodeId)) return;
       setContentError(cause instanceof Error ? cause.message : "Could not load this step.");
       setContentLoading(false);
     }
@@ -100,9 +104,9 @@ export default function LearningStudyPage() {
     refreshAbort = controller;
     try {
       const updated = await api.tree(guideId, controller.signal);
-      if (!controller.signal.aborted && params.guideId === guideId) setTree((previous) => reconcileStudyTree(previous, updated));
+      if (!controller.signal.aborted && matchesGuide(guideId)) setTree((previous) => reconcileStudyTree(previous, updated));
     } catch (cause: unknown) {
-      if (!controller.signal.aborted && params.guideId === guideId)
+      if (!controller.signal.aborted && matchesGuide(guideId))
         setError(cause instanceof Error ? cause.message : "Could not refresh curriculum progress.");
     }
   }
@@ -113,7 +117,7 @@ export default function LearningStudyPage() {
     contentRefreshAbort = controller;
     try {
       const row = await api.nodeContent(guideId, nodeId, controller.signal);
-      if (controller.signal.aborted || generation !== contentGeneration || params.guideId !== guideId || params.nodeId !== nodeId) return;
+      if (controller.signal.aborted || generation !== contentGeneration || !matchesNode(guideId, nodeId)) return;
       setContent(row);
       setContentForNode(nodeId);
     } catch {
@@ -233,13 +237,13 @@ export default function LearningStudyPage() {
     setError(undefined);
     try {
       await api.setNodeCompletion(guideId, nodeId, { complete: !current.completed, operationId: crypto.randomUUID() });
-      if (params.guideId !== guideId) return;
+      if (!matchesGuide(guideId)) return;
       await refreshGuideTree(guideId);
     } catch (cause: unknown) {
-      if (params.guideId === guideId && params.nodeId === nodeId)
+      if (matchesNode(guideId, nodeId))
         setError(cause instanceof Error ? cause.message : "Could not update completion.");
     } finally {
-      if (params.guideId === guideId) setCompletePending(false);
+      if (matchesGuide(guideId)) setCompletePending(false);
     }
   }
 
