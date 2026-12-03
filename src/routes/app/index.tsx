@@ -70,6 +70,7 @@ export default function DashboardPage() {
   const [learningItems, setLearningItems] = createSignal<DashboardContinueGuide[]>([]);
   const [learningError, setLearningError] = createSignal<string | undefined>();
 
+  let summaryAbort: AbortController | undefined;
   let previewsAbort: AbortController | undefined;
   let activityAbort: AbortController | undefined;
   let learningAbort: AbortController | undefined;
@@ -143,15 +144,20 @@ export default function DashboardPage() {
   }
 
   async function loadSummaries() {
+    summaryAbort?.abort();
+    const controller = new AbortController();
+    summaryAbort = controller;
     setSummaryStatus("loading");
     setSummaryError(undefined);
     try {
-      const data = await progressApi.getSummaries();
+      const data = await progressApi.getSummaries(controller.signal);
+      if (controller.signal.aborted) return;
       setOverall(data.overall);
       setTopics(data.topics);
       setPlatforms(data.platforms);
       setSummaryStatus("ready");
     } catch (error) {
+      if (controller.signal.aborted) return;
       setOverall(undefined);
       setTopics([]);
       setPlatforms([]);
@@ -176,6 +182,7 @@ export default function DashboardPage() {
   );
 
   onCleanup(() => {
+    summaryAbort?.abort();
     previewsAbort?.abort();
     activityAbort?.abort();
     learningAbort?.abort();
