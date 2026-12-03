@@ -124,6 +124,19 @@ describe("persistent study route", () => {
     await waitFor(() => expect(screen.getByTestId("step-content")).toHaveTextContent(secondId));
   });
 
+  test("focus revalidates tree and current content without refetching guide metadata", async () => {
+    mock.params = { guideId, nodeId: firstId };
+    render(() => <StudyPage />);
+    await waitFor(() => expect(screen.getByTestId("step-content")).toHaveTextContent(firstId));
+    await waitFor(() => expect(mock.resume).toHaveBeenCalledTimes(1));
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(mock.tree).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mock.nodeContent).toHaveBeenCalledTimes(2));
+    expect(mock.get).toHaveBeenCalledTimes(1);
+    expect(mock.mount).toHaveBeenCalledTimes(1);
+    expect(mock.unmount).not.toHaveBeenCalled();
+  });
+
   test("completion revalidates tree progress without refetching guide metadata or remounting", async () => {
     mock.params = { guideId, nodeId: firstId };
     render(() => <StudyPage />);
