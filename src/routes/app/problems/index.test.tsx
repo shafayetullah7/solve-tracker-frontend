@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   auth: { status: () => "authenticated", productClient: {} },
   list: vi.fn(),
+  setStatus: vi.fn(),
   topics: vi.fn(),
   summaries: vi.fn(),
   navigate: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock("@solidjs/router", async (importOriginal) => ({
 }));
 vi.mock("../../../lib/auth/context", () => ({ useAuth: () => mocks.auth }));
 vi.mock("../../../lib/api/modules/problems.api", () => ({
-  createProblemsApi: () => ({ list: mocks.list }),
+  createProblemsApi: () => ({ list: mocks.list, setStatus: mocks.setStatus }),
 }));
 vi.mock("../../../lib/api/modules/progress.api", () => ({
   createProgressApi: () => ({ getSummaries: mocks.summaries }),
@@ -42,8 +43,8 @@ vi.mock("../../../components/problems/ProblemBrowseFiltersSection", () => ({
   ProblemBrowseFiltersSection: () => <div>Filters</div>,
 }));
 vi.mock("../../../components/problems/ProblemLibraryRow", () => ({
-  ProblemLibraryRow: (props: { problem: { title: string }; actionsDisabled: boolean }) => (
-    <li><span>{props.problem.title}</span><button disabled={props.actionsDisabled}>Row action</button></li>
+  ProblemLibraryRow: (props: { problem: { title: string }; actionsDisabled: boolean; onToggleCompletion: () => void }) => (
+    <li><span>{props.problem.title}</span><button disabled={props.actionsDisabled} onClick={() => props.onToggleCompletion()}>Row action</button></li>
   ),
 }));
 vi.mock("../../../components/discover/DiscoverIdeasPanel", () => ({
@@ -65,6 +66,7 @@ beforeEach(() => {
   setSearch("");
   mocks.navigate.mockReset();
   mocks.list.mockReset().mockResolvedValue(result("Original problem"));
+  mocks.setStatus.mockReset().mockImplementation(async (id: string, status: string) => ({ ...problem(id, "Original problem"), status }));
   mocks.topics.mockReset().mockResolvedValue({ items: [], meta: { page: 1, pageSize: 100, total: 0 } });
   mocks.summaries.mockReset().mockResolvedValue({ overall: undefined });
 });
@@ -100,6 +102,30 @@ describe("problem browse transition retention", () => {
     expect(view.getByText("Original problem")).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Row action" })).toBeDisabled();
     expect(view.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  test("completion success revalidates the list and progress once each", async () => {
+    const view = render(() => <ProblemsIndex />);
+    await waitFor(() => expect(view.getByRole("button", { name: "Row action" })).toBeEnabled());
+    await waitFor(() => expect(mocks.summaries).toHaveBeenCalledTimes(1));
+    await view.getByRole("button", { name: "Row action" }).click();
+    await waitFor(() => expect(mocks.setStatus).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mocks.summaries).toHaveBeenCalledTimes(2));
+    expect(mocks.list).toHaveBeenCalledTimes(2);
+    expect(mocks.summaries).toHaveBeenCalledTimes(2);
+  });
+
+  test("failed completion does not invalidate any read", async () => {
+    mocks.setStatus.mockRejectedValueOnce(new Error("Failed"));
+    const view = render(() => <ProblemsIndex />);
+    await waitFor(() => expect(view.getByRole("button", { name: "Row action" })).toBeEnabled());
+    await waitFor(() => expect(mocks.summaries).toHaveBeenCalledTimes(1));
+    await view.getByRole("button", { name: "Row action" }).click();
+    await waitFor(() => expect(mocks.setStatus).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(view.getByRole("button", { name: "Row action" })).toBeEnabled());
+    expect(mocks.list).toHaveBeenCalledTimes(1);
+    expect(mocks.summaries).toHaveBeenCalledTimes(1);
   });
 
   test("shows initial loading and error normally when there is no previous snapshot", async () => {
