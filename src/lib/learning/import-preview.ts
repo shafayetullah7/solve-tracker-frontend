@@ -1,10 +1,9 @@
 import type { ImportPreviewResponse } from "../api/modules/learning-portability.api";
 
-export type ImportFormat = "markdown" | "json";
-export type ReviewedImport = { source: string; format: ImportFormat; response: ImportPreviewResponse; operationId: string };
+export type ReviewedImport = { source: string; response: ImportPreviewResponse; operationId: string };
 
-export function matchingImportPreview(row: ReviewedImport | undefined, source: string, format: ImportFormat, now: number) {
-  return row && row.source === source && row.format === format && Date.parse(row.response.expiresAt) > now ? row : undefined;
+export function matchingImportPreview(row: ReviewedImport | undefined, source: string, now: number) {
+  return row && row.source === source && Date.parse(row.response.expiresAt) > now ? row : undefined;
 }
 
 export function previewRows(nodes: ImportPreviewResponse["guidePreview"]["nodes"]) {
