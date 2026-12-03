@@ -2,7 +2,7 @@ name: Learning experience frontend QA
 
 on:
   push:
-    branches: [feature/learning-experience, fix/learning-workspace-layout, refactor/targeted-revalidation]
+    branches: [feature/learning-experience, fix/learning-workspace-layout, refactor/targeted-revalidation, perf/phase-4-rendering-delivery]
   workflow_dispatch:
     inputs:
       backend_ref:
@@ -100,7 +100,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: shafayetullah7/solve-tracker-backend
-          ref: ${{ inputs.backend_ref || 'main' }}
+          ref: ${{ inputs.backend_ref || (github.ref_name == 'perf/phase-4-rendering-delivery' && 'perf/phase-1-guide-summaries' || 'main') }}
           path: backend
           persist-credentials: false
       - name: Record exact frontend and backend revisions
@@ -192,7 +192,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: shafayetullah7/solve-tracker-backend
-          ref: ${{ inputs.backend_ref || 'main' }}
+          ref: ${{ inputs.backend_ref || (github.ref_name == 'perf/phase-4-rendering-delivery' && 'perf/phase-1-guide-summaries' || 'main') }}
           path: backend
           persist-credentials: false
       - name: Record exact test revisions
