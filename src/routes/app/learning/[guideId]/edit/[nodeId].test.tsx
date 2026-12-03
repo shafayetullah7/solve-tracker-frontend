@@ -94,6 +94,40 @@ describe("persistent content author navigation", () => {
     expect(mock.editorMount).toHaveBeenCalledTimes(2);
   });
 
+  test("ignores late content responses from a previously selected node", async () => {
+    let finishOld: ((value: { contentRevision: string; blocks: unknown[] }) => void) | undefined;
+    mock.nodeContent.mockImplementation((_guideId: string, nodeId: string) =>
+      nodeId === firstId ? new Promise((resolve) => { finishOld = resolve; })
+        : Promise.resolve({ contentRevision: "1", blocks: [] }),
+    );
+    const [nodeId, setNodeId] = createSignal(firstId);
+    mock.params = { get guideId() { return guideId; }, get nodeId() { return nodeId(); } };
+    render(() => <EditorPage />);
+    await waitFor(() => expect(mock.nodeContent).toHaveBeenCalledTimes(1));
+    setNodeId(nextId);
+    flush();
+    await waitFor(() => expect(screen.getByTestId("node-editor")).toHaveTextContent(nextId));
+    finishOld?.({ contentRevision: "1", blocks: [] });
+    await Promise.resolve();
+    flush();
+    expect(screen.getByTestId("node-editor")).toHaveTextContent(nextId);
+    expect(mock.get).toHaveBeenCalledTimes(1);
+    expect(mock.tree).toHaveBeenCalledTimes(1);
+  });
+
+  test("keeps the outline visible after a node content error", async () => {
+    mock.nodeContent.mockRejectedValueOnce(new Error("Step temporarily unavailable"));
+    mock.params = { guideId, nodeId: firstId };
+    render(() => <EditorPage />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retry step content" })).toBeInTheDocument());
+    expect(screen.getByTestId("editor-outline")).toBeInTheDocument();
+    expect(screen.queryByTestId("node-editor")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry step content" }));
+    await waitFor(() => expect(screen.getByTestId("node-editor")).toHaveTextContent(firstId));
+    expect(mock.get).toHaveBeenCalledTimes(1);
+    expect(mock.tree).toHaveBeenCalledTimes(1);
+  });
+
   test("does not expose previous content while the next editor loads", async () => {
     let finish: ((value: { contentRevision: string; blocks: unknown[] }) => void) | undefined;
     mock.nodeContent.mockImplementation((_guideId: string, nodeId: string) =>
