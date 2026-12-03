@@ -31,6 +31,7 @@ describe("DashboardQueueGrid", () => {
       />
     ));
     expect(view.queryByRole("heading", { name: "Pick up next" })).not.toBeInTheDocument();
+    expect(view.container.querySelector(".md\\:grid-cols-2")).toBeInTheDocument();
     expect(view.getByRole("heading", { name: "Recently added" })).toBeInTheDocument();
     expect(view.getByRole("heading", { name: "Recently solved" })).toBeInTheDocument();
     expect(view.getByRole("link", { name: "Two Sum" })).toHaveAttribute(
