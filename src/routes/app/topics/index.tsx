@@ -129,7 +129,7 @@ export default function TopicsIndex() {
       const data = await progressApi.getSummaries();
       setTopicProgress(topicProgressById(data.topics));
     } catch (error) {
-      setTopicProgress(new Map());
+      // Do not erase the last known summary when a background refresh fails.
       setProgressLoadMessage(progressMessage(error));
     }
   }
@@ -178,13 +178,20 @@ export default function TopicsIndex() {
       setItems(result.items);
       setTruncatedTotal(result.meta.total > result.items.length);
       setListStatus("ready");
-      void loadTopicHints();
-      void loadShareStats();
     } catch (error) {
       setItems([]);
       setListStatus("unavailable");
       setListMessage(topicFormMessage(error));
     }
+  }
+
+  // Revalidate only resources affected by a confirmed topic mutation.
+  // Keep independent reads concurrent and do not treat refresh failures as mutation failures.
+  async function refreshTopics(options: { progress?: boolean; discovery?: boolean } = {}) {
+    const requests: Promise<void>[] = [loadList()];
+    if (options.progress) requests.push(loadProgress());
+    if (options.discovery) requests.push(loadTopicHints(), loadShareStats());
+    await Promise.all(requests);
   }
 
   async function loadPracticeVisibility() {
@@ -201,8 +208,7 @@ export default function TopicsIndex() {
     () => auth.status(),
     (status) => {
       if (status !== "authenticated") return;
-      void loadList();
-      void loadProgress();
+      void refreshTopics({ progress: true, discovery: true });
       void loadPracticeVisibility();
     },
   );
@@ -226,7 +232,7 @@ export default function TopicsIndex() {
     if (input.isPublic) {
       trackDiscoverEvent("discover_share_visibility_save", "topics");
     }
-    await loadList();
+    await refreshTopics({ discovery: true });
   }
 
   createEffect(
@@ -257,8 +263,7 @@ export default function TopicsIndex() {
       await api.create({ name });
       setCreateName("");
       createForm.resetErrors();
-      await loadList();
-      await loadProgress();
+      await refreshTopics({ progress: true, discovery: true });
     } catch (error) {
       createForm.applyApiError(error);
       focusFirstInvalid(formEl);
@@ -293,8 +298,7 @@ export default function TopicsIndex() {
     try {
       await api.rename(topicId, { name });
       cancelRename();
-      await loadList();
-      await loadProgress();
+      await refreshTopics({ progress: true, discovery: true });
     } catch (error) {
       renameForm.applyApiError(error);
       focusFirstInvalid(formEl);
@@ -319,12 +323,11 @@ export default function TopicsIndex() {
     try {
       await api.delete(topic.id);
       setDeleteTarget(undefined);
-      await loadList();
-      await loadProgress();
+      await refreshTopics({ progress: true, discovery: true });
     } catch (error) {
       setListMessage(topicFormMessage(error));
       setDeleteTarget(undefined);
-      await loadList();
+      // A failed delete does not invalidate topics or progress.
     } finally {
       setDeletePending(false);
     }
