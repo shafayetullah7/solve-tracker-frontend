@@ -3,7 +3,7 @@ import { ApiError } from "../errors";
 import type { MutationReceipt } from "./learning-guides.api";
 
 export type ImportPreviewInput = {
-  format: "markdown" | "json";
+  format: "json";
   content: string;
 };
 export type ImportPreviewResponse = {
