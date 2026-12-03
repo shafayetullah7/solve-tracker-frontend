@@ -34,7 +34,7 @@ export function DashboardQueueGrid(props: DashboardQueueGridProps) {
         </div>
       </Match>
       <Match when={props.status === "ready"}>
-        <div class="grid gap-4 lg:grid-cols-3">
+        <div class="grid gap-4 md:grid-cols-2">
           <DashboardQueueColumn
             id="dashboard-recently-added"
             title="Recently added"
