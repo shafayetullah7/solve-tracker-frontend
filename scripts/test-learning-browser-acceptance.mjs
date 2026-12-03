@@ -79,7 +79,7 @@ async function awaitVerificationEmail(outboxFile, registrationId) {
   throw new Error("Missing mock verification email in disposable test environment");
 }
 
-async function register(email) {
+async function register(email, activate = true) {
   const res = await fetch(base + "/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Origin": base, "X-Requested-With": "practice" },
@@ -92,6 +92,7 @@ async function register(email) {
   const cookie = res.headers.getSetCookie().find(value =>
     value.startsWith("practice_pending_registration="))?.split(";")[0];
   assert.ok(cookie, "registration initiation cookie required");
+  if (!activate) return { registrationId, token, cookie };
   const confirmed = await fetch(base + "/api/auth/verify-email", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: base,
@@ -172,6 +173,27 @@ async function run() {
     if (message.type() === "error")
       browserConsoleErrors.push(message.text().slice(0, 1500));
   });
+  await check("verification page requires explicit user confirmation", async () => {
+    const pending = await register(`browser-proof-${randomUUID()}@example.test`, false);
+    const [, cookieValue] = pending.cookie.split("=");
+    assert.ok(cookieValue);
+    await context.addCookies([{
+      name: "practice_pending_registration", value: cookieValue,
+      url: base, httpOnly: true, sameSite: "Lax",
+    }]);
+    await page.goto(base + "/verify-email?registrationId=" + pending.registrationId +
+      "#token=" + pending.token + "&purpose=registration");
+    await page.getByRole("button", { name: "Confirm email" }).waitFor();
+    // Merely opening the email URL must not activate the account.
+    const before = await page.context().request.post(base + "/api/auth/login", {
+      headers: { Origin: base, "X-Requested-With": "practice" },
+      data: { email: "browser-proof-" + "invalid@example.test", password },
+    });
+    assert.equal(before.status(), 401);
+    await page.getByRole("button", { name: "Confirm email" }).click();
+    await page.getByText(/Email verified successfully/).waitFor();
+  }, true);
+
   let guideId;
   let nodeId;
 
