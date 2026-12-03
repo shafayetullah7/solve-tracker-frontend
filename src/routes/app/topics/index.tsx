@@ -298,7 +298,8 @@ export default function TopicsIndex() {
     try {
       await api.rename(topicId, { name });
       cancelRename();
-      await refreshTopics({ progress: true, discovery: true });
+      // Renaming changes labels and discovery metadata, not solved counts.
+      await refreshTopics({ discovery: true });
     } catch (error) {
       renameForm.applyApiError(error);
       focusFirstInvalid(formEl);
