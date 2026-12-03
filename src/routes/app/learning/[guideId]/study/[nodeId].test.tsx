@@ -101,6 +101,29 @@ describe("persistent study route", () => {
     expect(mock.nodeContent).toHaveBeenCalledTimes(2);
   });
 
+  test("does not display the previous step's blocks while the next step is loading", async () => {
+    let resolveNext: ((value: { contentRevision: string; blocks: unknown[] }) => void) | undefined;
+    mock.nodeContent.mockImplementation((_id: string, id: string) =>
+      id === secondId
+        ? new Promise((resolve) => { resolveNext = resolve; })
+        : Promise.resolve({ contentRevision: "1", blocks: [{ type: "text", payload: { body: firstId } }] }),
+    );
+    const [nodeId, setNodeId] = createSignal(firstId);
+    mock.params = { get guideId() { return guideId; }, get nodeId() { return nodeId(); } };
+    render(() => <StudyPage />);
+    await waitFor(() => expect(screen.getByTestId("step-content")).toHaveTextContent(firstId));
+    const shell = screen.getByTestId("study-shell");
+
+    setNodeId(secondId);
+    flush();
+    expect(screen.getByTestId("study-shell")).toBe(shell);
+    expect(screen.getByTestId("step-content")).toHaveTextContent("loading");
+    expect(screen.getByTestId("step-content")).not.toHaveTextContent(firstId);
+
+    resolveNext?.({ contentRevision: "1", blocks: [{ type: "text", payload: { body: secondId } }] });
+    await waitFor(() => expect(screen.getByTestId("step-content")).toHaveTextContent(secondId));
+  });
+
   test("completion revalidates tree progress without refetching guide metadata or remounting", async () => {
     mock.params = { guideId, nodeId: firstId };
     render(() => <StudyPage />);
