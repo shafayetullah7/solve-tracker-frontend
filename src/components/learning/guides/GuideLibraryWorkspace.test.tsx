@@ -13,6 +13,12 @@ const guide = {
   deletedAt: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-02T00:00:00.000Z",
+  summary: {
+    progress: { completedRequired: 1, totalRequired: 4, percent: 25 },
+    resumeNodeId: "22222222-2222-4222-8222-222222222222",
+    nextTitle: "Binary search",
+    lastActivityAt: "2026-01-02T00:00:00.000Z",
+  },
 };
 
 const routerMocks = vi.hoisted(() => ({
@@ -86,6 +92,11 @@ describe("GuideLibraryWorkspace", () => {
     expect(view.getByLabelText("Search guides")).toBeInTheDocument();
     expect(view.getByRole("progressbar", { name: "Required guide steps completed" })).toHaveAttribute("aria-valuenow", "25");
     expect(view.getByText("Binary search")).toBeInTheDocument();
+    expect(apiMocks.enrollment).not.toHaveBeenCalled();
+    expect(apiMocks.tree).not.toHaveBeenCalled();
+    expect(view.getByRole("link", { name: "Continue" })).toHaveAttribute(
+      "href", "/app/learning/11111111-1111-4111-8111-111111111111/study/22222222-2222-4222-8222-222222222222",
+    );
   });
 
   test("archived tab requests archived status", async () => {
