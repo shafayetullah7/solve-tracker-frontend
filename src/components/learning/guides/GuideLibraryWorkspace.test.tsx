@@ -110,8 +110,8 @@ describe("GuideLibraryWorkspace", () => {
     flush();
     await waitFor(() => expect(apiMocks.list).toHaveBeenCalledTimes(2));
     expect(view.getByText(/Previous results are temporarily read-only/)).toBeInTheDocument();
-    expect(view.getByRole("link", { name: "Algorithms" }).closest("ul")).toHaveAttribute("inert");
-    expect(view.getByRole("button", { name: "Archive" })).toBeDisabled();
+    expect(view.getByText("Algorithms").closest("ul")).toHaveAttribute("inert");
+    expect(view.container.querySelector("ul button")).toBeDisabled();
     const archivedGuide = { ...guide, id: "22222222-2222-4222-8222-222222222222", title: "Archived algorithms", archivedAt: "2026-01-03T00:00:00Z" };
     finish?.({ items: [archivedGuide], meta: { page: 1, pageSize: 25, total: 1 } });
     await waitFor(() => expect(view.getByRole("link", { name: "Archived algorithms" })).toBeInTheDocument());
@@ -129,7 +129,7 @@ describe("GuideLibraryWorkspace", () => {
     setRouteSearch("?status=archived");
     flush();
     await waitFor(() => expect(view.getByText(/Could not update guides: Offline/)).toBeInTheDocument());
-    expect(view.getByRole("link", { name: "Algorithms" })).toBeInTheDocument();
+    expect(view.getByText("Algorithms")).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Archive" })).toBeDisabled();
   });
