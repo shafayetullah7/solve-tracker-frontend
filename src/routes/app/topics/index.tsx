@@ -7,6 +7,7 @@ import {
   createSignal,
   For,
   Match,
+  onCleanup,
   Show,
   Switch,
 } from "solid-js";
@@ -102,6 +103,9 @@ export default function TopicsIndex() {
   const [listMessage, setListMessage] = createSignal<string | undefined>();
   const [truncatedTotal, setTruncatedTotal] = createSignal(false);
   const [sortMode, setSortMode] = createSignal<DashboardTopicSortMode>("default");
+  let listGeneration = 0;
+  let progressGeneration = 0;
+  let discoveryGeneration = 0;
 
   const [createName, setCreateName] = createSignal("");
 
@@ -124,11 +128,14 @@ export default function TopicsIndex() {
   });
 
   async function loadProgress() {
+    const version = ++progressGeneration;
     setProgressLoadMessage(undefined);
     try {
       const data = await progressApi.getSummaries();
+      if (version !== progressGeneration) return;
       setTopicProgress(topicProgressById(data.topics));
     } catch (error) {
+      if (version !== progressGeneration) return;
       // Do not erase the last known summary when a background refresh fails.
       setProgressLoadMessage(progressMessage(error));
     }
@@ -136,20 +143,22 @@ export default function TopicsIndex() {
 
   async function loadShareStats() {
     if (!isDiscoverFullEnabled()) return;
+    const version = discoveryGeneration;
     try {
       const stats = await profileApi.getShareStats();
       const map = new Map<string, { views: number; copies: number }>();
       for (const row of stats.topics) {
         map.set(row.topicId, { views: row.views, copies: row.copies });
       }
-      setShareStatsByTopic(map);
+      if (version === discoveryGeneration) setShareStatsByTopic(map);
     } catch {
-      setShareStatsByTopic(new Map());
+      if (version === discoveryGeneration) setShareStatsByTopic(new Map());
     }
   }
 
   async function loadTopicHints() {
     if (!isDiscoverFullEnabled()) return;
+    const version = discoveryGeneration;
     try {
       const res = await discoverApi.topicHints();
       const map = new Map<
@@ -164,21 +173,24 @@ export default function TopicsIndex() {
           topicName: item.topicName,
         });
       }
-      setTopicHints(map);
+      if (version === discoveryGeneration) setTopicHints(map);
     } catch {
-      setTopicHints(new Map());
+      if (version === discoveryGeneration) setTopicHints(new Map());
     }
   }
 
   async function loadList() {
+    const version = ++listGeneration;
     setListStatus("loading");
     setListMessage(undefined);
     try {
       const result = await api.list({ page: 1, pageSize: 100 });
+      if (version !== listGeneration) return;
       setItems(result.items);
       setTruncatedTotal(result.meta.total > result.items.length);
       setListStatus("ready");
     } catch (error) {
+      if (version !== listGeneration) return;
       setItems([]);
       setListStatus("unavailable");
       setListMessage(topicFormMessage(error));
@@ -190,7 +202,10 @@ export default function TopicsIndex() {
   async function refreshTopics(options: { progress?: boolean; discovery?: boolean } = {}) {
     const requests: Promise<void>[] = [loadList()];
     if (options.progress) requests.push(loadProgress());
-    if (options.discovery) requests.push(loadTopicHints(), loadShareStats());
+    if (options.discovery) {
+      discoveryGeneration++;
+      requests.push(loadTopicHints(), loadShareStats());
+    }
     await Promise.all(requests);
   }
 
@@ -207,11 +222,23 @@ export default function TopicsIndex() {
   createEffect(
     () => auth.status(),
     (status) => {
-      if (status !== "authenticated") return;
+      if (status !== "authenticated") {
+        listGeneration++;
+        progressGeneration++;
+        discoveryGeneration++;
+        setItems([]);
+        setTopicProgress(new Map());
+        setTopicHints(new Map());
+        setShareStatsByTopic(new Map());
+        setListStatus("idle");
+        return;
+      }
       void refreshTopics({ progress: true, discovery: true });
       void loadPracticeVisibility();
     },
   );
+
+  onCleanup(() => { listGeneration++; progressGeneration++; discoveryGeneration++; });
 
   async function enableTopicSharing() {
     setShareTopicsPending(true);
