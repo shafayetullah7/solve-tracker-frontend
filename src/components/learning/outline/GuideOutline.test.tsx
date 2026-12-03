@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render } from "@solidjs/testing-library";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterEach, describe, expect, test } from "vitest";
 import type { NodeResponse } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
@@ -99,6 +99,20 @@ describe("GuideOutline", () => {
     expect(view.getByRole("progressbar", { name: "Level one — root completion" })).toHaveAttribute("aria-valuenow", "1");
     expect(view.getByRole("progressbar", { name: "Level one — root completion" })).toHaveAttribute("aria-valuemax", "4");
     expect(view.getByRole("link", { name: /Level one/ }).closest("[data-current]")).toHaveAttribute("data-current", "true");
+  });
+
+  test("keeps manually collapsed branches closed across progress-only tree updates", async () => {
+    const [nodes, setNodes] = createSignal(fourLevelTree("Leaf step"));
+    const view = render(() => <GuideOutline guideId={guideId} nodes={nodes()} currentNodeId={ids[3]} />);
+    await flush();
+    fireEvent.click(view.getByRole("button", { name: "Collapse Level one — root" }));
+    await flush();
+    expect(view.queryByText("Level two — branch")).not.toBeInTheDocument();
+
+    setNodes((rows) => rows.map((row) => ({ ...row, completed: row.id === ids[2] })));
+    await flush();
+    expect(view.queryByText("Level two — branch")).not.toBeInTheDocument();
+    expect(view.getByRole("button", { name: "Expand Level one — root" })).toBeInTheDocument();
   });
 
   test("very long leaf title renders without error", async () => {
