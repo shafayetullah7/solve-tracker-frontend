@@ -276,7 +276,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
               />
             }
           >
-            <ul class="grid min-w-0 gap-4 workspace-guide-grid" inert={showingPreviousResults()} aria-busy={loadStatus() === "loading"}>
+            <ul class="grid min-w-0 gap-4 workspace-guide-grid" inert={showingPreviousResults()} aria-busy={loadStatus() === "loading" ? "true" : "false"}>
               <For each={items()}>
                 {(row) => (
                   <li class="flex min-w-0 flex-col gap-4 rounded-panel border border-line bg-surface p-5 transition-colors hover:border-brand/40">
