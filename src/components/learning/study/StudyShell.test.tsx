@@ -58,6 +58,13 @@ describe("StudyShell", () => {
     expect(screen.queryByText("Add child step")).not.toBeInTheDocument();
   });
 
+  test("does not render the removed reading-size preference control", () => {
+    const { view } = renderStudy();
+    expect(screen.queryByRole("combobox", { name: "Reading text size" })).not.toBeInTheDocument();
+    expect(view.container.querySelector(".learning-reading-size")).toBeNull();
+    expect(view.container.querySelector(".study-workspace")).not.toHaveAttribute("data-reading-size");
+  });
+
   test("discloses the outline and dispatches explicit completion", async () => {
     const { view, onToggleComplete } = renderStudy();
     const workspace = view.container.querySelector(".study-workspace");
