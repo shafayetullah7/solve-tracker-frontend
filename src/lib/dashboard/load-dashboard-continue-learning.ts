@@ -1,6 +1,7 @@
 import type {
   createLearningGuidesApi,
   GuideListResponse,
+  GuideResponse,
 } from "../api/modules/learning-guides.api";
 import { resumeHrefForGuide } from "../learning/resume-guide";
 
@@ -9,7 +10,7 @@ export const CONTINUE_LEARNING_LIMIT = 5;
 type GuideListItem = GuideListResponse["items"][number];
 
 export type DashboardContinueGuide = {
-  guide: GuideListItem;
+  guide: GuideResponse;
   resumeNodeId: string | null;
   progress: GuideListItem["summary"]["progress"];
   resumeHref: string;
