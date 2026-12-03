@@ -106,6 +106,7 @@ export default function TopicsIndex() {
   let listGeneration = 0;
   let progressGeneration = 0;
   let discoveryGeneration = 0;
+  let visibilityGeneration = 0;
 
   const [createName, setCreateName] = createSignal("");
 
@@ -211,11 +212,12 @@ export default function TopicsIndex() {
 
   async function loadPracticeVisibility() {
     if (isDiscoverOff()) return;
+    const version = ++visibilityGeneration;
     try {
       const profile = await profileApi.getProfile();
-      setPracticeVisibility(profile.practiceVisibility);
+      if (version === visibilityGeneration) setPracticeVisibility(profile.practiceVisibility);
     } catch {
-      setPracticeVisibility("private");
+      if (version === visibilityGeneration) setPracticeVisibility("private");
     }
   }
 
@@ -226,6 +228,8 @@ export default function TopicsIndex() {
         listGeneration++;
         progressGeneration++;
         discoveryGeneration++;
+        visibilityGeneration++;
+        setPracticeVisibility("private");
         setItems([]);
         setTopicProgress(new Map());
         setTopicHints(new Map());
@@ -238,7 +242,7 @@ export default function TopicsIndex() {
     },
   );
 
-  onCleanup(() => { listGeneration++; progressGeneration++; discoveryGeneration++; });
+  onCleanup(() => { listGeneration++; progressGeneration++; discoveryGeneration++; visibilityGeneration++; });
 
   async function enableTopicSharing() {
     setShareTopicsPending(true);
