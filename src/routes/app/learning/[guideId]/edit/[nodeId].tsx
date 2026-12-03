@@ -1,6 +1,6 @@
 import { Meta, Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
-import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, createSignal, Match, onCleanup, Show, Switch, untrack } from "solid-js";
 import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
 import { NodeContentEditor } from "../../../../../components/learning/editor/NodeContentEditor";
@@ -21,6 +21,7 @@ import {
 import { verifiesSavedContent } from "../../../../../lib/learning/content-save-verification";
 import { planContentSaveAttempt, type PendingContentSave } from "../../../../../lib/learning/content-save-attempt";
 import { learningEditPath, learningGuidePath, learningStructurePath } from "../../../../../lib/learning/paths";
+import { reconcileStudyTree } from "../../../../../lib/learning/reconcile-study-tree";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
 
@@ -35,6 +36,9 @@ export default function LearningNodeEditPage() {
   const [guide, setGuide] = createSignal<GuideResponse>();
   const [tree, setTree] = createSignal<TreeResponse>();
   const [content, setContent] = createSignal<NodeContentResponse>();
+  const [contentNodeId, setContentNodeId] = createSignal<string>();
+  const [contentLoading, setContentLoading] = createSignal(true);
+  const [contentError, setContentError] = createSignal<string>();
   const [recoverable, setRecoverable] = createSignal<{ id: string; title: string }[]>([]);
   const [error, setError] = createSignal<string>();
   const [structureError, setStructureError] = createSignal<string>();
@@ -51,10 +55,15 @@ export default function LearningNodeEditPage() {
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
   const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
   let generation = 0;
+  let workspaceGeneration = 0;
+  let workspaceAbort: AbortController | undefined;
+  let contentAbort: AbortController | undefined;
+  const matchesGuide = (g: string) => untrack(() => params.guideId === g);
+  const selectedContent = () => contentNodeId() === params.nodeId ? content() : undefined;
   let pendingSaveAttempt: PendingContentSave | undefined;
 
   function current(g: string, n: string, version: number) {
-    return generation === version && params.guideId === g && params.nodeId === n;
+    return generation === version && untrack(() => params.guideId === g && params.nodeId === n);
   }
 
   createEffect(
