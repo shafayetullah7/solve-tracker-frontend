@@ -6,6 +6,7 @@ import { useBeforeLeave } from "@solidjs/router";
 import type { ContentBlock, ReplaceNodeContentInput } from "../../../lib/api/modules/learning-guides.api";
 import { learningStudyPath } from "../../../lib/learning/paths";
 import { unreadableContentBlocks } from "../../../lib/learning/content-editor-safety";
+import { createCachedBlockSnapshot } from "../../../lib/learning/cached-block-snapshot";
 import { duplicateLearningBlock } from "../../../lib/learning/duplicate-learning-block";
 import { enableLegacyActivityResponse } from "../../../lib/learning/legacy-activity-upgrade";
 import { applyReadingFormat, type ReadingFormat } from "../../../lib/learning/reading-formatting";
@@ -152,7 +153,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   let nextKey = initialDraft.length;
   const readingEditors = new Map<number, HTMLTextAreaElement>();
   const [formatWarning, setFormatWarning] = createSignal("");
-  const [savedSnapshot, setSavedSnapshot] = createSignal(JSON.stringify(initialDraft));
+  const serializeBlocks = createCachedBlockSnapshot<DraftBlock>();
+  const [savedSnapshot, setSavedSnapshot] = createSignal(serializeBlocks(initialDraft));
   const [attemptedSnapshot, setAttemptedSnapshot] = createSignal("");
   const [saving, setSaving] = createSignal(false);
   const [preview, setPreview] = createSignal(false);
@@ -203,8 +205,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       setCopyStatus("Clipboard unavailable. Keep this editor open and copy the affected content manually.");
     }
   }
-  const snapshot = createMemo(() => JSON.stringify(blocks()));
-  const invalidActivity = () => {
+  const snapshot = createMemo(() => serializeBlocks(blocks()));
+  const invalidActivity = createMemo(() => {
     const identities = new Set<string>();
     return blocks().some((block) => {
       if (block.type !== "activity") return false;
@@ -214,15 +216,15 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       if (id) identities.add(id);
       return false;
     });
-  };
-  const invalidImage = () => blocks().some((block) => block.type === "image" && !isLearningImagePayload(block.payload));
-  const invalidDiagram = () => blocks().some((block) => block.type === "diagram" && !isDiagramPayload(block.payload));
-  const invalidMath = () => blocks().some((block) =>
+  });
+  const invalidImage = createMemo(() => blocks().some((block) => block.type === "image" && !isLearningImagePayload(block.payload)));
+  const invalidDiagram = createMemo(() => blocks().some((block) => block.type === "diagram" && !isDiagramPayload(block.payload)));
+  const invalidMath = createMemo(() => blocks().some((block) =>
     block.type === "math" &&
     (!block.payload.source.trim() || block.payload.source.length > 8000 ||
   // The control-character range is intentional: reject unsafe authored input.
   // eslint-disable-next-line no-control-regex
-      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(block.payload.source)));
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(block.payload.source))));
   const dirty = () => snapshot() !== savedSnapshot();
   const busy = () => saving() || props.savePending || Boolean(props.disabled) || unreadable.length > 0;
 
@@ -245,7 +247,8 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
   async function save() {
     if (busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()) return;
     const draft = blocks();
-    const submitted = JSON.stringify(draft);
+    // Reuse exactly the version that dirty detection validated.
+    const submitted = snapshot();
     setAttemptedSnapshot(submitted);
     setSaving(true);
     try {
