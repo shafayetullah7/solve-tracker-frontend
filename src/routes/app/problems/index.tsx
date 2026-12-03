@@ -346,11 +346,23 @@ export default function ProblemsIndex() {
         </div>
 
         <div class="p-4 sm:p-5">
+        <Show when={showingPreviousResults()}>
+          <div class="mb-4 rounded-control border border-line bg-surface-muted px-3 py-3 text-sm text-muted" role={listStatus() === "unavailable" ? "alert" : "status"}>
+            <Show when={listStatus() === "loading"} fallback={
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span>Could not update results: {listMessage()}. Showing the previous results, which may not match the selected filters.</span>
+                <Button variant="secondary" onClick={() => void loadList()}>Retry</Button>
+              </div>
+            }>
+              Updating results… The list below is from your previous filter and is temporarily read-only.
+            </Show>
+          </div>
+        </Show>
         <Switch>
-          <Match when={listStatus() === "loading" || listStatus() === "idle"}>
+          <Match when={(listStatus() === "loading" || listStatus() === "idle") && !hasListSnapshot()}>
             <LoadingPlaceholder variant="row" lines={3} />
           </Match>
-          <Match when={listStatus() === "unavailable"}>
+          <Match when={listStatus() === "unavailable" && !hasListSnapshot()}>
             <WorkspaceContentState inset kind="error" title="Could not load problems" description={listMessage()} actions={<><Button variant="secondary" onClick={() => void loadList()}>Try again</Button><Show when={hasActiveBrowseFilters(location.search)}><a class="ui-button" data-variant="ghost" href={browseClearHref()}>Clear filters</a></Show></>} />
           </Match>
           <Match
@@ -371,14 +383,14 @@ export default function ProblemsIndex() {
           >
             <WorkspaceContentState inset title="No problems match these filters." description="Try a different search or remove filters to see more problems." actions={<a class="ui-button" data-variant="secondary" href={browseClearHref()}>Clear filters</a>} />
           </Match>
-          <Match when={listStatus() === "ready" && listMeta().total > 0}>
-            <ul class="-mx-4 divide-y divide-line sm:-mx-5">
+          <Match when={(listStatus() === "ready" || showingPreviousResults()) && listMeta().total > 0}>
+            <ul class="-mx-4 divide-y divide-line sm:-mx-5" inert={showingPreviousResults()} aria-busy={listStatus() === "loading"}>
               <For each={items()}>
                 {(problem) => (
                   <ProblemLibraryRow
                     problem={problem}
                     statusPending={statusPendingId() === problem.id}
-                    actionsDisabled={statusPendingId() !== undefined}
+                    actionsDisabled={showingPreviousResults() || statusPendingId() !== undefined}
                     statusErrorMessage={
                       statusError()?.id === problem.id
                         ? statusError()!.message
@@ -393,19 +405,19 @@ export default function ProblemsIndex() {
 
             <div class="workspace-collection-footer mt-3">
               <p class="text-sm text-muted tabular-nums" role="status">
-                Page {listMeta().page} of {totalPages()} · {listMeta().total} results
+                {showingPreviousResults() ? "Previous results: " : ""}Page {listMeta().page} of {totalPages()} · {listMeta().total} results
               </p>
               <div class="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
-                  disabled={listMeta().page <= 1}
+                  disabled={showingPreviousResults() || listMeta().page <= 1}
                   onClick={() => setPage(listMeta().page - 1)}
                 >
                   Previous
                 </Button>
                 <Button
                   variant="secondary"
-                  disabled={listMeta().page >= totalPages()}
+                  disabled={showingPreviousResults() || listMeta().page >= totalPages()}
                   onClick={() => setPage(listMeta().page + 1)}
                 >
                   Next
