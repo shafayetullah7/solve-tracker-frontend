@@ -13,7 +13,6 @@ import type {
   createLearningGuidesApi,
   GuideListResponse,
   GuideResponse,
-  TreeResponse,
 } from "../../../lib/api/modules/learning-guides.api";
 import {
   libraryPageHref,
@@ -36,8 +35,7 @@ type GuideLibraryRow = {
   guide: GuideResponse;
   resumeHref: string;
   resumeLabel: "Continue" | "Open guide";
-  progress?: TreeResponse["progress"];
-  progressPending?: boolean;
+  progress: GuideListResponse["items"][number]["summary"]["progress"];
   nextTitle?: string;
   lastActivityAt?: string | null;
 };
@@ -87,39 +85,20 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     const body = await api.list(query, signal);
     if (signal.aborted) return;
 
-    // Limit enrichment concurrency until the API can return a library summary.
-    const rows: GuideLibraryRow[] = body.items.map((guide) => ({
-      guide,
-      resumeHref: learningGuidePath(guide.id),
-      resumeLabel: "Open guide",
-      progressPending: true,
-    }));
-    setItems(rows.slice());
+    const rows: GuideLibraryRow[] = body.items.map((guide) => {
+      const { href, label } = resumeHrefForGuide(guide.id, guide.summary.resumeNodeId, null);
+      return {
+        guide, resumeHref: href, resumeLabel: label,
+        progress: guide.summary.progress,
+        nextTitle: guide.summary.nextTitle ?? undefined,
+        lastActivityAt: guide.summary.lastActivityAt,
+      };
+    });
+    setItems(rows);
     setMeta(body.meta);
     setHasListSnapshot(true);
     setSnapshotStatus(query.status === "archived" ? "archived" : "active");
     setLoadStatus("ready");
-    for (let offset = 0; offset < body.items.length; offset += 4) {
-      if (signal.aborted) return;
-      const batch = await Promise.all(body.items.slice(offset, offset + 4).map(async (guide) => {
-        const [enrollmentResult, treeResult] = await Promise.allSettled([
-          api.enrollment(guide.id, signal),
-          api.tree(guide.id, signal),
-        ]);
-        const enrollment = enrollmentResult.status === "fulfilled" ? enrollmentResult.value : undefined;
-        const tree = treeResult.status === "fulfilled" ? treeResult.value : undefined;
-        const saved = enrollment?.resumeNodeId ?? null;
-        const resume = tree ? tree.nodes.find((node) => node.id === saved) : undefined;
-        const next = resume ?? tree?.nodes.find((node) => !node.completed && node.required) ?? tree?.nodes[0];
-        const resumeId = tree ? next?.id ?? null : saved;
-        const { href, label } = resumeHrefForGuide(guide.id, resumeId, null);
-        return { guide, resumeHref: href, resumeLabel: label, progress: tree?.progress, nextTitle: next?.title, lastActivityAt: enrollment?.lastActivityAt };
-      }));
-      if (signal.aborted) return;
-      rows.splice(offset, batch.length, ...batch);
-      setItems(rows.slice());
-    }
-    if (signal.aborted) return;
   }
 
   const [retryVersion, setRetryVersion] = createSignal(0);
@@ -284,7 +263,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                       </div>
                     </div>
                     <div class="space-y-2">
-                      <Show when={row.progress && row.progress.totalRequired > 0 && row.progress.percent !== null} fallback={<p class="text-xs text-muted">{row.progressPending ? "Loading progress…" : row.progress ? "No required steps yet" : "Progress unavailable"}</p>}>
+                      <Show when={row.progress && row.progress.totalRequired > 0 && row.progress.percent !== null} fallback={<p class="text-xs text-muted">{"No required steps yet"}</p>}>
                         <div class="flex flex-wrap justify-between gap-2 text-xs text-muted">
                           <span>{row.progress?.completedRequired} / {row.progress?.totalRequired} required steps</span>
                           <span class="font-semibold tabular-nums text-ink">{row.progress?.percent}%</span>
