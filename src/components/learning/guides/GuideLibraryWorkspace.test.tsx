@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { GuideLibraryWorkspace } from "./GuideLibraryWorkspace";
 
@@ -16,9 +16,9 @@ const guide = {
 };
 
 const routerMocks = vi.hoisted(() => ({
-  search: "",
   navigate: vi.fn(),
 }));
+const [routeSearch, setRouteSearch] = createSignal("");
 
 const apiMocks = vi.hoisted(() => ({
   list: vi.fn(),
@@ -30,7 +30,7 @@ const apiMocks = vi.hoisted(() => ({
 vi.mock("@solidjs/router", () => ({
   useLocation: () => ({
     pathname: "/app/learning",
-    search: routerMocks.search,
+    get search() { return routeSearch(); },
     hash: "",
     state: {},
     query: {},
@@ -51,7 +51,7 @@ function mockApi() {
 afterEach(cleanup);
 
 beforeEach(() => {
-  routerMocks.search = "";
+  setRouteSearch("");
   routerMocks.navigate.mockReset();
   apiMocks.list.mockReset().mockResolvedValue({
     items: [guide],
@@ -89,7 +89,7 @@ describe("GuideLibraryWorkspace", () => {
   });
 
   test("archived tab requests archived status", async () => {
-    routerMocks.search = "?status=archived";
+    setRouteSearch("?status=archived");
     const view = render(() => (
       <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
     ));
@@ -97,6 +97,41 @@ describe("GuideLibraryWorkspace", () => {
     await waitFor(() => expect(apiMocks.list).toHaveBeenCalled());
     expect(apiMocks.list.mock.calls.at(-1)?.[0]).toMatchObject({ status: "archived" });
     expect(view.getByRole("link", { name: "Archived" })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("retains previous cards without allowing actions while a new tab loads", async () => {
+    let finish: ((value: { items: typeof guide[]; meta: { page: number; pageSize: number; total: number } }) => void) | undefined;
+    const view = render(() => (
+      <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
+    ));
+    await waitFor(() => expect(view.getByRole("link", { name: "Algorithms" })).toBeInTheDocument());
+    apiMocks.list.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    setRouteSearch("?status=archived");
+    flush();
+    await waitFor(() => expect(apiMocks.list).toHaveBeenCalledTimes(2));
+    expect(view.getByText(/Previous results are temporarily read-only/)).toBeInTheDocument();
+    expect(view.getByRole("link", { name: "Algorithms" }).closest("ul")).toHaveAttribute("inert");
+    expect(view.getByRole("button", { name: "Archive" })).toBeDisabled();
+    const archivedGuide = { ...guide, id: "22222222-2222-4222-8222-222222222222", title: "Archived algorithms", archivedAt: "2026-01-03T00:00:00Z" };
+    finish?.({ items: [archivedGuide], meta: { page: 1, pageSize: 25, total: 1 } });
+    await waitFor(() => expect(view.getByRole("link", { name: "Archived algorithms" })).toBeInTheDocument());
+    expect(view.queryByRole("link", { name: "Algorithms" })).not.toBeInTheDocument();
+    expect(view.queryByText(/Previous results are temporarily read-only/)).not.toBeInTheDocument();
+    expect(view.getByRole("button", { name: "Unarchive" })).toBeEnabled();
+  });
+
+  test("failed filter refresh keeps old cards labeled stale and provides retry", async () => {
+    const view = render(() => (
+      <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
+    ));
+    await waitFor(() => expect(view.getByRole("link", { name: "Algorithms" })).toBeInTheDocument());
+    apiMocks.list.mockRejectedValueOnce(new Error("Offline"));
+    setRouteSearch("?status=archived");
+    flush();
+    await waitFor(() => expect(view.getByText(/Could not update guides: Offline/)).toBeInTheDocument());
+    expect(view.getByRole("link", { name: "Algorithms" })).toBeInTheDocument();
+    expect(view.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(view.getByRole("button", { name: "Archive" })).toBeDisabled();
   });
 
   test("archive calls lifecycle", async () => {
