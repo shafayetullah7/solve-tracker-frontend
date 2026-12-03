@@ -31,7 +31,7 @@ export function ProblemBlockPanel(props: {
     Boolean(
       props.guideId &&
         props.returnNodeId &&
-        url() &&
+        externalHref() &&
         resolution() === "unresolved",
     );
 
@@ -50,7 +50,7 @@ export function ProblemBlockPanel(props: {
             class="ui-button inline-flex items-center"
             data-variant="primary"
             href={problemNewFromStudy({
-              url: url(),
+              url: externalHref()!,
               title: label(),
               next: learningStudyPath(props.guideId!, props.returnNodeId!),
             })}
