@@ -5240,6 +5240,18 @@ export interface operations {
                             createdAt: string;
                             /** Format: date-time */
                             updatedAt: string;
+                            summary: {
+                                progress: {
+                                    completedRequired: number;
+                                    totalRequired: number;
+                                    percent: number | null;
+                                };
+                                /** Format: uuid */
+                                resumeNodeId: string | null;
+                                nextTitle: string | null;
+                                /** Format: date-time */
+                                lastActivityAt: string | null;
+                            };
                         }[];
                         meta: {
                             page: number;
