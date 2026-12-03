@@ -47,7 +47,8 @@ export function StudyShell(props: StudyShellProps) {
   const children = createMemo(() => props.nodes.filter((node) => node.parentId === props.node.id).sort((a, b) => a.position - b.position));
   const position = () => props.nodes.findIndex((node) => node.id === props.node.id) + 1;
   const manual = () => props.node.completionMode === completionMode.Manual;
-  const sectionSummary = createMemo(() => sectionProgress(props.nodes).get(props.node.id));
+  const progressByNode = createMemo(() => sectionProgress(props.nodes));
+  const sectionSummary = createMemo(() => progressByNode().get(props.node.id));
   const nextRequired = createMemo(() => chooseGuideNextStep(props.nodes, null));
   const guidance = () => {
     if (props.node.completed && props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
@@ -80,7 +81,7 @@ export function StudyShell(props: StudyShellProps) {
           </Show>
         </div>
         <nav aria-label="Guide steps" class="p-3">
-          <GuideOutline searchable guideId={props.guideId} nodes={props.nodes} currentNodeId={props.node.id} />
+          <GuideOutline searchable guideId={props.guideId} nodes={props.nodes} currentNodeId={props.node.id} progressByNode={progressByNode()} />
         </nav>
         </div>
       </aside>
