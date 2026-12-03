@@ -522,6 +522,7 @@ export default function ProfilePage() {
             oauthBanner={oauthAccountBanner()}
             onUnlink={() => void unlinkGoogle()}
             onSetPassword={() => setSetPasswordDialogOpen(true)}
+            onRequestEmailVerification={() => auth.authApi.requestEmailVerification()}
             onLinkGoogle={async password => {
               const url = await auth.authApi.startGoogleLink(password);
               window.location.assign(url);

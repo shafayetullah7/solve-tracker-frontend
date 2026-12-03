@@ -13,6 +13,7 @@ export type ProfileConnectedAccountsPanelProps = {
   onUnlink: () => void;
   onSetPassword: () => void;
   onLinkGoogle: (password: string) => Promise<void>;
+  onRequestEmailVerification: () => Promise<void>;
 };
 
 export function ProfileConnectedAccountsPanel(
@@ -22,6 +23,18 @@ export function ProfileConnectedAccountsPanel(
   const [linkPassword, setLinkPassword] = createSignal("");
   const [linkPending, setLinkPending] = createSignal(false);
   const [linkError, setLinkError] = createSignal<string>();
+  const [verificationStatus, setVerificationStatus] = createSignal<string>();
+  const [verificationPending, setVerificationPending] = createSignal(false);
+  async function requestVerification() {
+    if (verificationPending()) return;
+    setVerificationPending(true);
+    try {
+      await props.onRequestEmailVerification();
+      setVerificationStatus("Verification email requested. Open the message in this browser.");
+    } catch {
+      setVerificationStatus("Verification could not be sent. Please try again later.");
+    } finally { setVerificationPending(false); }
+  }
   async function link() {
     if (linkPending() || !linkPassword()) return;
     setLinkPending(true);
@@ -43,6 +56,18 @@ export function ProfileConnectedAccountsPanel(
             {message()}
           </p>
         )}
+      </Show>
+      <Show when={flags()?.emailVerified === false}>
+        <section class="mb-4 space-y-2 rounded-control border border-line p-4">
+          <p class="text-sm">Your email address has not been verified.</p>
+          <Button variant="secondary" disabled={verificationPending()}
+            onClick={() => void requestVerification()}>
+            {verificationPending() ? "Sending…" : "Verify my email"}
+          </Button>
+          <Show when={verificationStatus()}>{(status) =>
+            <p role="status" class="text-sm text-muted">{status()}</p>
+          }</Show>
+        </section>
       </Show>
       <Show
         when={flags()?.googleLinked}
