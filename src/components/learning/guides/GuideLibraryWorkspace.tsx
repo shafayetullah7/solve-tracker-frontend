@@ -63,6 +63,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
 
   const [loadStatus, setLoadStatus] = createSignal<LoadStatus>("idle");
   const [hasListSnapshot, setHasListSnapshot] = createSignal(false);
+  const [snapshotStatus, setSnapshotStatus] = createSignal<"active" | "archived">("active");
   const showingPreviousResults = () => hasListSnapshot() && items().length > 0 && loadStatus() !== "ready";
   const [items, setItems] = createSignal<GuideLibraryRow[]>([]);
   const [meta, setMeta] = createSignal<GuideListResponse["meta"] | undefined>();
@@ -96,6 +97,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     setItems(rows.slice());
     setMeta(body.meta);
     setHasListSnapshot(true);
+    setSnapshotStatus(query.status === "archived" ? "archived" : "active");
     setLoadStatus("ready");
     for (let offset = 0; offset < body.items.length; offset += 4) {
       if (signal.aborted) return;
@@ -194,6 +196,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   const pages = () => (meta() ? totalPages(meta()!) : 1);
   const currentPage = () => listQuery().page ?? 1;
   const statusTab = () => listQuery().status ?? "active";
+  const displayedStatusTab = () => showingPreviousResults() ? snapshotStatus() : statusTab();
 
   return (
     <div class="space-y-4">
@@ -293,7 +296,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                         <ProgressBar value={row.progress?.percent ?? 0} label="Required guide steps completed" />
                       </Show>
                     </div>
-                    <Show when={row.nextTitle && statusTab() === "active"}>
+                    <Show when={row.nextTitle && displayedStatusTab() === "active"}>
                       <div class="rounded-control bg-surface-muted px-3 py-3">
                         <p class="text-xs font-medium uppercase tracking-wide text-muted">Resume step</p>
                         <p class="mt-1 break-words text-sm font-medium">{row.nextTitle}</p>
@@ -301,10 +304,10 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                     </Show>
                     <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
                       <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
-                      <a class="ui-button" data-variant="primary" href={statusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{statusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
+                      <a class="ui-button" data-variant="primary" href={displayedStatusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{displayedStatusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
                       <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
-                      <Button type="button" variant="ghost" disabled={lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, statusTab() === "archived" ? "unarchive" : "archive")}>
-                        {lifecyclePendingId() === row.guide.id ? "Updating…" : statusTab() === "archived" ? "Unarchive" : "Archive"}
+                      <Button type="button" variant="ghost" disabled={lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, displayedStatusTab() === "archived" ? "unarchive" : "archive")}>
+                        {lifecyclePendingId() === row.guide.id ? "Updating…" : displayedStatusTab() === "archived" ? "Unarchive" : "Archive"}
                       </Button>
                     </div>
                   </li>
