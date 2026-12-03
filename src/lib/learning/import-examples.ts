@@ -1,7 +1,4 @@
-/** Copyable examples for the current learning-guide import formats. */
-export const markdownImportExample = "# Embedded Rust Foundations\n## Getting started\n### Microcontroller basics\n### Toolchain setup\n## Working with hardware\n### GPIO and digital signals\n#### Hands-on practice\n### Interrupts and timers\n## Review and next steps";
-
-/** JSON v1 supports content blocks; Markdown import only preserves headings. */
+/** Copyable structured portable JSON example for study-guide import. */
 export const jsonImportExample = JSON.stringify({
   "schemaVersion": 1,
   "title": "Embedded Rust Foundations",
