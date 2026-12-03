@@ -29,7 +29,7 @@ vi.mock("../../../../../lib/api/modules/learning-guides.api", () => ({
   }),
 }));
 vi.mock("../../../../../components/learning/LearningFeatureGate", () => ({
-  LearningFeatureGate: (props: { children: unknown }) => props.children,
+  LearningFeatureGate: (props: { children: unknown }) => <>{props.children}</>,
 }));
 vi.mock("../../../../../components/learning/study/StudyShell", () => ({
   StudyShell: (props: { node: NodeResponse; nodes: readonly NodeResponse[]; blocks: readonly unknown[]; contentLoading: boolean; onToggleComplete: () => void }) => {
@@ -41,7 +41,7 @@ vi.mock("../../../../../components/learning/study/StudyShell", () => ({
         <button onClick={() => setExpanded((value) => !value)}>Toggle curriculum</button>
         <span data-testid="expanded">{expanded() ? "expanded" : "collapsed"}</span>
         <span data-testid="step-content">{props.contentLoading ? "loading" : JSON.stringify(props.blocks)}</span>
-        <button onClick={props.onToggleComplete}>Mark complete</button>
+        <button onClick={() => props.onToggleComplete()}>Mark complete</button>
       </section>
     );
   },
