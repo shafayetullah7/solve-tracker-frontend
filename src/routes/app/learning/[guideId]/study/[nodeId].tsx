@@ -125,6 +125,16 @@ export default function LearningStudyPage() {
     }
   }
 
+  // Completion invalidates guide progress; returning to the tab may also refresh
+  // externally edited content. Neither action refetches unchanged guide metadata.
+  async function revalidateStudy(guideId: string, scope: "progress" | "focus") {
+    const pending: Promise<void>[] = [refreshGuideTree(guideId)];
+    if (scope === "focus" && !contentLoading() && !contentError()) {
+      pending.push(refreshVisibleContent(guideId, params.nodeId, contentGeneration));
+    }
+    await Promise.all(pending);
+  }
+
   createEffect(
     () => [auth.status(), params.guideId, retry()] as const,
     ([authStatus, guideId]) => {
@@ -201,8 +211,7 @@ export default function LearningStudyPage() {
         if (focusRefreshTimer) clearTimeout(focusRefreshTimer);
         focusRefreshTimer = setTimeout(() => {
           if (completePending() || notesUnsafe()) return;
-          void refreshGuideTree(params.guideId);
-          if (!contentLoading() && !contentError()) void refreshVisibleContent(params.guideId, params.nodeId, contentGeneration);
+          void revalidateStudy(params.guideId, "focus");
         }, 300);
       };
       window.addEventListener("focus", onFocus);
@@ -238,7 +247,7 @@ export default function LearningStudyPage() {
     try {
       await api.setNodeCompletion(guideId, nodeId, { complete: !current.completed, operationId: crypto.randomUUID() });
       if (!matchesGuide(guideId)) return;
-      await refreshGuideTree(guideId);
+      await revalidateStudy(guideId, "progress");
     } catch (cause: unknown) {
       if (matchesNode(guideId, nodeId))
         setError(cause instanceof Error ? cause.message : "Could not update completion.");
