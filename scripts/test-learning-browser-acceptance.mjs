@@ -265,7 +265,7 @@ async function run() {
     };
     page.on("request", onRequest);
     try {
-      await page.locator(".author-outline").getByRole("link", { name: "Content" }).last().click();
+      await page.locator(".author-outline").getByRole("button", { name: /New step/ }).first().click();
       await page.waitForURL(url => url.pathname.endsWith(`/edit/${nextNode.id}`));
       await page.getByRole("heading", { name: "New step", exact: true }).waitFor();
       assert.equal(await page.locator(".author-outline-scroll").getAttribute("data-phase-e-persist"), "author-outline",
