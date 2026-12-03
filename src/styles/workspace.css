@@ -349,12 +349,9 @@
 @layer components {
   .learning-context-title { flex: 1 1 12rem; overflow-wrap: anywhere; }
   .learning-context-actions { max-width: 100%; }
-  .learning-reading-size { min-height: 2.75rem; max-width: 100%; border-color: var(--workspace-control-line); }
   .outline-row[data-current="true"] { box-shadow: inset 2px 0 var(--color-brand); }
   .outline-row :is(a, button):focus-visible { outline: 2px solid var(--workspace-focus); outline-offset: -2px; }
   .study-prose { max-width: 76ch; }
-  .study-workspace[data-reading-size="large"] .study-prose { font-size: 1.25rem; line-height: 1.85; }
-  .study-workspace[data-reading-size="large"] .study-code pre { font-size: 1rem; }
   .study-code[data-wrap="true"] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .study-code pre:focus-visible { outline: 2px solid var(--workspace-focus); outline-offset: -2px; }
   .study-completion[data-completed="true"] { background: var(--color-success-soft); }
