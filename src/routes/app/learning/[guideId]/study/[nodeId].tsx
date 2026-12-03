@@ -41,6 +41,7 @@ export default function LearningStudyPage() {
   let contentAbort: AbortController | undefined;
   let resumeAbort: AbortController | undefined;
   let refreshAbort: AbortController | undefined;
+  let contentRefreshAbort: AbortController | undefined;
   let focusRefreshTimer: ReturnType<typeof setTimeout> | undefined;
   let workspaceGeneration = 0;
   let contentGeneration = 0;
@@ -105,6 +106,20 @@ export default function LearningStudyPage() {
     }
   }
 
+  async function refreshVisibleContent(guideId: string, nodeId: string, generation: number) {
+    contentRefreshAbort?.abort();
+    const controller = new AbortController();
+    contentRefreshAbort = controller;
+    try {
+      const row = await api.nodeContent(guideId, nodeId, controller.signal);
+      if (controller.signal.aborted || generation !== contentGeneration || params.guideId !== guideId || params.nodeId !== nodeId) return;
+      setContent(row);
+      setContentForNode(nodeId);
+    } catch {
+      // Keep the last successfully read content during a background refresh.
+    }
+  }
+
   createEffect(
     () => [auth.status(), params.guideId, retry()] as const,
     ([authStatus, guideId]) => {
@@ -112,6 +127,7 @@ export default function LearningStudyPage() {
       contentAbort?.abort();
       resumeAbort?.abort();
       refreshAbort?.abort();
+      contentRefreshAbort?.abort();
       workspaceGeneration++;
       if (authStatus !== "authenticated" || !guideId) {
         setGuide(undefined);
@@ -138,6 +154,7 @@ export default function LearningStudyPage() {
     () => [auth.status(), params.guideId, params.nodeId] as const,
     ([authStatus, guideId, nodeId]) => {
       contentAbort?.abort();
+      contentRefreshAbort?.abort();
       resumeAbort?.abort();
       contentGeneration++;
       setContent(undefined);
@@ -178,6 +195,7 @@ export default function LearningStudyPage() {
         focusRefreshTimer = setTimeout(() => {
           if (completePending() || notesUnsafe()) return;
           void refreshGuideTree(params.guideId);
+          if (!contentLoading() && !contentError()) void refreshVisibleContent(params.guideId, params.nodeId, contentGeneration);
         }, 300);
       };
       window.addEventListener("focus", onFocus);
@@ -193,6 +211,7 @@ export default function LearningStudyPage() {
     contentAbort?.abort();
     resumeAbort?.abort();
     refreshAbort?.abort();
+    contentRefreshAbort?.abort();
     if (focusRefreshTimer) clearTimeout(focusRefreshTimer);
   });
 
