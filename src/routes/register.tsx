@@ -68,14 +68,14 @@ export default function Register() {
     const pwd = password();
     try {
       const trimmedHandle = handle().trim();
-      await auth.authApi.register({
+      const pendingRegistration = await auth.authApi.register({
         name: name().trim(),
         email: email().trim(),
         password: pwd,
         ...(trimmedHandle ? { handle: trimmedHandle } : {}),
       });
       setPassword("");
-      navigate(`${paths.login()}?registered=1`);
+      navigate(`/verify-email?registrationId=${encodeURIComponent(pendingRegistration.registrationId)}`);
     } catch (error) {
       form.applyApiError(error);
       focusFirstInvalid(formEl);

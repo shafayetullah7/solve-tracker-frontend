@@ -15,7 +15,7 @@ export type ChangePasswordInput = JsonInput<operations["AuthController_changePas
 export type SetPasswordInput = JsonInput<operations["AuthController_setPassword"]>;
 type SessionJson =
   operations["AuthController_session"]["responses"][200]["content"]["application/json"];
-export type AccountFlags = SessionJson["account"];
+export type AccountFlags = SessionJson["account"] & { emailVerified?: boolean };
 export type AuthUser = SessionJson["user"];
 /** Session probe includes `account`; login/register/refresh return `{ user }` only. */
 export type SessionResponse = {
@@ -34,7 +34,8 @@ function parseAccount(value: unknown): AccountFlags | undefined {
     typeof value.hasPassword !== "boolean"
   )
     return undefined;
-  return { googleLinked: value.googleLinked, hasPassword: value.hasPassword };
+  return { googleLinked: value.googleLinked, hasPassword: value.hasPassword,
+    emailVerified: typeof value.emailVerified === "boolean" ? value.emailVerified : undefined };
 }
 
 function session(value: unknown): SessionResponse {
@@ -71,8 +72,35 @@ export function createAuthApi(client: ApiClient) {
       recoverAuth: false,
     });
   return {
-    async register(input: RegisterInput, signal?: AbortSignal) {
-      return session(await send("register", input, signal));
+    async register(input: RegisterInput, signal?: AbortSignal): Promise<{ registrationId: string }> {
+      const value = await send("register", input, signal);
+      if (!isRecord(value) || typeof value.registrationId !== "string")
+        throw new ApiError("contract", "Invalid registration response.");
+      return { registrationId: value.registrationId };
+    },
+    async verifyEmail(registrationId: string, token: string, signal?: AbortSignal): Promise<void> {
+      await client.request({ path: "/auth/verify-email", method: "POST",
+        body: { registrationId, token }, response: "empty", signal, recoverAuth: false });
+    },
+    async resendVerification(registrationId: string, signal?: AbortSignal): Promise<void> {
+      await client.request({ path: "/auth/resend-verification", method: "POST",
+        body: { registrationId }, response: "empty", signal, recoverAuth: false });
+    },
+    async requestEmailVerification(signal?: AbortSignal): Promise<void> {
+      await client.request({ path: "/auth/request-email-verification", method: "POST",
+        body: {}, response: "empty", signal, recoverAuth: false });
+    },
+    async verifyExistingEmail(registrationId: string, token: string, signal?: AbortSignal): Promise<void> {
+      await client.request({ path: "/auth/verify-existing-email", method: "POST",
+        body: { registrationId, token }, response: "empty", signal, recoverAuth: false });
+    },
+    async startGoogleLink(password: string): Promise<string> {
+      const value = await client.request({ path: "/auth/google/link/start",
+        method: "POST", body: { password }, recoverAuth: false });
+      if (!isRecord(value) || typeof value.authorizationUrl !== "string" ||
+        !value.authorizationUrl.startsWith("https://accounts.google.com/"))
+        throw new ApiError("contract", "Invalid Google authorization URL.");
+      return value.authorizationUrl;
     },
     async login(input: LoginInput, signal?: AbortSignal) {
       return session(await send("login", input, signal));

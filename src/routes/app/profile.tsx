@@ -522,6 +522,10 @@ export default function ProfilePage() {
             oauthBanner={oauthAccountBanner()}
             onUnlink={() => void unlinkGoogle()}
             onSetPassword={() => setSetPasswordDialogOpen(true)}
+            onLinkGoogle={async password => {
+              const url = await auth.authApi.startGoogleLink(password);
+              window.location.assign(url);
+            }}
           />
           <Show when={accountActionError()}>
             <FormAlert variant="error">{accountActionError()}</FormAlert>

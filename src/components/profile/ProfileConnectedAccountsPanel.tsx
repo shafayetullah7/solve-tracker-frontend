@@ -1,5 +1,5 @@
-import { Show } from "solid-js";
-import { googleOAuthLinkHref, isGoogleOAuthEnabled } from "../../lib/auth/google-oauth";
+import { Show, createSignal } from "solid-js";
+import { isGoogleOAuthEnabled } from "../../lib/auth/google-oauth";
 import { GOOGLE_PRACTICE_LOGOUT_NOTE } from "../../lib/auth/oauth-error-copy";
 import type { AccountFlags } from "../../lib/api/modules/auth.api";
 import { IconGoogle } from "../../icons/IconGoogle";
@@ -12,12 +12,23 @@ export type ProfileConnectedAccountsPanelProps = {
   oauthBanner?: string;
   onUnlink: () => void;
   onSetPassword: () => void;
+  onLinkGoogle: (password: string) => Promise<void>;
 };
 
 export function ProfileConnectedAccountsPanel(
   props: ProfileConnectedAccountsPanelProps,
 ) {
   const flags = () => props.account();
+  const [linkPassword, setLinkPassword] = createSignal("");
+  const [linkPending, setLinkPending] = createSignal(false);
+  const [linkError, setLinkError] = createSignal<string>();
+  async function link() {
+    if (linkPending() || !linkPassword()) return;
+    setLinkPending(true);
+    setLinkError(undefined);
+    try { await props.onLinkGoogle(linkPassword()); }
+    catch { setLinkError("Verify your email and password before linking Google."); setLinkPending(false); }
+  }
   const googleEnabled = isGoogleOAuthEnabled();
 
   return (
@@ -37,14 +48,20 @@ export function ProfileConnectedAccountsPanel(
         when={flags()?.googleLinked}
         fallback={
           <Show when={googleEnabled}>
-            <a
-              class="ui-button inline-flex items-center justify-center gap-2.5 no-underline"
-              data-variant="secondary"
-              href={googleOAuthLinkHref()}
-            >
-              <IconGoogle class="size-5 shrink-0" />
-              Link Google account
-            </a>
+            <div class="space-y-3">
+              <label class="block text-sm font-medium" for="google-link-password">Confirm your password to link Google</label>
+              <input id="google-link-password" class="ui-field" type="password"
+                autocomplete="current-password" value={linkPassword()}
+                onInput={e => setLinkPassword(e.currentTarget.value)} />
+              <Show when={linkError()}>{(value) =>
+                <p role="alert" class="text-sm text-danger">{value()}</p>
+              }</Show>
+              <Button variant="secondary" disabled={linkPending() || !linkPassword()}
+                onClick={() => void link()}>
+                <IconGoogle class="size-5 shrink-0" />
+                {linkPending() ? "Connecting…" : "Link Google account"}
+              </Button>
+            </div>
           </Show>
         }
       >

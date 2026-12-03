@@ -8,7 +8,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   OAUTH_EMAIL_UNVERIFIED:
     "Your Google email must be verified before signing in here.",
   OAUTH_ACCOUNT_CONFLICT:
-    "This Google account could not be linked. Try email sign-in or contact support.",
+    "An account already uses this email. Sign in with your password, verify your email, and explicitly link Google from your profile.",
   OAUTH_MISCONFIGURED:
     "Google sign-in is not available right now. Use email and password.",
   OAUTH_DISABLED:
