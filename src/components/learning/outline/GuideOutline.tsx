@@ -129,10 +129,10 @@ export function GuideOutline(props: GuideOutlineProps) {
 
   createEffect(() => props.guideId, () => { setOverrides(new Map()); setQuery(""); });
   createEffect(
-    () => [props.currentNodeId, props.nodes] as const,
-    ([id, nodes]) => {
+    () => [props.guideId, props.currentNodeId] as const,
+    ([, id]) => {
       if (!id) return;
-      const byId = new Map(nodes.map((node) => [node.id, node]));
+      const byId = new Map(props.nodes.map((node) => [node.id, node]));
       const seen = new Set<string>();
       let parent = byId.get(id)?.parentId;
       const path: string[] = [];
