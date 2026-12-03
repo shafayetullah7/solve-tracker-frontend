@@ -114,8 +114,9 @@ describe("auth-gated page loads", () => {
     mocks.topicsList.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
     const input = view.container.querySelector("#topic-create-name") as HTMLInputElement;
     fireEvent.input(input, { target: { value: "Trees" } });
-    fireEvent.submit(input.closest("form")!);
-    await vi.waitFor(() => expect(mocks.topicCreate).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(input).toHaveValue("Trees"));
+    fireEvent.click(view.getByRole("button", { name: "Create topic" }));
+    await vi.waitFor(() => expect(mocks.topicCreate).toHaveBeenCalledWith({ name: "Trees" }));
     await vi.waitFor(() => expect(mocks.topicsList).toHaveBeenCalledTimes(2));
     expect(view.getByText("Arrays")).toBeInTheDocument();
     expect(view.getByText(/Updating topics/)).toBeInTheDocument();
