@@ -85,6 +85,22 @@ describe("auth-gated page loads", () => {
     expect(mocks.progressSummaries).toHaveBeenCalledTimes(1);
   });
 
+  test("topics ignores an in-flight list response after authentication is lost", async () => {
+    let finish: ((value: { items: { id: string; name: string }[]; meta: { total: number } }) => void) | undefined;
+    mocks.topicsList.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const setStatus = fakeAuth("authenticated");
+    const view = render(() => <TopicsIndex />);
+    await vi.waitFor(() => expect(mocks.topicsList).toHaveBeenCalledTimes(1));
+
+    setStatus("checking");
+    flush();
+    finish?.({ items: [{ id: "topic-old", name: "Private stale topic" }], meta: { total: 1 } });
+    await Promise.resolve();
+    flush();
+
+    expect(view.queryByText("Private stale topic")).not.toBeInTheDocument();
+  });
+
   test("topics loads immediately when the seed is already authenticated", async () => {
     fakeAuth("authenticated");
     render(() => <TopicsIndex />);
