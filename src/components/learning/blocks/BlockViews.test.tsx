@@ -74,6 +74,34 @@ describe("BlockList", () => {
     expect(container.querySelector("script")).toBeNull();
   });
 
+  test("does not render unsafe resource or judge anchors from legacy content", () => {
+    const blocks = [
+      {
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        position: 0,
+        type: "link" as const,
+        payload: { url: "javascript:alert(1)", label: "Bad link" },
+        schemaVersion: 1,
+      },
+      {
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        position: 1,
+        type: "problem" as const,
+        payload: { url: "data:text/html,<svg onload=alert(1)>", label: "Bad judge" },
+        schemaVersion: 1,
+        problemResolution: "unresolved" as const,
+      },
+    ];
+    const { container } = renderWithCatalog(() => (
+      <BlockList blocks={blocks} guideId={guideId} returnNodeId={nodeId} />
+    ));
+    expect(container.querySelector('a[href^="javascript:"],a[href^="data:"]')).toBeNull();
+    expect(container.textContent).toContain("Resource link unavailable");
+    expect(container.textContent).not.toContain("Open on judge");
+    expect(container.textContent).not.toContain("Add to library");
+    expect(container.querySelector("svg[onload],script,iframe")).toBeNull();
+  });
+
   test("unresolved problem block offers add to library with prefill", () => {
     const { getByRole } = renderWithCatalog(() => (
       <BlockList
