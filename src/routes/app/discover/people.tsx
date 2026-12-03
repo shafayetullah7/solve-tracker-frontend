@@ -1,5 +1,5 @@
 import { useSearchParams } from "@solidjs/router";
-import { createEffect, createSignal, For, Match, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, Show, Switch } from "solid-js";
 import { DiscoverPersonRow } from "../../../components/discover/DiscoverPersonRow";
 import { FormAlert } from "../../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
@@ -78,15 +78,22 @@ export default function DiscoverPeoplePage() {
           <option value="following">{discoverCopy("people.filters.following")}</option>
         </select>
       </div>
+      <Show when={showingPreviousResults()}>
+        <p role={status() === "error" ? "alert" : "status"} class="rounded-control border border-line bg-surface-muted px-3 py-3 text-sm text-muted">
+          {status() === "error" ? `Could not update people: ${error()}. Showing previous results.` : "Updating people… Previous results are temporarily read-only."}
+        </p>
+      </Show>
       <Switch>
-        <Match when={status() === "loading"}>
+        <Match when={status() === "loading" && !data()}>
           <LoadingPlaceholder lines={5} />
         </Match>
-        <Match when={status() === "error"}>
+        <Match when={status() === "error" && !data()}>
           <FormAlert variant="error">{error()}</FormAlert>
         </Match>
-        <Match when={status() === "ready"}>
-          <For each={data()?.items ?? []}>{(person) => <DiscoverPersonRow person={person} />}</For>
+        <Match when={status() === "ready" || showingPreviousResults()}>
+          <div inert={showingPreviousResults()} aria-busy={status() === "loading"}>
+            <For each={data()?.items ?? []}>{(person) => <DiscoverPersonRow person={person} />}</For>
+          </div>
         </Match>
       </Switch>
     </div>
