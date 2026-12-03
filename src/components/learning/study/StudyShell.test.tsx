@@ -130,7 +130,7 @@ describe("StudyShell", () => {
     expect(view.container.querySelector(".study-workspace")).toBe(shell);
     expect(screen.getByPlaceholderText("Search curriculum…")).toBe(input);
     expect(input.value).toBe("Timers");
-    expect(screen.getByRole("link", { name: /Timers/ })).toHaveAttribute("aria-current", "page");
+    expect(view.container.querySelector(".study-curriculum a[aria-current=page]")).toHaveAttribute("href", learningStudyPath(guideId, next.id));
   });
 
   test("keeps content available after resume persistence fails", () => {
