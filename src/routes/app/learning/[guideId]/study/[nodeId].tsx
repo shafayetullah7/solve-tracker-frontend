@@ -129,6 +129,8 @@ export default function LearningStudyPage() {
       refreshAbort?.abort();
       contentRefreshAbort?.abort();
       workspaceGeneration++;
+      setCompletePending(false);
+      setError(undefined);
       if (authStatus !== "authenticated" || !guideId) {
         setGuide(undefined);
         setTree(undefined);
