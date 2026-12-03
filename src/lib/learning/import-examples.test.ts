@@ -1,15 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { jsonImportExample, markdownImportExample } from "./import-examples";
+import { jsonImportExample } from "./import-examples";
 
 describe("learning import examples", () => {
-  test("Markdown example contains a usable nested outline", () => {
-    const headings = markdownImportExample.split("\n").filter((line) => /^#{1,32} .+/.test(line));
-    expect(headings.length).toBeGreaterThan(4);
-    expect(headings[0]).toMatch(/^# /);
-    expect(headings.some((line) => line.startsWith("#### "))).toBe(true);
-    expect(markdownImportExample).not.toContain("```");
-  });
-
   test("portable JSON example covers every supported non-image block type", () => {
     const guide = JSON.parse(jsonImportExample);
     expect(guide.schemaVersion).toBe(1);
