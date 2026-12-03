@@ -406,6 +406,44 @@ async function run() {
     assert.equal(importedTree.nodes.length, exported.nodes.length);
   });
 
+  await check("50-guide library loads summaries without per-guide API requests", async () => {
+    const before = await jsonApi(page, "/learning/guides?status=active&page=1&pageSize=100");
+    assert.equal(before.meta.total, 2, "expected original and imported guide test fixtures");
+    for (let index = before.meta.total; index < 50; index++) {
+      const response = await page.context().request.post(base + "/api/learning/guides", {
+        headers: { Origin: base, "X-Requested-With": "practice" },
+        data: {
+          title: "Browser summary fixture " + String(index + 1).padStart(2, "0"),
+          description: "Disposable performance acceptance fixture",
+          operationId: randomUUID(),
+        },
+      });
+      assert.equal(response.status(), 201, "guide fixture creation failed: " + await response.text());
+    }
+    const requestPaths = [];
+    const observe = request => {
+      const pathname = new URL(request.url()).pathname;
+      if (pathname.startsWith("/api/")) requestPaths.push(pathname);
+    };
+    page.on("request", observe);
+    try {
+      await page.goto(base + "/app/learning?pageSize=50");
+      await page.locator(".workspace-guide-grid > li").first().waitFor();
+      await page.waitForLoadState("networkidle");
+      assert.equal(await page.locator(".workspace-guide-grid > li").count(), 50);
+      const listed = requestPaths.filter(path => path === "/api/learning/guides");
+      const enrichment = requestPaths.filter(path =>
+        /\/api\/learning\/guides\/[0-9a-f-]{36}\/(tree|enrollment)$/.test(path));
+      assert.equal(listed.length, 1, "expected one paginated guide-list request");
+      assert.deepEqual(enrichment, [], "per-guide enrollment/tree fetch reintroduced");
+      assert.ok(await page.getByText("Borrowing and ownership").count() >= 1,
+        "enriched resume step was not rendered");
+      console.log("Phase 1 browser 50-guide library API request count: " + requestPaths.length);
+    } finally {
+      page.off("request", observe);
+    }
+  });
+
   await check("light, dark and system appearance persist in the browser", async () => {
     await page.goto(base + `/app/learning/${guideId}`);
     await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
