@@ -2,6 +2,7 @@ import { useSearchParams } from "@solidjs/router";
 import { createEffect, createSignal, For, Match, Show, Switch } from "solid-js";
 import { DiscoverPersonRow } from "../../../components/discover/DiscoverPersonRow";
 import { FormAlert } from "../../../components/ui/FormAlert";
+import { Button } from "../../../components/ui/Button";
 import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../lib/auth/context";
 import { discoverCopy } from "../../../lib/discover/copy";
@@ -22,6 +23,7 @@ export default function DiscoverPeoplePage() {
   const [status, setStatus] = createSignal<Status>("idle");
   const [data, setData] = createSignal<DiscoverPeopleListResponse | undefined>();
   const [error, setError] = createSignal<string | undefined>();
+  const [retry, setRetry] = createSignal(0);
   let generation = 0;
   const showingPreviousResults = () => Boolean(data()) && status() !== "ready";
 
@@ -29,7 +31,7 @@ export default function DiscoverPeoplePage() {
     (params.rail as PeoplePageRail | undefined) ?? "peers";
 
   createEffect(
-    () => [auth.status(), params.rail, params.page, params.goal, params.platform, params.topic, params.active] as const,
+    () => [auth.status(), params.rail, params.page, params.goal, params.platform, params.topic, params.active, retry()] as const,
     ([authStatus, railParam, pageParam, goalParam, platform, topic, active]) => {
       const version = ++generation;
       if (authStatus !== "authenticated") {
@@ -79,16 +81,17 @@ export default function DiscoverPeoplePage() {
         </select>
       </div>
       <Show when={showingPreviousResults()}>
-        <p role={status() === "error" ? "alert" : "status"} class="rounded-control border border-line bg-surface-muted px-3 py-3 text-sm text-muted">
-          {status() === "error" ? `Could not update people: ${error()}. Showing previous results.` : "Updating people… Previous results are temporarily read-only."}
-        </p>
+        <div role={status() === "error" ? "alert" : "status"} class="flex flex-wrap items-center gap-3 rounded-control border border-line bg-surface-muted px-3 py-3 text-sm text-muted">
+          <span>{status() === "error" ? `Could not update people: ${error()}. Showing previous results.` : "Updating people… Previous results are temporarily read-only."}</span>
+          <Show when={status() === "error"}><Button variant="secondary" onClick={() => setRetry((v) => v + 1)}>Retry</Button></Show>
+        </div>
       </Show>
       <Switch>
         <Match when={status() === "loading" && !data()}>
           <LoadingPlaceholder lines={5} />
         </Match>
         <Match when={status() === "error" && !data()}>
-          <FormAlert variant="error">{error()}</FormAlert>
+          <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setRetry((v) => v + 1)}>Retry</Button></div>
         </Match>
         <Match when={status() === "ready" || showingPreviousResults()}>
           <div inert={showingPreviousResults()} aria-busy={status() === "loading"}>
