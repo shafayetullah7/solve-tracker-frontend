@@ -133,6 +133,37 @@ describe("StudyShell", () => {
     expect(view.container.querySelector(".study-curriculum a[aria-current=page]")).toHaveAttribute("href", learningStudyPath(guideId, next.id));
   });
 
+  test("retains curriculum scroll and outline state when selecting another step", async () => {
+    const [current, setCurrent] = createSignal(root);
+    const view = render(() => (
+      <StudyShell
+        guideId={guideId}
+        client={{ request: async () => ({ nodeId: root.id, body: "", revision: "0", updatedAt: null }) }}
+        guideTitle="Embedded foundations"
+        node={current()}
+        nodes={[root, next]}
+        blocks={[]}
+        contentRevision="1"
+        progress={{ totalRequired: 2, completedRequired: 0, percent: 0 }}
+        contentLoading={false}
+        completePending={false}
+        onToggleComplete={() => undefined}
+      />
+    ));
+    const scrollPane = view.container.querySelector(".study-curriculum-scroll") as HTMLElement;
+    scrollPane.scrollTop = 245;
+    fireEvent.click(screen.getByRole("button", { name: "Hide outline" }));
+    await flush();
+    expect(view.container.querySelector(".study-workspace")).toHaveAttribute("data-outline", "collapsed");
+
+    setCurrent(next);
+    await flush();
+    expect(view.container.querySelector(".study-curriculum-scroll")).toBe(scrollPane);
+    expect(scrollPane.scrollTop).toBe(245);
+    expect(view.container.querySelector(".study-workspace")).toHaveAttribute("data-outline", "collapsed");
+    expect(screen.getByRole("heading", { name: "Timers", level: 1 })).toBeInTheDocument();
+  });
+
   test("keeps content available after resume persistence fails", () => {
     renderStudy({ resumeWarning: "Reading position could not be saved." });
     expect(screen.getByText("Reading position could not be saved.")).toBeInTheDocument();
