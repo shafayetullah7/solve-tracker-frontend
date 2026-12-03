@@ -384,7 +384,7 @@ export default function ProblemsIndex() {
             <WorkspaceContentState inset title="No problems match these filters." description="Try a different search or remove filters to see more problems." actions={<a class="ui-button" data-variant="secondary" href={browseClearHref()}>Clear filters</a>} />
           </Match>
           <Match when={(listStatus() === "ready" || showingPreviousResults()) && listMeta().total > 0}>
-            <ul class="-mx-4 divide-y divide-line sm:-mx-5" inert={showingPreviousResults()} aria-busy={listStatus() === "loading"}>
+            <ul class="-mx-4 divide-y divide-line sm:-mx-5" inert={showingPreviousResults()} aria-busy={listStatus() === "loading" ? "true" : "false"}>
               <For each={items()}>
                 {(problem) => (
                   <ProblemLibraryRow
