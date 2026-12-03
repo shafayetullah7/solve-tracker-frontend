@@ -3,7 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  auth: { status: () => "authenticated", productClient: {} },
+  auth: { status: (): string => "authenticated", productClient: {} },
   list: vi.fn(),
   setStatus: vi.fn(),
   topics: vi.fn(),
