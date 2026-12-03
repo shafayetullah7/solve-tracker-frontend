@@ -101,6 +101,8 @@ export default function TopicsIndex() {
   >();
   const [listStatus, setListStatus] = createSignal<ListStatus>("idle");
   const [listMessage, setListMessage] = createSignal<string | undefined>();
+  const [hasLoadedList, setHasLoadedList] = createSignal(false);
+  const [listRefreshing, setListRefreshing] = createSignal(false);
   const [truncatedTotal, setTruncatedTotal] = createSignal(false);
   const [sortMode, setSortMode] = createSignal<DashboardTopicSortMode>("default");
   let listGeneration = 0;
@@ -182,19 +184,26 @@ export default function TopicsIndex() {
 
   async function loadList() {
     const version = ++listGeneration;
-    setListStatus("loading");
+    const retain = hasLoadedList();
+    if (retain) setListRefreshing(true);
+    else setListStatus("loading");
     setListMessage(undefined);
     try {
       const result = await api.list({ page: 1, pageSize: 100 });
       if (version !== listGeneration) return;
       setItems(result.items);
       setTruncatedTotal(result.meta.total > result.items.length);
+      setHasLoadedList(true);
       setListStatus("ready");
     } catch (error) {
       if (version !== listGeneration) return;
-      setItems([]);
-      setListStatus("unavailable");
+      if (!retain) {
+        setItems([]);
+        setListStatus("unavailable");
+      }
       setListMessage(topicFormMessage(error));
+    } finally {
+      if (version === listGeneration) setListRefreshing(false);
     }
   }
 
@@ -235,6 +244,9 @@ export default function TopicsIndex() {
         setTopicHints(new Map());
         setShareStatsByTopic(new Map());
         setListStatus("idle");
+        setHasLoadedList(false);
+        setListRefreshing(false);
+        setListMessage(undefined);
         return;
       }
       void refreshTopics({ progress: true, discovery: true });
