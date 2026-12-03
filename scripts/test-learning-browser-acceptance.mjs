@@ -457,7 +457,7 @@ async function run() {
       await page.waitForLoadState("networkidle");
       const guideLists = requests.filter(path => path === "/api/learning/guides");
       const enrichment = requests.filter(path =>
-        /\\/api\\/learning\\/guides\\/[0-9a-f-]{36}\\/(tree|enrollment)$/.test(path));
+        /\/api\/learning\/guides\/[0-9a-f-]{36}\/(tree|enrollment)$/.test(path));
       assert.equal(guideLists.length, 1, "dashboard should request one compact guide list");
       assert.deepEqual(enrichment, [], "dashboard must not fetch per-guide trees or enrollments");
       console.log("Phase 2 browser dashboard API request count: " + requests.length);
