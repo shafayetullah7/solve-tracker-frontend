@@ -22,40 +22,43 @@ export default function DiscoverPeoplePage() {
   const [status, setStatus] = createSignal<Status>("idle");
   const [data, setData] = createSignal<DiscoverPeopleListResponse | undefined>();
   const [error, setError] = createSignal<string | undefined>();
+  let generation = 0;
+  const showingPreviousResults = () => Boolean(data()) && status() !== "ready";
 
   const rail = (): PeoplePageRail =>
     (params.rail as PeoplePageRail | undefined) ?? "peers";
 
   createEffect(
     () => [auth.status(), params.rail, params.page, params.goal, params.platform, params.topic, params.active] as const,
-    () => {
-    if (auth.status() !== "authenticated") return;
-    setStatus("loading");
-    const page = Number(params.page ?? 1) || 1;
-    const goalParam = params.goal;
-    void api
-      .listPeople({
-        rail: rail(),
+    ([authStatus, railParam, pageParam, goalParam, platform, topic, active]) => {
+      const version = ++generation;
+      if (authStatus !== "authenticated") {
+        setData(undefined);
+        setStatus("idle");
+        setError(undefined);
+        return;
+      }
+      setStatus("loading");
+      setError(undefined);
+      const page = Number(pageParam ?? 1) || 1;
+      void api.listPeople({
+        rail: (railParam as PeoplePageRail | undefined) ?? "peers",
         page,
-        goal:
-          goalParam === "interview" ||
-          goalParam === "contests" ||
-          goalParam === "fundamentals" ||
-          goalParam === "coaching"
-            ? goalParam
-            : undefined,
-        platform: params.platform as DiscoverPeopleQuery["platform"],
-        topic: params.topic as string | undefined,
-        active: params.active === "true" ? "true" : undefined,
-      })
-      .then((res) => {
+        goal: goalParam === "interview" || goalParam === "contests" ||
+          goalParam === "fundamentals" || goalParam === "coaching" ? goalParam : undefined,
+        platform: platform as DiscoverPeopleQuery["platform"],
+        topic: topic as string | undefined,
+        active: active === "true" ? "true" : undefined,
+      }).then((res) => {
+        if (version !== generation) return;
         setData(res);
         setStatus("ready");
-      })
-      .catch((err: unknown) => {
+      }).catch((err: unknown) => {
+        if (version !== generation) return;
         setError(err instanceof Error ? err.message : "Could not load people.");
         setStatus("error");
       });
+      return () => { generation++; };
     },
   );
 
