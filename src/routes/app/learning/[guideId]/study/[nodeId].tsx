@@ -178,9 +178,9 @@ export default function LearningStudyPage() {
   // Record the new reading position once both node content and the guide tree are available.
   let resumeVisit = -1;
   createEffect(
-    () => [auth.status(), params.guideId, params.nodeId, contentForNode(), tree()?.structureRevision] as const,
-    ([authStatus, guideId, nodeId, loadedNodeId, revision]) => {
-      if (authStatus !== "authenticated" || !guideId || !nodeId || loadedNodeId !== nodeId || !revision || !node()) return;
+    () => [auth.status(), params.guideId, params.nodeId, contentForNode(), tree()?.structureRevision, Boolean(node())] as const,
+    ([authStatus, guideId, nodeId, loadedNodeId, revision, nodeExists]) => {
+      if (authStatus !== "authenticated" || !guideId || !nodeId || loadedNodeId !== nodeId || !revision || !nodeExists) return;
       if (resumeVisit === contentGeneration) return;
       resumeVisit = contentGeneration;
       const controller = contentAbort;
