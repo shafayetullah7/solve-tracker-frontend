@@ -134,6 +134,30 @@ describe("GuideLibraryWorkspace", () => {
     expect(view.container.querySelector("ul button")).toBeDisabled();
   });
 
+  test("successful archive schedules exactly one list revalidation", async () => {
+    const view = render(() => (
+      <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
+    ));
+    await waitFor(() => expect(view.getByRole("button", { name: "Archive" })).toBeInTheDocument());
+    await fireEvent.click(view.getByRole("button", { name: "Archive" }));
+    await waitFor(() => expect(apiMocks.lifecycle).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(apiMocks.list).toHaveBeenCalledTimes(2));
+    await flush();
+    expect(apiMocks.list).toHaveBeenCalledTimes(2);
+  });
+
+  test("failed archive keeps the current list without issuing another list request", async () => {
+    apiMocks.lifecycle.mockRejectedValueOnce(new Error("Update rejected"));
+    const view = render(() => (
+      <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
+    ));
+    await waitFor(() => expect(view.getByRole("button", { name: "Archive" })).toBeInTheDocument());
+    await fireEvent.click(view.getByRole("button", { name: "Archive" }));
+    await waitFor(() => expect(view.getByText("Update rejected")).toBeInTheDocument());
+    expect(apiMocks.list).toHaveBeenCalledTimes(1);
+    expect(view.getByRole("link", { name: "Algorithms" })).toBeInTheDocument();
+  });
+
   test("archive calls lifecycle", async () => {
     const view = render(() => (
       <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
