@@ -25,6 +25,8 @@ export type StudyShellProps = {
   contentRevision: string;
   progress: TreeResponse["progress"];
   contentLoading: boolean;
+  contentError?: string;
+  onRetryContent?: () => void;
   completePending: boolean;
   onToggleComplete: () => void;
   error?: string;
@@ -116,8 +118,18 @@ export function StudyShell(props: StudyShellProps) {
               <p class="text-xs tabular-nums text-muted">This section: {sectionSummary()!.completed} of {sectionSummary()!.total} required steps completed, including nested steps.</p>
             </Show>
           </section>
+          <Show when={props.contentError}>
+            {(message) => (
+              <div role="alert" class="space-y-2 rounded-control border border-line bg-surface-muted p-4">
+                <p class="text-sm text-danger">{message()}</p>
+                <Show when={props.onRetryContent}>
+                  <Button variant="secondary" onClick={() => props.onRetryContent?.()}>Retry step content</Button>
+                </Show>
+              </div>
+            )}
+          </Show>
           <Show when={!props.contentLoading} fallback={<LoadingPlaceholder variant="block" />}>
-            <Show when={props.blocks.length > 0 || children().length === 0}>
+            <Show when={!props.contentError && (props.blocks.length > 0 || children().length === 0)}>
               <BlockList blocks={props.blocks} guideId={props.guideId} returnNodeId={props.node.id} contentRevision={props.contentRevision} client={props.client} />
             </Show>
             <Show when={children().length > 0}>
@@ -129,7 +141,9 @@ export function StudyShell(props: StudyShellProps) {
               </section>
             </Show>
           </Show>
-          <PrivateNodeNotes guideId={props.guideId} nodeId={props.node.id} client={props.client} onDirtyChange={props.onNotesDirtyChange} />
+          <Show when={props.node.id} keyed>
+            {(nodeId) => <PrivateNodeNotes guideId={props.guideId} nodeId={nodeId} client={props.client} onDirtyChange={props.onNotesDirtyChange} />}
+          </Show>
           <footer class="space-y-4 border-t border-line pt-6">
             <Show when={props.error}><p class="text-sm text-danger" role="alert">{props.error}</p></Show>
             <Show when={manual()}>
