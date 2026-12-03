@@ -115,6 +115,47 @@ describe("GuideOutline", () => {
     expect(view.getByRole("button", { name: "Expand Level one — root" })).toBeInTheDocument();
   });
 
+  test("global expand/collapse preserves individual branch toggles", async () => {
+    const nodes = fourLevelTree("Leaf step");
+    const view = render(() => <GuideOutline guideId={guideId} nodes={nodes} />);
+    fireEvent.click(view.getByRole("button", { name: "Expand all" }));
+    await flush();
+    expect(view.getByText("Leaf step")).toBeInTheDocument();
+
+    fireEvent.click(view.getByRole("button", { name: "Collapse Level one — root" }));
+    await flush();
+    expect(view.queryByText("Leaf step")).not.toBeInTheDocument();
+
+    fireEvent.click(view.getByRole("button", { name: "Expand Level one — root" }));
+    await flush();
+    expect(view.getByText("Leaf step")).toBeInTheDocument();
+
+    fireEvent.click(view.getByRole("button", { name: "Collapse all" }));
+    await flush();
+    expect(view.queryByText("Level two — branch")).not.toBeInTheDocument();
+    fireEvent.click(view.getByRole("button", { name: "Expand Level one — root" }));
+    await flush();
+    expect(view.getByText("Level two — branch")).toBeInTheDocument();
+    expect(view.queryByText("Leaf step")).not.toBeInTheDocument();
+  });
+
+  test("accepts precomputed subtree progress and updates when parent changes it", async () => {
+    const nodes = fourLevelTree("Leaf step");
+    const [progress, setProgress] = createSignal(new Map([
+      [ids[0], { completed: 2, total: 4 }],
+      [ids[1], { completed: 1, total: 3 }],
+      [ids[2], { completed: 0, total: 2 }],
+      [ids[3], { completed: 0, total: 1 }],
+    ]));
+    const view = render(() => <GuideOutline guideId={guideId} nodes={nodes} progressByNode={progress()} />);
+    await flush();
+    const bar = view.getByRole("progressbar", { name: "Level one — root completion" });
+    expect(bar).toHaveAttribute("aria-valuenow", "2");
+    setProgress((current) => new Map(current).set(ids[0], { completed: 3, total: 4 }));
+    await flush();
+    expect(bar).toHaveAttribute("aria-valuenow", "3");
+  });
+
   test("very long leaf title renders without error", async () => {
     const longTitle = `${"DeepTitleSegment".repeat(15)}-end`;
     const nodes = fourLevelTree(longTitle);
