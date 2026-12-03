@@ -1662,7 +1662,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** Format: uuid */
-                        registrationId: string;
+                        /** Format: uuid */
+                    registrationId: string;
                     };
                 };
             };
@@ -1691,6 +1692,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** Format: uuid */
                     registrationId: string;
                     token: string;
                 };
@@ -1729,6 +1731,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** Format: uuid */
                     registrationId: string;
                 };
             };
@@ -1797,6 +1800,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** Format: uuid */
                     registrationId: string;
                     token: string;
                 };
