@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -17,6 +17,9 @@ const back = resolve(root, "backend");
 const database = process.env.TEST_DATABASE_URL ?? "";
 const output = resolve(process.env.BROWSER_ACCEPTANCE_OUTPUT ?? resolve(root, "browser-acceptance-artifacts"));
 const base = "http://localhost:3001";
+const outboxFile = resolve(root, ".browser-test-verification-outbox.jsonl");
+process.env.TEST_EMAIL_OUTBOX_FILE = outboxFile;
+rmSync(outboxFile, { force: true });
 if (!new URL(database).pathname.endsWith("_test"))
   throw new Error("Refusing browser acceptance outside a disposable _test database");
 if (!existsSync(resolve(root, "dist/server/node.js")) || !existsSync(resolve(back, "dist/main.js")))
@@ -61,13 +64,40 @@ async function ready(url, codes) {
   throw new Error("Service did not become ready: " + url + "\n" +
     servers.map(x => x.name + ": " + x.tail()).join("\n"));
 }
+async function awaitVerificationEmail(outboxFile, registrationId) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try {
+      const lines = (await readFile(outboxFile, "utf8")).trim().split("\n");
+      const mail = lines.map(line => JSON.parse(line))
+        .find(row => row.registrationId === registrationId && row.purpose === "registration");
+      if (mail) return mail.token;
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+    }
+    await new Promise(done => setTimeout(done, 100));
+  }
+  throw new Error("Missing mock verification email in disposable test environment");
+}
+
 async function register(email) {
   const res = await fetch(base + "/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Origin": base, "X-Requested-With": "practice" },
     body: JSON.stringify({ name: "Browser Acceptance", email, password }),
   });
-  assert.equal(res.status, 201, "test account registration: " + await res.text());
+  assert.equal(res.status, 202, "test account registration: " + await res.text());
+  const { registrationId } = await res.json();
+  const token = await awaitVerificationEmail(outboxFile, registrationId);
+  const cookie = res.headers.getSetCookie().find(value =>
+    value.startsWith("practice_pending_registration="))?.split(";")[0];
+  assert.ok(cookie, "registration initiation cookie required");
+  const confirmed = await fetch(base + "/api/auth/verify-email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: base,
+      "X-Requested-With": "practice", Cookie: cookie },
+    body: JSON.stringify({ registrationId, token }),
+  });
+  assert.equal(confirmed.status, 204, "test verification must activate registration");
 }
 async function login(page, email) {
   await page.goto(base + "/login");

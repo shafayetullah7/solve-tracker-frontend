@@ -11,7 +11,8 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,6 +20,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const backendRoot = resolve(root, "backend");
 const base = "http://127.0.0.1:3001";
 const backendBase = "http://127.0.0.1:3000";
+const outboxFile = resolve(root, ".live-test-verification-outbox.jsonl");
+process.env.TEST_EMAIL_OUTBOX_FILE = outboxFile;
+rmSync(outboxFile, { force: true });
 const origin = "http://localhost:3001";
 const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? "";
 if (!new URL(testDatabaseUrl).pathname.endsWith("_test")) {
@@ -95,12 +99,36 @@ function expectStatus(result, status, label) {
   );
   assertions++;
 }
+async function awaitVerificationEmail(outboxFile, registrationId) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try {
+      const lines = (await readFile(outboxFile, "utf8")).trim().split("\n");
+      const mail = lines.map(line => JSON.parse(line))
+        .find(row => row.registrationId === registrationId && row.purpose === "registration");
+      if (mail) return mail.token;
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+    }
+    await new Promise(done => setTimeout(done, 100));
+  }
+  throw new Error("Missing mock verification email in disposable test environment");
+}
+
 async function identity(label) {
   const email = "learning-acceptance-" + label + "-" + randomUUID() + "@example.test";
   const password = "Learning test password 2026!";
-  expectStatus(await call("/auth/register", {
+  const registration = await call("/auth/register", {
     method: "POST", body: { name: "Acceptance " + label, email, password },
-  }), 201, label + " registered through frontend proxy");
+  });
+  expectStatus(registration, 202, label + " pending verification");
+  const registrationId = registration.data.registrationId;
+  const token = await awaitVerificationEmail(outboxFile, registrationId);
+  const initiatorCookie = registration.res.headers.getSetCookie().find(value =>
+    value.startsWith("practice_pending_registration="))?.split(";")[0];
+  check(Boolean(initiatorCookie), label + " initiation cookie created");
+  expectStatus(await call("/auth/verify-email", {
+    method: "POST", cookie: initiatorCookie, body: { registrationId, token },
+  }), 204, label + " activated by email proof");
   const login = await call("/auth/login", { method: "POST", body: { email, password } });
   expectStatus(login, 200, label + " logged in through frontend proxy");
   const cookies = login.res.headers.getSetCookie().map((row) => row.split(";")[0]).join("; ");
