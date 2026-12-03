@@ -440,6 +440,15 @@ export default function TopicsIndex() {
             </Show>
           }
         >
+          <Show when={listRefreshing()}>
+            <p class="mb-4 text-sm text-muted" role="status">Updating topics… Existing results remain available.</p>
+          </Show>
+          <Show when={listStatus() === "ready" && listMessage() && !listRefreshing()}>
+            <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-danger" role="alert">
+              <span>Could not refresh topics: {listMessage()}</span>
+              <Button variant="secondary" onClick={() => void loadList()}>Retry refresh</Button>
+            </div>
+          </Show>
           <Show when={progressLoadMessage()}>
             <p class="mb-4 text-sm text-muted" role="status">
               {progressLoadMessage()}
