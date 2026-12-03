@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ApiClient } from "../../../lib/api/client";
 import { PrivateNodeNotes } from "./PrivateNodeNotes";
 import type { ContentBlock, NodeResponse, TreeResponse } from "../../../lib/api/modules/learning-guides.api";
@@ -41,15 +41,6 @@ function gatedBannerText(node: NodeResponse): string {
 
 export function StudyShell(props: StudyShellProps) {
   const [outlineOpen, setOutlineOpen] = createSignal(true);
-  const [readingSize, setReadingSize] = createSignal<"standard" | "large">("standard");
-  onSettled(() => {
-    try { if (localStorage.getItem("practice.learning.reading-size") === "large") setReadingSize("large"); } catch { /* Storage may be unavailable. */ }
-  });
-  function changeReadingSize(value: string) {
-    if (value !== "standard" && value !== "large") return;
-    setReadingSize(value);
-    try { localStorage.setItem("practice.learning.reading-size", value); } catch { /* Keep the session preference. */ }
-  }
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
   const neighbors = createMemo(() => studyNeighbors(props.nodes, props.node.id));
   const trail = createMemo(() => ancestors(props.nodes, props.node.id));
@@ -67,13 +58,12 @@ export function StudyShell(props: StudyShellProps) {
   };
 
   return (
-    <div class="study-workspace" data-reading-size={readingSize()} data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
+    <div class="study-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
       <div class="study-context">
         <a class="learning-context-title min-w-0 break-words text-sm font-semibold text-ink hover:text-brand" href={learningGuidePath(props.guideId)}>{props.guideTitle}</a>
         <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
           <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
           <button type="button" class="ui-button study-mobile-outline-toggle" data-variant="secondary" aria-expanded={mobileOutlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Curriculum</button>
-          <label class="flex items-center gap-2 text-xs text-muted"><span class="sr-only">Reading text size</span><select class="learning-reading-size rounded-control border border-line bg-surface px-2 text-sm text-ink" value={readingSize()} onChange={(event) => changeReadingSize(event.currentTarget.value)}><option value="standard">Standard text</option><option value="large">Large text</option></select></label>
           <a class="ui-button" data-variant="ghost" href={learningEditPath(props.guideId, props.node.id)}>Edit content</a>
         </div>
       </div>
