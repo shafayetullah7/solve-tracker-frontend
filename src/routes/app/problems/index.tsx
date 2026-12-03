@@ -99,18 +99,23 @@ export default function ProblemsIndex() {
   const [progressError, setProgressError] = createSignal<string | undefined>();
 
   let listAbort: AbortController | undefined;
-  onCleanup(() => listAbort?.abort());
+  let progressGeneration = 0;
+  let topicsGeneration = 0;
+  onCleanup(() => { listAbort?.abort(); progressGeneration++; topicsGeneration++; });
 
   let deleteDialogRef: HTMLDialogElement | undefined;
 
   async function loadProgress() {
+    const version = ++progressGeneration;
     setProgressStatus("loading");
     setProgressError(undefined);
     try {
       const data = await progressApi.getSummaries();
+      if (version !== progressGeneration) return;
       setOverallProgress(data.overall);
       setProgressStatus("ready");
     } catch (error) {
+      if (version !== progressGeneration) return;
       // Keep the last confirmed progress summary visible if a background read fails.
       setProgressStatus("error");
       setProgressError(progressMessage(error));
@@ -124,15 +129,17 @@ export default function ProblemsIndex() {
   });
 
   async function loadTopics() {
+    const version = ++topicsGeneration;
     setTopicsLoading(true);
     try {
       const result = await topicsApi.list({ page: 1, pageSize: 100 });
+      if (version !== topicsGeneration) return;
       setTopics(result.items);
       setTopicsTruncated(result.meta.total > result.items.length);
     } catch {
-      setTopics([]);
+      if (version === topicsGeneration) setTopics([]);
     } finally {
-      setTopicsLoading(false);
+      if (version === topicsGeneration) setTopicsLoading(false);
     }
   }
 
@@ -181,7 +188,16 @@ export default function ProblemsIndex() {
   createEffect(
     () => auth.status(),
     (status) => {
-      if (status !== "authenticated") return;
+      if (status !== "authenticated") {
+        progressGeneration++;
+        topicsGeneration++;
+        setOverallProgress(undefined);
+        setTopics([]);
+        setTopicsTruncated(false);
+        setProgressStatus("idle");
+        setTopicsLoading(false);
+        return;
+      }
       void loadTopics();
       void loadProgress();
     },
