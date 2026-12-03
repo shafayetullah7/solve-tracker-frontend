@@ -8,6 +8,7 @@ import { FormAlert } from "../../../../../components/ui/FormAlert";
 import { Button } from "../../../../../components/ui/Button";
 import { LoadingPlaceholder } from "../../../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../../../lib/auth/context";
+import { reconcileStudyTree } from "../../../../../lib/learning/reconcile-study-tree";
 import {
   createLearningGuidesApi,
   type GuideResponse,
@@ -99,7 +100,7 @@ export default function LearningStudyPage() {
     refreshAbort = controller;
     try {
       const updated = await api.tree(guideId, controller.signal);
-      if (!controller.signal.aborted && params.guideId === guideId) setTree(updated);
+      if (!controller.signal.aborted && params.guideId === guideId) setTree((previous) => reconcileStudyTree(previous, updated));
     } catch (cause: unknown) {
       if (!controller.signal.aborted && params.guideId === guideId)
         setError(cause instanceof Error ? cause.message : "Could not refresh curriculum progress.");
