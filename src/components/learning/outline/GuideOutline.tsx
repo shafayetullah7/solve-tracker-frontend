@@ -14,6 +14,8 @@ export type GuideOutlineProps = {
   onNavigate?: (event: MouseEvent) => void;
   showActions?: boolean;
   searchable?: boolean;
+  /** Reuse a parent reader's subtree rollup instead of computing it twice. */
+  progressByNode?: Map<string, SectionProgress>;
 };
 
 type OutlineIndex = Map<string | null, NodeResponse[]>;
@@ -124,10 +126,14 @@ export function GuideOutline(props: GuideOutlineProps) {
   const searching = () => query().trim().length > 0;
   const result = createMemo(() => searchOutline(props.nodes, query()));
   const index = createMemo(() => indexNodes(result().nodes));
-  const progress = createMemo(() => sectionProgress(props.nodes));
+  const computedProgress = createMemo(() => sectionProgress(props.nodes));
+  const progress = () => props.progressByNode ?? computedProgress();
   const [overrides, setOverrides] = createSignal<Map<string, boolean>>(new Map());
+  // Global expand/collapse needs one flag rather than allocating overrides
+  // for every node in a potentially 500+ step curriculum.
+  const [allExpanded, setAllExpanded] = createSignal<boolean | null>(null);
 
-  createEffect(() => props.guideId, () => { setOverrides(new Map()); setQuery(""); });
+  createEffect(() => props.guideId, () => { setOverrides(new Map()); setAllExpanded(null); setQuery(""); });
   createEffect(
     () => [props.guideId, props.currentNodeId, untrack(() => props.nodes)] as const,
     ([, id, nodes]) => {
@@ -163,7 +169,8 @@ export function GuideOutline(props: GuideOutlineProps) {
       if (target && typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "center", behavior: "smooth" });
     });
   }
-  const isExpanded = (id: string, depth: number) => searching() || (overrides().get(id) ?? depth === 0);
+  const isExpanded = (id: string, depth: number) =>
+    searching() || (overrides().get(id) ?? allExpanded() ?? (depth === 0));
   function toggle(id: string, depth: number) {
     if (searching()) return;
     const expanded = isExpanded(id, depth);
@@ -183,8 +190,8 @@ export function GuideOutline(props: GuideOutlineProps) {
       <Show when={!searching()}>
       <div class="mb-2 flex flex-wrap justify-end gap-3 text-xs font-medium text-muted">
         <Show when={props.currentNodeId && props.nodes.some((node) => node.id === props.currentNodeId)}><button type="button" class="hover:text-brand" onClick={locateCurrent}>Locate current step</button></Show>
-        <button type="button" class="hover:text-brand" onClick={() => setOverrides(new Map(props.nodes.map((node) => [node.id, true])))}>Expand all</button>
-        <button type="button" class="hover:text-brand" onClick={() => setOverrides(new Map(props.nodes.map((node) => [node.id, false])))}>Collapse all</button>
+        <button type="button" class="hover:text-brand" onClick={() => { setOverrides(new Map()); setAllExpanded(true); }}>Expand all</button>
+        <button type="button" class="hover:text-brand" onClick={() => { setOverrides(new Map()); setAllExpanded(false); }}>Collapse all</button>
       </div>
       </Show>
       <Show when={searching() && result().matches === 0}><p class="py-4 text-center text-sm text-muted">No steps match your search.</p></Show>
