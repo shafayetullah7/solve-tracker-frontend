@@ -127,14 +127,7 @@ jobs:
       - name: Verify generated frontend API types
         env:
           API_TYPES_OUTPUT: ${{ github.workspace }}/src/lib/api/generated/backend.d.ts
-        run: |
-          if [ "$GITHUB_REF_NAME" = "security/email-ownership-phase-1" ]; then
-            pnpm --dir backend api:types
-            git diff -- src/lib/api/generated/backend.d.ts | sed -n '1,280p'
-            git diff --exit-code --quiet -- src/lib/api/generated/backend.d.ts
-          else
-            pnpm --dir backend api:types:check
-          fi
+        run: pnpm --dir backend api:types:check
       - name: Exercise live learning workflows through same-origin frontend
         run: node scripts/test-learning-live-acceptance.mjs
 
