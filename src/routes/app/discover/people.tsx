@@ -94,7 +94,7 @@ export default function DiscoverPeoplePage() {
           <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setRetry((v) => v + 1)}>Retry</Button></div>
         </Match>
         <Match when={status() === "ready" || showingPreviousResults()}>
-          <div inert={showingPreviousResults()} aria-busy={status() === "loading"}>
+          <div inert={showingPreviousResults()} aria-busy={status() === "loading" ? "true" : "false"}>
             <For each={data()?.items ?? []}>{(person) => <DiscoverPersonRow person={person} />}</For>
           </div>
         </Match>
