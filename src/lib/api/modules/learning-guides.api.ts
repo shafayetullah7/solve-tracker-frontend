@@ -140,6 +140,30 @@ function decodeTree(value: unknown): TreeResponse {
   };
 }
 
+function decodeLibrarySummary(value: unknown): GuideListResponse["items"][number]["summary"] {
+  if (
+    !isRecord(value) ||
+    !isRecord(value.progress) ||
+    typeof value.progress.completedRequired !== "number" ||
+    typeof value.progress.totalRequired !== "number" ||
+    (value.progress.percent !== null && typeof value.progress.percent !== "number") ||
+    (value.resumeNodeId !== null && typeof value.resumeNodeId !== "string") ||
+    (value.nextTitle !== null && typeof value.nextTitle !== "string") ||
+    (value.lastActivityAt !== null && typeof value.lastActivityAt !== "string")
+  )
+    throw new ApiError("contract", "Invalid guide library summary.");
+  return {
+    progress: {
+      completedRequired: value.progress.completedRequired,
+      totalRequired: value.progress.totalRequired,
+      percent: value.progress.percent,
+    },
+    resumeNodeId: value.resumeNodeId,
+    nextTitle: value.nextTitle,
+    lastActivityAt: value.lastActivityAt,
+  };
+}
+
 function decodeGuideList(value: unknown): GuideListResponse {
   if (!isRecord(value) || !Array.isArray(value.items) || !isRecord(value.meta))
     throw new ApiError("contract", "Invalid guide list response.");
@@ -151,7 +175,10 @@ function decodeGuideList(value: unknown): GuideListResponse {
   )
     throw new ApiError("contract", "Invalid guide list response.");
   return {
-    items: value.items.map(decodeGuide),
+    items: value.items.map((item: unknown) => {
+      if (!isRecord(item)) throw new ApiError("contract", "Invalid guide list item.");
+      return { ...decodeGuide(item), summary: decodeLibrarySummary(item.summary) };
+    }),
     meta: { page: meta.page, pageSize: meta.pageSize, total: meta.total },
   };
 }
