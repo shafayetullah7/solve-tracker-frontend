@@ -16,10 +16,10 @@ type DashboardStatsStripProps = {
 
 function StatCell(props: { label: string; value: string; hint: string }) {
   return (
-    <div class="min-w-0 bg-surface px-5 py-5 last:col-span-2 sm:last:col-span-1">
-      <p class="text-sm font-medium text-muted">{props.label}</p>
-      <p class="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{props.value}</p>
-      <p class="mt-1 text-sm text-muted">{props.hint}</p>
+    <div class="min-w-0 bg-surface px-4 py-4 sm:px-5 sm:py-5 last:col-span-2 sm:last:col-span-1">
+      <p class="text-xs font-medium tracking-wide text-muted">{props.label}</p>
+      <p class="mt-2 text-3xl font-semibold leading-none tabular-nums tracking-tight text-ink sm:text-4xl">{props.value}</p>
+      <p class="mt-2 text-xs leading-relaxed text-muted">{props.hint}</p>
     </div>
   );
 }
@@ -30,9 +30,9 @@ export function DashboardStatsStrip(props: DashboardStatsStripProps) {
   return (
     <section
       aria-label={DASHBOARD_STATS_STRIP_LABEL}
-      class="rounded-panel border border-line bg-surface"
+      class="overflow-hidden rounded-panel border border-line-soft bg-surface"
     >
-      <div class="grid grid-cols-2 gap-px overflow-hidden rounded-panel bg-line sm:grid-cols-3">
+      <div class="grid grid-cols-2 gap-px bg-line-soft sm:grid-cols-3">
         <StatCell
           label="Solved"
           value={String(props.counts.solved)}
@@ -55,9 +55,9 @@ export function DashboardStatsStrip(props: DashboardStatsStripProps) {
           hint={`${props.counts.solved} of ${props.counts.total} finished`}
         />
       </div>
-      <p class="border-t border-line px-5 py-3 text-sm text-muted">{props.counts.total} problems across {props.platformCount} platform{props.platformCount === 1 ? "" : "s"}</p>
+      <p class="border-t border-line-soft px-5 py-3 text-xs leading-relaxed text-muted">{props.counts.total} problems across {props.platformCount} platform{props.platformCount === 1 ? "" : "s"}</p>
       <Show when={props.counts.total > 0}>
-        <div class="border-t border-line px-5 py-5">
+        <div class="border-t border-line-soft px-5 py-4">
           <ProgressBar
             value={percent()}
             label={`${percent()}% of problems solved`}
@@ -65,7 +65,7 @@ export function DashboardStatsStrip(props: DashboardStatsStripProps) {
         </div>
       </Show>
       <Show when={props.counts.total === 0 && !props.readOnly}>
-        <p class="border-t border-line px-5 py-5 text-sm text-muted">
+        <p class="border-t border-line-soft px-5 py-4 text-sm text-muted">
           No problems yet.{" "}
           <a class="text-brand underline-offset-4 hover:underline" href={problemNewPath()}>
             Add a problem
