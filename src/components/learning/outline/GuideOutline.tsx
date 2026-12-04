@@ -34,7 +34,7 @@ function indexNodes(nodes: readonly NodeResponse[]): OutlineIndex {
 function OutlineTitle(props: { node: NodeResponse }) {
   return (
     <span class="flex min-w-0 flex-1 items-start gap-2">
-      <span class="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{props.node.title}</span>
+      <span class="min-w-0 flex-1 break-words leading-snug [overflow-wrap:anywhere]">{props.node.title}</span>
       <Show when={!props.node.completed && hasOpenProblems(props.node)}>
         <span class="shrink-0 text-xs text-muted" title="Practice problems on this step">Practice</span>
       </Show>
@@ -93,8 +93,8 @@ function OutlineLevel(props: LevelProps) {
                       <span aria-hidden="true" class={node.completed ? "text-success" : "text-muted"}>{node.completed ? <IconCheck class="size-4" /> : <IconCircle class="size-4" />}</span>
                     </span>
                   }>
-                    <span class="flex w-24 shrink-0 flex-col items-end gap-1 pr-2 sm:w-32" aria-label={summary().total ? `${summary().completed} of ${summary().total} required steps completed` : "No required steps"}>
-                      <span class="text-xs tabular-nums text-muted" title={node.completed ? "This section step is completed" : "This section step is not completed"}>{summary().total ? `${summary().completed}/${summary().total} required` : "Optional only"}</span>
+                    <span class="flex w-14 shrink-0 flex-col items-end gap-1 pr-2 sm:w-16" aria-label={summary().total ? `${summary().completed} of ${summary().total} required steps completed` : "No required steps"}>
+                      <span class="text-xs tabular-nums text-muted" title={node.completed ? "This section step is completed" : "This section step is not completed"}>{summary().total ? `${summary().completed}/${summary().total}` : "Optional"}</span>
                       <Show when={summary().total > 0}>
                         <span class="h-1 w-full overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuenow={summary().completed} aria-valuemin={0} aria-valuemax={summary().total} aria-label={`${node.title} completion`}>
                           <span class="block h-full rounded-full bg-brand" style={{ width: `${percentage()}%` }} />
