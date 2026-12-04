@@ -129,7 +129,7 @@ export function AppShell(props: ParentProps) {
             tabindex="-1"
             aria-modal="true"
             aria-label="Navigation menu"
-            class="workspace-drawer absolute inset-y-0 left-0 z-50 max-w-full overflow-y-auto bg-surface shadow-panel"
+            class="workspace-drawer absolute inset-y-0 left-0 z-50 max-w-full overflow-y-auto bg-surface"
           >
             <AppSidebar variant="drawer" onClose={closeDrawer} />
           </div>
@@ -150,7 +150,7 @@ export function AppShell(props: ParentProps) {
             >
               <IconMenu class="h-5 w-5" />
             </button>
-            <div class="workspace-context-label min-w-0">
+            <div class="workspace-context-label min-w-0" aria-label="Current workspace section">
               <span class="truncate font-semibold text-ink">{context().section}</span>
               <Show when={context().detail}>{(detail) => <><span aria-hidden="true" class="workspace-context-divider">/</span><span class="truncate text-muted">{detail()}</span></>}</Show>
             </div>
