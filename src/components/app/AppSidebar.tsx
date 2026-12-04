@@ -47,7 +47,7 @@ function SidebarNavLink(props: SidebarNavLinkProps) {
       onClick={() => props.onNavigate?.()}
     >
       {props.icon({ class: "h-5 w-5 shrink-0" })}
-      <span class={props.collapsed ? "sr-only" : undefined}>{props.label}</span>
+      <span class={props.collapsed ? "sr-only" : "min-w-0 truncate"}>{props.label}</span>
     </a>
   );
 }
@@ -106,11 +106,11 @@ export function AppSidebar(props: AppSidebarProps) {
       ) : null}
 
       {props.variant === "drawer" ? (
-        <div class="flex items-center justify-between gap-2 border-b border-line pb-3">
+        <div class="flex items-center justify-between gap-2 border-b border-line-soft pb-3">
           <PracticeBrandLink href={appHome()} size="sidebar" class="min-w-0" />
           <button
             type="button"
-            class="flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink hover:bg-surface-muted"
+            class="workspace-icon-button flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink hover:bg-surface-muted"
             aria-label="Close navigation menu"
             onClick={() => props.onClose?.()}
           >
@@ -122,12 +122,12 @@ export function AppSidebar(props: AppSidebarProps) {
       <Show when={!compact()}>
         <CreateMenu learningEnabled={isLearningGuidesEnabled()} onNavigate={onNavigate} />
       </Show>
-      <nav aria-label="Product" class="workspace-nav flex flex-col gap-4">
+      <nav aria-label="Product" class="workspace-nav flex flex-col gap-5">
         <For each={groups()}>
           {(group) => (
             <div class="flex flex-col gap-1">
               <Show when={group.label && !compact()}>
-                <p class="workspace-nav-group-label px-3 pb-1 text-xs font-medium text-muted">{group.label}</p>
+                <p class="workspace-nav-group-label px-3 pb-1 text-muted">{group.label}</p>
               </Show>
               <For each={group.items}>
                 {(item) => (
@@ -147,7 +147,7 @@ export function AppSidebar(props: AppSidebarProps) {
         </For>
       </nav>
 
-      <div class="workspace-sidebar-footer mt-auto flex flex-col gap-2 border-t border-line pt-3">
+      <div class="workspace-sidebar-footer mt-auto flex flex-col gap-2 border-t border-line-soft pt-3">
         <Show when={!compact()}>
         <Show when={auth.user()}>
           {(user) => (
