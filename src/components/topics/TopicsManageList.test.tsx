@@ -75,9 +75,12 @@ describe("TopicsManageList", () => {
         onOpenDelete={onOpenDelete}
       />
     ));
-    fireEvent.click(view.getByText(/^More/, { selector: "summary" }));
+    const trigger = view.getByText(/^More/, { selector: "summary" });
+    fireEvent.click(trigger);
     fireEvent.click(view.getByRole("button", { name: "Delete Arrays" }));
     expect(onOpenDelete).toHaveBeenCalledWith(item);
+    expect(trigger.closest("details")?.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
   });
 
   test("reorders when sort mode is mostRemaining", async () => {
