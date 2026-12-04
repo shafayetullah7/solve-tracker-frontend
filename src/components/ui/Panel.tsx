@@ -18,10 +18,10 @@ export function Panel(
           <Show when={props.title || props.description}>
             <div class="min-w-0">
               <Show when={props.title}>
-                <h2 class="ui-panel-title text-section font-semibold tracking-tight">{props.title}</h2>
+                <h2 class="ui-panel-title">{props.title}</h2>
               </Show>
               <Show when={props.description}>
-                <p class="mt-1 text-label text-muted">{props.description}</p>
+                <p class="mt-1 text-label leading-relaxed text-muted">{props.description}</p>
               </Show>
             </div>
           </Show>
