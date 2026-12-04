@@ -2,7 +2,7 @@ name: Learning experience frontend QA
 
 on:
   push:
-    branches: [main, feature/learning-experience, fix/learning-workspace-layout, refactor/targeted-revalidation, security/email-ownership-phase-1, security/phase-3-rich-content-xss, security/phase-7-final-owasp-audit, feature/appearance-cycle-toggle]
+    branches: [main, feature/learning-experience, fix/learning-workspace-layout, refactor/targeted-revalidation, security/email-ownership-phase-1, security/phase-3-rich-content-xss, security/phase-7-final-owasp-audit, feature/appearance-cycle-toggle, design/phase-0-visual-baseline]
   workflow_dispatch:
     inputs:
       backend_ref:
@@ -185,6 +185,7 @@ jobs:
       LEARNING_RATE_LIMIT_IMPORT_PER_HOUR: '12'
       PLAYWRIGHT_MODULE: /tmp/practice-browser/node_modules/playwright/index.mjs
       BROWSER_ACCEPTANCE_OUTPUT: ./browser-acceptance-artifacts
+      VISUAL_BASELINE_OUTPUT: ${{ github.ref_name == 'design/phase-0-visual-baseline' && './browser-acceptance-artifacts/visual-baseline' || '' }}
 
     steps:
       - uses: actions/checkout@v4
