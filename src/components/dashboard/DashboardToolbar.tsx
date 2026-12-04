@@ -22,10 +22,8 @@ export function DashboardToolbar(props: DashboardToolbarProps) {
   const showUntagged = () => typeof props.untaggedCount === "number";
 
   return (
-    <nav
-      aria-label="Dashboard actions"
-      class="flex flex-wrap items-center gap-2"
-    >
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <nav aria-label="Dashboard actions" class="flex flex-wrap items-center gap-2">
       <a class={pillClass} href={paths.app.problems()}>
         Browse library{showTotal() ? ` (${props.total})` : ""}
       </a>
@@ -39,19 +37,20 @@ export function DashboardToolbar(props: DashboardToolbarProps) {
           Untagged ({props.untaggedCount})
         </a>
       )}
-      <a class={pillClass} href={paths.app.topics()}>
+      <a class="inline-flex min-h-10 items-center px-2 text-label font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" href={paths.app.topics()}>
         Manage topics
       </a>
+      </nav>
       {props.onRefresh && (
         <Button
           variant="secondary"
-          class="!rounded-full !px-3 !py-1.5 !text-label"
+          class="!min-h-10 !px-3 !py-1.5 !text-label"
           disabled={props.refreshing}
           onClick={() => props.onRefresh!()}
         >
           Re-fetch
         </Button>
       )}
-    </nav>
+    </div>
   );
 }
