@@ -2,7 +2,7 @@ name: Learning experience frontend QA
 
 on:
   push:
-    branches: [main, feature/learning-experience, fix/learning-workspace-layout, refactor/targeted-revalidation, security/email-ownership-phase-1, security/phase-3-rich-content-xss, security/phase-7-final-owasp-audit, feature/appearance-cycle-toggle, design/phase-0-visual-baseline, design/phase-1-system-refinement, design/phase-2-navigation-shell]
+    branches: [main, feature/learning-experience, fix/learning-workspace-layout, refactor/targeted-revalidation, security/email-ownership-phase-1, security/phase-3-rich-content-xss, security/phase-7-final-owasp-audit, feature/appearance-cycle-toggle, design/phase-0-visual-baseline, design/phase-1-system-refinement, design/phase-2-navigation-shell, design/phase-3-dashboard-content]
   workflow_dispatch:
     inputs:
       backend_ref:
@@ -185,7 +185,7 @@ jobs:
       LEARNING_RATE_LIMIT_IMPORT_PER_HOUR: '12'
       PLAYWRIGHT_MODULE: /tmp/practice-browser/node_modules/playwright/index.mjs
       BROWSER_ACCEPTANCE_OUTPUT: ./browser-acceptance-artifacts
-      VISUAL_BASELINE_OUTPUT: ${{ (github.ref_name == 'design/phase-0-visual-baseline' || github.ref_name == 'design/phase-1-system-refinement' || github.ref_name == 'design/phase-2-navigation-shell') && './browser-acceptance-artifacts/visual-baseline' || '' }}
+      VISUAL_BASELINE_OUTPUT: ${{ (github.ref_name == 'design/phase-0-visual-baseline' || github.ref_name == 'design/phase-1-system-refinement' || github.ref_name == 'design/phase-2-navigation-shell' || github.ref_name == 'design/phase-3-dashboard-content') && './browser-acceptance-artifacts/visual-baseline' || '' }}
 
     steps:
       - uses: actions/checkout@v4
