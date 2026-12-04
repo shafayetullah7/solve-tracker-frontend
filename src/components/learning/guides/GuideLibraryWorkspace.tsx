@@ -199,7 +199,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
         </div>
         <nav
           aria-label="Guide library filter"
-          class="inline-flex rounded-panel border border-line bg-surface p-1"
+          class="inline-flex rounded-panel border border-line-soft bg-surface p-1"
         >
           <a
             class="ui-button inline-flex min-h-11 px-4"
@@ -254,11 +254,11 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
             <ul class="grid min-w-0 gap-4 workspace-guide-grid" inert={showingPreviousResults()} aria-busy={loadStatus() === "loading" ? "true" : "false"}>
               <For each={items()}>
                 {(row) => (
-                  <li class="flex min-w-0 flex-col gap-4 rounded-panel border border-line bg-surface p-5 transition-colors hover:border-brand/40">
+                  <li class="flex min-w-0 flex-col gap-4 rounded-panel border border-line-soft bg-surface p-5 transition-colors duration-150 hover:border-brand/40 motion-reduce:transition-none">
                     <div class="flex items-start gap-3">
                       <div class="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"><IconGuides class="h-6 w-6" /></div>
                       <div class="min-w-0 flex-1">
-                        <a class="block break-words [overflow-wrap:anywhere] text-lg font-semibold tracking-tight hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
+                        <a class="block break-words [overflow-wrap:anywhere] text-lg font-semibold leading-snug tracking-tight text-ink hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
                         <Show when={row.guide.description}><p class="mt-1 line-clamp-3 break-words text-sm text-muted">{row.guide.description}</p></Show>
                       </div>
                     </div>
@@ -277,7 +277,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                         <p class="mt-1 break-words text-sm font-medium">{row.nextTitle}</p>
                       </div>
                     </Show>
-                    <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                    <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
                       <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
                       <a class="ui-button" data-variant="primary" href={displayedStatusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{displayedStatusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
                       <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
