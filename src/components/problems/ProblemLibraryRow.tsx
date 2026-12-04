@@ -91,16 +91,23 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
           >
             {completionButtonLabel(props.problem.status, props.statusPending)}
           </Button>
-          <details class="problem-row-more relative">
+          <details class="problem-row-more relative" onKeyDown={(event) => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }}>
             <summary
-              class="ui-button cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+              class="ui-button inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden"
+              data-variant="ghost"
               aria-label={`More actions for ${props.problem.title}`}
             >
-              More
+              More <span aria-hidden="true">▾</span>
             </summary>
             <div class="problem-more-links rounded-control border border-line bg-surface p-2 shadow-panel">
               <a
-                class="block rounded-control px-3 py-2 text-sm hover:bg-surface-muted"
+                class="block min-h-10 rounded-control px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 href={problemEditPath(props.problem.id)}
                 aria-label={`Edit ${props.problem.title}`}
               >
@@ -109,8 +116,11 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
               <button
                 type="button"
                 aria-label={`Delete ${props.problem.title}`}
-                class="block w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft"
-                onClick={() => props.onDelete()}
+                class="block min-h-10 w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                onClick={(event) => {
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                  props.onDelete();
+                }}
               >
                 Delete<span class="sr-only"> {props.problem.title}</span>
               </button>
