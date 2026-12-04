@@ -12,7 +12,7 @@ export function AppearanceSelector() {
   return (
     <button
       type="button"
-      class="workspace-appearance group relative inline-flex size-11 shrink-0 items-center justify-center rounded-control border border-line bg-surface text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      class="workspace-appearance group relative inline-flex size-11 shrink-0 items-center justify-center rounded-control bg-transparent text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       aria-label={`Appearance: ${label()}. Switch to ${nextLabel()}.`}
       onClick={() => theme.changeAppearance(nextAppearance(theme.appearance()))}
     >
