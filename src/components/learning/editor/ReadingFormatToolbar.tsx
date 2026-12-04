@@ -23,7 +23,7 @@ export function ReadingFormatToolbar(props: {
           {(index() === 2 || index() === 5) && <span class="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />}
           <button
             type="button"
-            class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-control px-2 text-sm font-semibold text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
+            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control px-2 text-sm font-semibold text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
             aria-label={control.title}
             title={control.title}
             disabled={props.disabled}
