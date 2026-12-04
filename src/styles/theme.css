@@ -19,6 +19,7 @@
   --color-ink: #171c24;
   --color-muted: #626b78;
   --color-line: #e0e4e8;
+  --color-line-soft: #e9edf0;
   --color-brand: #11665a;
   --color-brand-hover: #0a5046;
   --color-brand-soft: #e6f2ee;
@@ -41,6 +42,7 @@
     --color-surface: #181c21;
     --color-surface-muted: #21262d;
     --color-line: #30363f;
+    --color-line-soft: #292f37;
     --color-ink: #edf0f3;
     --color-muted: #9ca6b3;
     --color-brand: #83d5be;
@@ -62,6 +64,7 @@
       --color-surface: #181c21;
       --color-surface-muted: #21262d;
       --color-line: #30363f;
+      --color-line-soft: #292f37;
       --color-ink: #edf0f3;
       --color-muted: #9ca6b3;
       --color-brand: #83d5be;
@@ -126,8 +129,10 @@
     line-height: var(--text-label--line-height);
     font-weight: 600;
     transition:
-      background-color 150ms,
-      border-color 150ms;
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
   }
   .ui-button[data-variant="primary"] {
     background: var(--color-brand);
@@ -147,6 +152,9 @@
   }
   .ui-button[data-variant="ghost"] {
     color: var(--color-muted);
+  }
+  .ui-button[data-variant="ghost"]:hover:not(:disabled) {
+    color: var(--color-ink);
   }
   .ui-button[data-variant="danger"] {
     background: var(--color-danger);
@@ -170,6 +178,15 @@
   }
   .ui-field::placeholder {
     color: var(--color-muted);
+    opacity: 1;
+  }
+  .ui-field:hover:not(:disabled):not([aria-invalid="true"]):not(:focus-visible) {
+    border-color: var(--color-muted);
+  }
+  .ui-field:disabled {
+    background: var(--color-surface-muted);
+    opacity: 0.8;
+    cursor: not-allowed;
   }
   .ui-field[aria-invalid="true"] {
     border-color: var(--color-danger);
@@ -214,6 +231,8 @@
     font-weight: 600;
     background: var(--color-surface-muted);
     color: var(--color-muted);
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .ui-badge[data-tone="brand"] {
     background: var(--color-brand-soft);
