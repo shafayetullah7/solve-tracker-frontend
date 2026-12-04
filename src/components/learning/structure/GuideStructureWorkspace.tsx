@@ -272,14 +272,15 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 disabled={busy()}
                 onInput={(e) => setTitleDraft(e.currentTarget.value)}
               />
-              <div class="flex flex-wrap gap-2">
+              <div class="flex flex-wrap items-center gap-3">
+                <div role="group" aria-label="Reorder curriculum step" class="inline-flex flex-wrap items-center gap-1 rounded-control border border-line-soft bg-surface-muted/30 p-1">
                 <Button
                   type="button"
                   variant="secondary"
                   disabled={busy() || !props.selectedId || !moveSibling(props.tree.nodes, props.selectedId, "up")}
                   onClick={() => void handleSibling("up")}
                 >
-                  Move up
+                  ↑ Move up
                 </Button>
                 <Button
                   type="button"
@@ -287,7 +288,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                   disabled={busy() || !props.selectedId || !moveSibling(props.tree.nodes, props.selectedId, "down")}
                   onClick={() => void handleSibling("down")}
                 >
-                  Move down
+                  ↓ Move down
                 </Button>
                 <Button
                   type="button"
@@ -295,7 +296,7 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                   disabled={busy() || !props.selectedId || !indentNode(props.tree.nodes, props.selectedId)}
                   onClick={() => void handleIndent()}
                 >
-                  Indent
+                  → Indent
                 </Button>
                 <Button
                   type="button"
@@ -303,9 +304,10 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                   disabled={busy() || !props.selectedId || !outdentNode(props.tree.nodes, props.selectedId)}
                   onClick={() => void handleOutdent()}
                 >
-                  Outdent
+                  ← Outdent
                 </Button>
-                <Button type="button" disabled={busy()} onClick={() => void addChild()}>
+                </div>
+                <Button type="button" variant="secondary" disabled={busy()} onClick={() => void addChild()}>
                   Add child
                 </Button>
                 <Button type="button" disabled={busy() || !titleDraft().trim() || titleDraft().trim() === selected()?.title} onClick={() => void saveMetadata()}>
@@ -329,9 +331,13 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                   Edit content
                 </a>
                 </Show>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3">
+                <span class="text-xs text-muted">Changes to the structure take effect immediately.</span>
                 <Button
                   type="button"
-                  variant="danger"
+                  variant="ghost"
+                  class="text-danger"
                   disabled={busy()}
                   onClick={() => setDeleteOpen(true)}
                 >
