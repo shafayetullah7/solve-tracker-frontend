@@ -115,7 +115,7 @@ try {
             const panel = page.locator("#guest-mobile-navigation");
             await panel.waitFor();
             check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 1, "mobile sign-in missing");
-            check(await guestNav.getByRole("combobox", { name: "Appearance" }).count() === 1, "mobile appearance missing");
+            check(await guestNav.getByRole("button", { name: /^Appearance:/ }).count() === 1, "mobile appearance missing");
             check(await guestNav.getByRole("button", { name: "Close navigation menu" }).getAttribute("aria-expanded") === "true", "menu expanded state incorrect");
             await page.waitForFunction(() => { const panel = document.getElementById("guest-mobile-navigation"); return Boolean(panel?.contains(document.activeElement)); });
             await noHorizontalOverflow(page, "expanded mobile menu " + width);
@@ -147,15 +147,16 @@ try {
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       await nav.getByRole("link", { name: "Register" }).waitFor();
       await nav.getByRole("button", { name: "Open navigation menu" }).click();
-      const selector = page.locator("#guest-mobile-navigation").getByRole("combobox", { name: "Appearance" });
-      await selector.selectOption("dark");
+      const mobileAppearance = page.locator("#guest-mobile-navigation").getByRole("button", { name: /^Appearance:/ });
+      await mobileAppearance.click(); // System -> Light
+      await mobileAppearance.click(); // Light -> Dark
       await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
       await page.getByRole("heading", { level: 1 }).click();
       check(await page.locator("#guest-mobile-navigation").count() === 0, "outside click did not dismiss the menu");
       await nav.getByRole("button", { name: "Open navigation menu" }).click();
       await page.setViewportSize({ width: 768, height: 900 });
       await page.locator("#guest-mobile-navigation").waitFor({ state: "detached" });
-      check(await nav.getByRole("combobox", { name: "Appearance" }).inputValue() === "dark", "theme choice lost on resize");
+      check(await nav.getByRole("button", { name: "Appearance: Dark. Switch to System." }).count() === 1, "theme choice lost on resize");
       await noHorizontalOverflow(page, "mobile to tablet resize");
       await noBrowserErrors(errors, "mobile navigation");
     } finally { await context.close(); }
@@ -172,7 +173,7 @@ try {
       const guestNav = page.getByRole("navigation", { name: "Main navigation" });
       await guestNav.getByRole("button", { name: "Open navigation menu" }).click();
       check(await guestNav.getByRole("link", { name: "Sign in", exact: true }).count() === 0, "authenticated mobile menu exposes Sign in");
-      check(await guestNav.getByRole("combobox", { name: "Appearance" }).count() === 1, "authenticated mobile appearance missing");
+      check(await guestNav.getByRole("button", { name: /^Appearance:/ }).count() === 1, "authenticated mobile appearance missing");
       await page.keyboard.press("Escape");
       await noHorizontalOverflow(page, "authenticated mobile");
       await noBrowserErrors(errors, "authenticated");
@@ -207,13 +208,14 @@ try {
   await scenario("theme selection, persistence, and system preference", async () => {
     const { context, page, errors } = await openPage();
     try {
-      const select = page.getByRole("combobox", { name: "Appearance" });
-      await select.selectOption("dark");
+      const toggle = page.getByRole("button", { name: /^Appearance:/ });
+      await toggle.click(); // System -> Light
+      await toggle.click(); // Light -> Dark
       await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
-      check(await select.inputValue() === "dark", "dark preference not restored");
-      await select.selectOption("system");
+      check(await page.getByRole("button", { name: "Appearance: Dark. Switch to System." }).count() === 1, "dark preference not restored");
+      await toggle.click(); // Dark -> System
       await page.emulateMedia({ colorScheme: "dark" });
       await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
       await page.emulateMedia({ colorScheme: "light" });
