@@ -103,7 +103,10 @@ function AppRouterContent(props: ParentProps) {
                     closeMenu(true);
                   } else {
                     setMobileMenuOpen(true);
-                    requestAnimationFrame(() => menuPanel?.querySelector<HTMLElement>("a, button")?.focus());
+                    requestAnimationFrame(() => {
+                      if (!mobileMenuOpen()) return;
+                      menuPanel?.querySelector<HTMLElement>("a, button")?.focus();
+                    });
                   }
                 }}
               >
