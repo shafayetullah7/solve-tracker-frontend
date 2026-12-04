@@ -253,7 +253,8 @@ export function ProfilePracticeVisibilityPanel(
         </p>
       </Show>
 
-      <div class="mt-6 flex flex-wrap gap-2">
+      <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-line-soft pt-4">
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Public profile actions">
         <span title={previewTitle()}>
           <Button
             type="button"
@@ -274,14 +275,16 @@ export function ProfilePracticeVisibilityPanel(
             {discoverCopy("visibility.copyLink")}
           </Button>
         </span>
-        <Button
-          type="button"
-          class="ml-auto"
-          disabled={!dirty() || pending()}
-          onClick={() => save()}
-        >
-          {discoverCopy("visibility.save")}
-        </Button>
+        </div>
+        <div class="ml-auto">
+          <Button
+            type="button"
+            disabled={!dirty() || pending()}
+            onClick={() => save()}
+          >
+            {discoverCopy("visibility.save")}
+          </Button>
+        </div>
       </div>
 
       <ConfirmDialog
