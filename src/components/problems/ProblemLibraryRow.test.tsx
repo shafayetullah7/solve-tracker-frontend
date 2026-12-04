@@ -1,4 +1,4 @@
-import { render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, test } from "vitest";
 import type { ProblemResponse } from "../../lib/api/modules/problems.api";
 import { ProblemLibraryRow } from "./ProblemLibraryRow";
@@ -41,4 +41,18 @@ describe("ProblemLibraryRow", () => {
     expect(screen.getByText("More")).toBeVisible();
     expect(screen.queryByRole("link", { name: "View" })).not.toBeInTheDocument();
   });
+  test("overflow disclosure closes on Escape and restores trigger focus", () => {
+    render(() => (
+      <ul><ProblemLibraryRow problem={problem} statusPending={false}
+        onToggleCompletion={() => {}} onDelete={() => {}} /></ul>
+    ));
+    const summary = screen.getByText("More", { selector: "summary" });
+    const details = summary.closest("details")!;
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    fireEvent.keyDown(details, { key: "Escape" });
+    expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+  });
+
 });
