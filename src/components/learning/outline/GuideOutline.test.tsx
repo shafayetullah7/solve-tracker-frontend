@@ -176,6 +176,17 @@ describe("GuideOutline", () => {
     expect(view.container.querySelectorAll(".outline-row")).toHaveLength(6);
   });
 
+  test("compact subtree progress still announces required-step totals", async () => {
+    const nodes = fourLevelTree("Borrowing and ownership");
+    const view = render(() => <GuideOutline guideId={guideId} nodes={nodes} />);
+    await flush();
+    const summary = view.getByLabelText("0 of 4 required steps completed");
+    expect(summary).toHaveClass("w-14");
+    expect(summary).toHaveTextContent("0/4");
+    expect(view.getByRole("progressbar", { name: "Level one — root completion" }))
+      .toHaveAttribute("aria-valuemax", "4");
+  });
+
   test("very long leaf title renders without error", async () => {
     const longTitle = `${"DeepTitleSegment".repeat(15)}-end`;
     const nodes = fourLevelTree(longTitle);
