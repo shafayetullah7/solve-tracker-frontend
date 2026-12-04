@@ -171,7 +171,7 @@ describe('AssessmentAuthorWorkspace draft safety', () => {
     render(() => <AssessmentAuthorWorkspace guideId={guideId}
       assessmentId={assessmentId} client={{ request } as unknown as ApiClient} />);
     await screen.findByText('First question');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove question' }));
     await flush();
     expect(screen.getByLabelText('Question prompt')).toHaveValue('Second question');
     expect(screen.getByText('Questions (1)')).toBeInTheDocument();
