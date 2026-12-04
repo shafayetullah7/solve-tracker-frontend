@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { captureAuthenticatedBaseline } from "./capture-authenticated-visual-baseline.mjs";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
@@ -266,6 +267,21 @@ async function run() {
     await page.getByText("Borrowing is checked at compile time.").waitFor();
     await page.getByRole("link", { name: "Manage curriculum" }).waitFor();
   });
+
+  // Phase 0 only: capture a real signed-in test session after the guide exists
+  // and reading content was saved. No changes to normal acceptance runs.
+  if (process.env.VISUAL_BASELINE_OUTPUT) {
+    await check("Phase 0 authenticated screenshot baseline", async () => {
+      await captureAuthenticatedBaseline({
+        browser,
+        storageState: await context.storageState(),
+        base,
+        guideId,
+        nodeId,
+        output: process.env.VISUAL_BASELINE_OUTPUT,
+      });
+    }, true);
+  }
 
   await check("study step links preserve mounted curriculum and skip redundant guide reads", async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
