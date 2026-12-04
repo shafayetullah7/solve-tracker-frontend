@@ -22,6 +22,7 @@ export async function captureAuthenticatedBaseline({ browser, storageState, base
   const manifest = [];
   for (const viewport of [
     { label: "desktop", width: 1440, height: 900 },
+    { label: "narrow", width: 320, height: 740 },
     { label: "mobile", width: 390, height: 844 },
   ]) {
     for (const appearance of ["light", "dark"]) {
