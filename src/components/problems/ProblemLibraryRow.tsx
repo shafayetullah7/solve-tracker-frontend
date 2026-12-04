@@ -26,12 +26,12 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
     Math.max(0, props.problem.topics.length - TOPIC_CHIP_MAX);
 
   return (
-    <li class="problem-library-row group px-4 py-3 transition-colors hover:bg-surface-muted/35 sm:px-5">
+    <li class="problem-library-row group px-4 py-4 transition-colors duration-150 hover:bg-surface-muted/35 motion-reduce:transition-none sm:px-5">
       <div class="problem-row-layout">
-        <div class="min-w-0 flex-1 space-y-1.5">
+        <div class="min-w-0 flex-1 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <a
-              class="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-base font-semibold tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline"
+              class="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-base font-semibold leading-snug tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline"
               href={problemDetailPath(props.problem.id)}
             >
               {props.problem.title}
@@ -42,7 +42,7 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
               {props.problem.status === "solved" ? "Solved" : "Unsolved"}
             </Badge>
           </div>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-relaxed text-muted">
             <PlatformMark slug={props.problem.platformSlug} url={props.problem.url} />
             <Show when={props.problem.difficulty}>
               <span>{props.problem.difficulty}</span>
