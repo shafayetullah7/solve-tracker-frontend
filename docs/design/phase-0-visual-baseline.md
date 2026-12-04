@@ -88,6 +88,42 @@ is established until artifacts have been reviewed and a comparison method select
   screenshots, but parts of that test still expect the **old Appearance combobox**;
   treat it as stale coverage until adjusted. The Phase 0 collector is independent.
 
+## Public screenshots inspected — first-pass findings
+
+Artifact from [GitHub Actions run 47269436724](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/47269436724)
+(`phase-0-public-visual-baseline`; 12 PNGs + JSON manifest).
+
+- **Capture integrity:** 12/12 captures succeeded (landing/login/register x
+  mobile/desktop x light/dark), with HTTP 200, no uncaught page errors,
+  no document-level horizontal overflow, and the expected effective theme.
+- **Public screenshot stabilization:** the first run lacked a backend and
+  displayed a session-retry message in the landing hero. The collector now
+  supplies a deterministic anonymous session in public-only mode; the
+  **corrected capture** shows the normal Register and Sign in actions.
+  This was an instrumentation correction, not a product bug.
+- **Landing hero:** functional hierarchy and CTA prominence are clear, but the
+  desktop headline could be more visually distinctive relative to its
+  generous whitespace; examine in Phase 4 rather than enlarging globally.
+- **Feature grid:** each card has both an accent top rule and a rounded
+  border; screenshot confirms that repetitive double framing across
+  four cards. Candidate for Phase 4 simplification.
+- **Landing page density:** repeated separated card groups and horizontal
+  rules are visually consistent but a little uniform. More differentiated
+  section rhythm may improve hierarchy without adding decorations.
+- **Mobile:** layout stays within 390px viewport and stacks cleanly;
+  the long vertically stacked feature/benefit sections merit review for
+  pacing and repeated card treatment. No screenshot evidence of overflow.
+- **Dark palette:** background/surface distinction is legible in public
+  screenshots and the green brand accent is restrained. Keep existing
+  contrast semantics when adjusting borders.
+- **Login and registration:** centered forms are legible, restrained and
+  consistent across themes. Lower priority for redesign than the landing
+  page or dashboard.
+
+These are **visual-review judgments**, not automated defects. Review of
+authenticated screenshots remains separate until the disposable browser
+acceptance artifact is available.
+
 ## Source-confirmed findings (prioritized, *not* visually verified)
 
 | ID | Priority | Location / evidence | Issue or opportunity | Phase |
@@ -131,7 +167,7 @@ No severity implies that a feature is broken.
 - [x] Prioritized source-based visual findings with file locations
 - [x] Reproducible public / optional authenticated screenshot matrix
 - [x] Branch-scoped public capture workflow with downloadable artifacts
-- [ ] Inspect actual public screenshots and record visual findings
+- [x] Inspect actual public screenshots and record visual findings
 - [ ] Inspect authenticated dashboard, library, guide reader/editor, profile
       screenshots using seeded disposable account
 - [ ] Finalize before/after visual acceptance criteria once images are inspected
