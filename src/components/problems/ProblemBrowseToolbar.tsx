@@ -199,6 +199,12 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
 
   const formId = "problem-browse-filters";
   const advancedPanelId = `${formId}-advanced`;
+  const advancedCount = () => {
+    const applied = fieldsFromBrowseSearch(props.searchKey);
+    return Number(applied.untagged) + applied.selectedTopicIds.size +
+      Number(applied.sort !== "createdAt") + Number(applied.order !== "desc") +
+      Number(applied.pageSize !== 25);
+  };
 
   return (
     <form
@@ -277,7 +283,14 @@ export function ProblemBrowseToolbar(props: ProblemBrowseToolbarProps) {
             }
             onClick={toggleAdvanced}
           >
-            <span>Filters</span>
+            <span class="inline-flex items-center gap-2">
+              Sort &amp; topics
+              <Show when={advancedCount() > 0}>
+                <span class="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-brand" aria-label={`${advancedCount()} active advanced preferences`}>
+                  {advancedCount()}
+                </span>
+              </Show>
+            </span>
             <span
               aria-hidden="true"
               class={[
