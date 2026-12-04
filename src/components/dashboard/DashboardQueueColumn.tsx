@@ -20,16 +20,16 @@ export function DashboardQueueColumn(props: DashboardQueueColumnProps) {
   return (
     <section
       aria-labelledby={props.id}
-      class="flex min-h-[12rem] flex-col rounded-panel border border-line bg-surface px-5 py-5 shadow-panel"
+      class="flex min-h-[12rem] flex-col rounded-panel border border-line-soft bg-surface px-5 py-5"
     >
-      <h2 id={props.id} class="text-body font-semibold">
+      <h2 id={props.id} class="text-section font-semibold tracking-tight text-ink">
         {props.title}
       </h2>
       <Show
         when={props.problems.length > 0}
         fallback={<p class="mt-3 flex-1 text-sm text-muted">{props.empty}</p>}
       >
-        <ul class="mt-3 flex flex-1 flex-col gap-2">
+        <ul class="mt-3 flex flex-1 flex-col divide-y divide-line-soft">
           <For each={props.problems}>
             {(problem) => (
               <DashboardProblemPreviewRow
@@ -41,7 +41,7 @@ export function DashboardQueueColumn(props: DashboardQueueColumnProps) {
         </ul>
       </Show>
       <Show when={props.footerHref && props.footerLabel}>
-        <p class="mt-3 border-t border-line pt-3">
+        <p class="mt-3 border-t border-line-soft pt-3">
           <a class={`text-label ${linkClass}`} href={props.footerHref!}>
             {props.footerLabel}
           </a>
