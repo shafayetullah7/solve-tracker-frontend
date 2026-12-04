@@ -177,4 +177,19 @@ describe('AssessmentAuthorWorkspace draft safety', () => {
     expect(screen.getByText('Questions (1)')).toBeInTheDocument();
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
   });
+  test('question selection has a persistent selected state', async () => {
+    const request = vi.fn(async () => assessment());
+    render(() => <AssessmentAuthorWorkspace guideId={guideId}
+      assessmentId={assessmentId} client={{ request } as unknown as ApiClient} />);
+    const first = (await screen.findByText('First question')).closest('button');
+    const second = screen.getByText('Second question').closest('button');
+    expect(first).toHaveAttribute('aria-pressed', 'true');
+    expect(second).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(second!);
+    await flush();
+    expect(first).toHaveAttribute('aria-pressed', 'false');
+    expect(second).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Question prompt')).toHaveValue('Second question');
+  });
+
 });
