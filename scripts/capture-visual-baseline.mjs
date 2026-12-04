@@ -22,6 +22,7 @@ const { chromium } = await import(pathToFileURL(resolve(playwrightPath)).href);
 const stateFile = process.env.VISUAL_STORAGE_STATE;
 const storageState = stateFile ? JSON.parse(await readFile(resolve(stateFile), "utf8")) : undefined;
 const viewports = [
+  { name: "narrow", width: 320, height: 740 },
   { name: "mobile", width: 390, height: 844 },
   { name: "desktop", width: 1440, height: 900 },
 ];
