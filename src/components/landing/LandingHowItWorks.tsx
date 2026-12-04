@@ -13,7 +13,7 @@ export function LandingHowItWorks() {
       <ol class="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
         <For each={[...LANDING_HOW_IT_WORKS.steps]}>
           {(step, index) => (
-            <li class="min-w-0 border-l-2 border-line pl-4">
+            <li class="min-w-0 border-l-2 border-line-soft pl-4">
               <div class="mb-2 flex items-center gap-2">
                 <span class="text-caption font-semibold tabular-nums text-brand" aria-hidden="true">
                   {String(index() + 1).padStart(2, "0")}
