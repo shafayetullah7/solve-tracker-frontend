@@ -1,9 +1,5 @@
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import type { DashboardTopicSortMode } from "../../lib/dashboard/sort-dashboard-topics";
-
-const sortLinkClass =
-  "text-brand underline-offset-4 hover:underline focus-visible:outline-offset-2";
-const sortIdleClass = "text-muted hover:text-foreground";
 
 export const TOPIC_SORT_OPTIONS: { id: DashboardTopicSortMode; label: string }[] = [
   { id: "default", label: "Default" },
@@ -17,33 +13,31 @@ export type TopicSortNavProps = {
   ariaLabel?: string;
 };
 
+/** Local sort preference, not page navigation or a tablist. */
 export function TopicSortNav(props: TopicSortNavProps) {
-  const label = () => props.ariaLabel ?? "Sort topics";
-
   return (
-    <nav
-      aria-label={label()}
-      class="flex flex-wrap items-center gap-x-2 gap-y-1 text-label"
+    <div
+      role="group"
+      aria-label={props.ariaLabel ?? "Sort topics"}
+      class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-control border border-line-soft bg-surface-muted/40 p-1"
     >
       <For each={TOPIC_SORT_OPTIONS}>
-        {(option, index) => (
-          <span class="inline-flex items-center gap-x-2">
-            <Show when={index() > 0}>
-              <span class="text-muted" aria-hidden="true">
-                ·
-              </span>
-            </Show>
-            <button
-              type="button"
-              class={props.value === option.id ? sortLinkClass : sortIdleClass}
-              aria-current={props.value === option.id ? "true" : undefined}
-              onClick={() => props.onChange(option.id)}
-            >
-              {option.label}
-            </button>
-          </span>
+        {(option) => (
+          <button
+            type="button"
+            class={[
+              "min-h-10 rounded-control px-3 py-1.5 text-label font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none",
+              props.value === option.id
+                ? "bg-surface text-brand shadow-sm ring-1 ring-inset ring-line-soft"
+                : "text-muted hover:bg-surface hover:text-ink",
+            ]}
+            aria-pressed={props.value === option.id}
+            onClick={() => props.onChange(option.id)}
+          >
+            {option.label}
+          </button>
         )}
       </For>
-    </nav>
+    </div>
   );
 }
