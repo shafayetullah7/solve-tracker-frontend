@@ -120,9 +120,54 @@ Artifact from [GitHub Actions run 47269436724](https://github.com/shafayetullah7
   consistent across themes. Lower priority for redesign than the landing
   page or dashboard.
 
-These are **visual-review judgments**, not automated defects. Review of
-authenticated screenshots remains separate until the disposable browser
-acceptance artifact is available.
+These are **visual-review judgments**, not automated defects.
+
+## Authenticated screenshots inspected — disposable browser baseline
+
+[GitHub Actions run 47269679685](https://github.com/shafayetullah7/solve-tracker-frontend/actions/runs/47269679685)
+completed all three jobs successfully (frontend checks, live API integration,
+and disposable PostgreSQL / Chrome user journeys). Its
+`learning-browser-acceptance-47269679685` artifact includes 32 screenshots
+from real authenticated test sessions: dashboard, guide library, guide details,
+problem library, topics, profile, study reader and guide editor at mobile/desktop
+and light/dark settings.
+
+- **Capture integrity:** 32/32 authenticated images generated, correct theme
+  and no captured page errors or document-level horizontal overflow.
+- **Workspace dashboard:** the learning and practicing columns are structurally
+  clear; when onboarding notices are visible, the temporary-handle banner
+  and welcome card occupy much of the first viewport, particularly on mobile.
+  Review a **returning-user state** with notices dismissed before changing
+  dashboard spacing. This is not by itself a bug.
+- **Guide editor/study outline:** a longer step title such as
+  `Borrowing and ownership` wraps into very short fragments in the
+  desktop outline when status/progress metadata shares the same row.
+  This is a confirmed visual-compression issue worth prioritizing in
+  the study/authoring polish pass; preserve tree identity, semantics and keyboard control.
+- **Editor mobile:** the large heading, status, Save/Preview actions and
+  insertion controls fill most of the initial viewport. Functional
+  but visually dense; review action grouping and progressive disclosure,
+  not wholesale hiding of authoring features.
+- **Study reader:** main reading content has comfortable width and clear
+  typographic hierarchy; hierarchy/status chips and the separate practice
+  panel introduce additional lines of metadata. Evaluate reductions carefully
+  against learning-state clarity.
+- **Sidebar and header:** collapsed sidebar and content context header
+  remain consistent across reader and editor. Tooltip/focus/open-menu
+  states still need manual interaction-state visual verification.
+- **Test-environment caveat:** a `Design lab` header action appears in
+  the dashboard screenshot. This workflow builds with `NODE_ENV=test`;
+  the component gates the action with `import.meta.env.DEV`.
+  Do **not** infer that it appears in the deployed production build
+  from this screenshot alone.
+- **Nested scrolling limitation:** authenticated captures use the viewport
+  and `fullPage`, but `.workspace-main` is an internal scroll container;
+  therefore the screenshots document the *initial visible viewport*, not
+  the entire scrolled dashboard/editor. Review lower content manually or
+  collect additional scrolled captures before claiming full-page visual coverage.
+
+These are source- and screenshot-grounded findings; no code styling was changed.
+
 
 ## Source-confirmed findings (prioritized, *not* visually verified)
 
@@ -168,10 +213,12 @@ No severity implies that a feature is broken.
 - [x] Reproducible public / optional authenticated screenshot matrix
 - [x] Branch-scoped public capture workflow with downloadable artifacts
 - [x] Inspect actual public screenshots and record visual findings
-- [ ] Inspect authenticated dashboard, library, guide reader/editor, profile
+- [x] Inspect initial-viewport authenticated dashboard, library, guide reader/editor, profile
       screenshots using seeded disposable account
-- [ ] Finalize before/after visual acceptance criteria once images are inspected
+- [x] Establish repeatable before/after viewport/theme matrix and priority findings
+- [ ] Inspect nested-scroll lower content, modal interaction states and returning-user fixture
 
-**Therefore Phase 0 implementation is in place, but visual sign-off is pending
-actual image inspection.** Don't begin broad design changes until the baseline
-screenshots are reviewed.
+**Phase 0 core baseline is captured and reviewed (44 images total).**
+Detailed review of nested-scroll and interaction states remains follow-up
+work; these limitations should be carried into Phases 2–5 rather than
+blocking targeted design-system refinement.
