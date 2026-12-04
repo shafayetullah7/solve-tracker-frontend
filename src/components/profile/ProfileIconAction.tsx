@@ -1,4 +1,5 @@
 import type { ParentProps } from "solid-js";
+import { IconAction } from "../ui/IconAction";
 
 export type ProfileIconActionProps = ParentProps<{
   label: string;
@@ -8,16 +9,8 @@ export type ProfileIconActionProps = ParentProps<{
 
 export function ProfileIconAction(props: ProfileIconActionProps) {
   return (
-    <button
-      type="button"
-      class={[
-        "flex min-h-11 min-w-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-muted hover:text-ink",
-        props.class,
-      ]}
-      aria-label={props.label}
-      onClick={(event) => props.onClick?.(event)}
-    >
+    <IconAction label={props.label} class={props.class} onClick={(event) => props.onClick?.(event)}>
       {props.children}
-    </button>
+    </IconAction>
   );
 }
