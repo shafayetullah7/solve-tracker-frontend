@@ -22,7 +22,7 @@ type DashboardContinueLearningSectionProps = {
 function ContinueLearningHeader() {
   return (
     <>
-      <h2 id="dashboard-continue-learning" class="text-section font-semibold">
+      <h2 id="dashboard-continue-learning" class="text-section font-semibold tracking-tight text-ink">
         Continue learning
       </h2>
       <p class="mt-1 text-sm text-muted">{DASHBOARD_CONTINUE_LEARNING_HINT}</p>
@@ -59,17 +59,17 @@ export function DashboardContinueLearningSection(
             }
           >
             <div class="mt-4 space-y-3">
-              <div class="rounded-panel border border-line bg-surface p-5">
+              <div class="rounded-panel border border-line-soft bg-surface p-5 sm:p-6">
                 <a
-                  class="break-words text-lg font-semibold tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline"
+                  class="block break-words text-lg font-semibold leading-snug tracking-tight text-ink underline-offset-4 hover:text-brand hover:underline sm:text-xl"
                   href={learningGuidePath(props.items[0].guide.id)}
                 >
                   {props.items[0].guide.title}
                 </a>
                 <Show when={props.items[0].progress && props.items[0].progress.totalRequired > 0 ? props.items[0].progress : undefined}>
                   {(progress) => (
-                    <div class="mt-3 space-y-2">
-                      <p class="text-sm text-muted">
+                    <div class="mt-4 space-y-2.5">
+                      <p class="text-sm leading-relaxed text-muted">
                         Progress: {progress().completedRequired} / {progress().totalRequired} required steps
                         <Show when={progress().percent !== null}> ({progress().percent}%)</Show>
                       </p>
@@ -79,14 +79,14 @@ export function DashboardContinueLearningSection(
                     </div>
                   )}
                 </Show>
-                <a class="ui-button mt-4 inline-flex" data-variant="primary" href={props.items[0].resumeHref}>
+                <a class="ui-button mt-5 inline-flex" data-variant="primary" href={props.items[0].resumeHref}>
                   {props.items[0].resumeLabel}
                 </a>
               </div>
               <Show when={props.items.length > 1}>
-                <div class="rounded-panel border border-line bg-surface px-4 py-2">
-                  <p class="py-2 text-xs font-medium text-muted">Other active guides</p>
-                  <ul class="divide-y divide-line">
+                <div class="rounded-panel border border-line-soft bg-surface px-4 py-2">
+                  <p class="py-2 text-xs font-semibold tracking-wide text-muted">Other active guides</p>
+                  <ul class="divide-y divide-line-soft">
                     <For each={props.items.slice(1)}>
                       {(row) => (
                         <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3">
