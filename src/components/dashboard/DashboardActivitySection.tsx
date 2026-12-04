@@ -48,11 +48,11 @@ export function DashboardActivitySection(props: DashboardActivitySectionProps) {
   return (
     <section
       aria-labelledby="dashboard-activity"
-      class="min-w-0 rounded-panel border border-line bg-surface px-5 py-5 text-ink"
+      class="min-w-0 rounded-panel border border-line-soft bg-surface px-5 py-5 text-ink"
     >
       <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 id="dashboard-activity" class="text-section font-semibold text-ink">
+          <h2 id="dashboard-activity" class="text-section font-semibold tracking-tight text-ink">
             Activity
           </h2>
           <p class="mt-1 text-label text-muted">{DASHBOARD_ACTIVITY_SUBTITLE}</p>
