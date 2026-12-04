@@ -519,19 +519,34 @@ async function run() {
     }
   });
 
-  await check("light, dark and system appearance persist in the browser", async () => {
+  await check("click-to-cycle appearance is shared across workspace and public navigation", async () => {
     await page.goto(base + `/app/learning/${guideId}`);
     await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
-    const appearance = page.getByRole("combobox", { name: "Appearance" });
-    await appearance.selectOption("dark");
+    await page.evaluate(() => localStorage.setItem("practice.workspace.appearance", "light"));
+    await page.reload();
+    const appearance = page.getByRole("button", { name: "Appearance: Light. Switch to Dark." });
+    await appearance.hover();
+    await page.getByText("Appearance: Light", { exact: true }).waitFor({ state: "visible" });
+    await appearance.click();
     await eventually(async () => await page.locator("html").getAttribute("data-theme")
       === "dark", "dark mode did not apply");
     await page.reload();
-    assert.equal(await appearance.inputValue(), "dark", "appearance did not survive reload");
-    await appearance.selectOption("system");
-    await page.keyboard.press("Tab");
-    assert.ok(await page.evaluate(() => document.activeElement !== document.body),
-      "keyboard navigation did not focus an interactive element");
+    await page.getByRole("button", { name: "Appearance: Dark. Switch to System." }).waitFor();
+    await page.getByRole("button", { name: "Appearance: Dark. Switch to System." }).click();
+
+    await page.goto(base + "/");
+    const publicToggle = page.getByRole("button", { name: "Appearance: System. Switch to Light." });
+    await publicToggle.click();
+    await eventually(async () => await page.locator("html").getAttribute("data-theme")
+      === "light", "public toggle did not apply light mode");
+
+    await page.goto(base + `/app/learning/${guideId}`);
+    const workspaceToggle = page.getByRole("button", { name: "Appearance: Light. Switch to Dark." });
+    await workspaceToggle.focus();
+    await workspaceToggle.press("Enter");
+    await page.getByRole("button", { name: "Appearance: Dark. Switch to System." }).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("practice.workspace.appearance")),
+      "dark", "keyboard appearance change was not persisted");
   });
 
   await check("mobile viewport has usable guide and authoring pages", async () => {
