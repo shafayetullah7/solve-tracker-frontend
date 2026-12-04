@@ -77,19 +77,20 @@ export function DiscoverOnboardingSheet(props: DiscoverOnboardingSheetProps) {
             <li>1. {discoverCopy("onboarding.step1")}</li>
             <li>
               2. {discoverCopy("onboarding.step2Goal")}
-              <div class="mt-2 flex flex-wrap gap-2">
+              <div class="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Practice goal">
                 <For each={GOALS}>
                   {(g) => (
-                    <button
-                      type="button"
-                      class={[
-                        "min-h-11 rounded-pill border px-3 text-label",
-                        goal() === g ? "border-brand bg-brand-soft text-brand" : "border-line",
-                      ]}
-                      onClick={() => setGoal(g)}
-                    >
+                    <label class={[
+                      "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 py-2 text-label capitalize transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand",
+                      goal() === g
+                        ? "border-brand bg-brand-soft text-brand"
+                        : "border-line-soft bg-surface hover:border-brand",
+                    ]}>
+                      <input type="radio" name="onboarding-goal" value={g}
+                        class="accent-brand" checked={goal() === g}
+                        onChange={() => setGoal(g)} />
                       {g}
-                    </button>
+                    </label>
                   )}
                 </For>
               </div>
