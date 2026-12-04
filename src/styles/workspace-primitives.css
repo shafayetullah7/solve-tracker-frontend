@@ -3,7 +3,10 @@
  * Keep selectors scoped to the authenticated document, including its dialogs.
  */
 @layer components {
-  .ui-panel { box-shadow: var(--shadow-panel); }
+  .ui-panel {
+    border-color: var(--color-line-soft);
+    box-shadow: var(--shadow-panel);
+  }
   .ui-panel-header { margin-bottom: 1.25rem; }
   .ui-progress-fill { transition: width 300ms ease-out; }
   @media (prefers-reduced-motion: reduce) {
@@ -89,9 +92,10 @@
     }
     .ui-panel-title {
       font-size: 1.125rem;
-      line-height: 1.5;
-      font-weight: 600;
-      letter-spacing: -.015em;
+      line-height: 1.45;
+      font-weight: 650;
+      letter-spacing: -.02em;
+      text-wrap: balance;
     }
     .ui-alert {
       overflow-wrap: anywhere;
