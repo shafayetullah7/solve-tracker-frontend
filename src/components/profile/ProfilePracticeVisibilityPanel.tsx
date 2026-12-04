@@ -276,15 +276,14 @@ export function ProfilePracticeVisibilityPanel(
           </Button>
         </span>
         </div>
-        <div class="ml-auto">
-          <Button
-            type="button"
-            disabled={!dirty() || pending()}
-            onClick={() => save()}
-          >
-            {discoverCopy("visibility.save")}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          class="ml-auto"
+          disabled={!dirty() || pending()}
+          onClick={() => save()}
+        >
+          {discoverCopy("visibility.save")}
+        </Button>
       </div>
 
       <ConfirmDialog
