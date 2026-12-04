@@ -6,7 +6,7 @@ import { paths } from "../../router";
 import { Button } from "../ui/Button";
 
 const pillClass =
-  "inline-flex items-center rounded-full border border-line bg-surface px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft";
+  "inline-flex items-center rounded-full border border-line bg-surface px-3 py-1.5 text-label font-medium text-ink transition-colors duration-150 hover:border-brand/40 hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none";
 
 type DashboardToolbarProps = {
   total?: number;
