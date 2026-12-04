@@ -547,13 +547,13 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
       <Show when={preview()} fallback={
         <fieldset class="min-w-0 space-y-4 border-0 p-0" disabled={props.disabled || unreadable.length > 0}>
           <div class="author-insert flex flex-wrap items-center gap-3 rounded-control border border-line-soft bg-surface-muted/30 p-3">
-            <details class="group relative">
+            <details class="group relative" onKeyDown={(event) => { if (event.key === "Escape" && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
               <summary class="ui-button inline-flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden" data-variant="secondary">
                 <span aria-hidden="true">+</span> Add block <span aria-hidden="true" class="text-muted">▾</span>
               </summary>
               <div class="mt-2 grid max-w-full grid-cols-2 gap-1 rounded-panel border border-line bg-surface p-2 shadow-panel sm:grid-cols-3" aria-label="Block types">
                 <For each={["text", "code", "callout", "math", "diagram", "activity", "checklist", "link", "problem"] as const}>{(type) =>
-                  <button type="button" class="ui-button justify-start !text-left capitalize" data-variant="ghost" disabled={props.disabled || blocks().length >= 200} onClick={(event) => { addBlock(type); event.currentTarget.closest("details")?.removeAttribute("open"); }}>+ {type}</button>
+                  <button type="button" class="ui-button justify-start !text-left capitalize" data-variant="ghost" disabled={props.disabled || blocks().length >= 200} onClick={(event) => { addBlock(type); const disclosure = event.currentTarget.closest("details"); disclosure?.removeAttribute("open"); disclosure?.querySelector("summary")?.focus(); }}>+ {type}</button>
                 }</For>
               </div>
             </details>
