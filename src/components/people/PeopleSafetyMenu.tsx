@@ -53,19 +53,24 @@ export function PeopleSafetyMenu(props: PeopleSafetyMenuProps) {
         >
           {discoverCopy("public.block")}
         </Button>
-        <Button
+        <button
           type="button"
-          variant="secondary"
+          class="ui-button"
+          data-variant="ghost"
           disabled={pending()}
+          aria-expanded={reportOpen()}
+          aria-controls="people-report-panel"
           onClick={() => setReportOpen((v) => !v)}
         >
           {discoverCopy("public.report")}
-        </Button>
+        </button>
       </div>
       <Show when={reportOpen()}>
-        <div class="flex w-full max-w-md flex-col gap-2">
+        <div id="people-report-panel" class="flex w-full max-w-md flex-col gap-2 rounded-control border border-line-soft bg-surface-muted/30 p-3">
+          <label for="people-report-reason" class="text-sm font-medium text-ink">Reason for report</label>
           <textarea
-            class="min-h-24 rounded-control border border-line bg-surface px-3 py-2 text-sm"
+            id="people-report-reason"
+            class="ui-field min-h-24 w-full resize-y text-sm"
             value={reason()}
             onInput={(e) => setReason(e.currentTarget.value)}
             placeholder={discoverCopy("public.reportPlaceholder")}
