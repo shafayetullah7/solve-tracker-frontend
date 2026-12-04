@@ -13,6 +13,7 @@ import { paths } from "../../router";
 import { PracticeBrandLink } from "../brand/PracticeBrandLink";
 import { appHome } from "../../lib/app/product-routes";
 import { Button } from "../ui/Button";
+import { IconAction } from "../ui/IconAction";
 import { CreateMenu } from "./CreateMenu";
 
 export type AppSidebarProps = {
@@ -108,14 +109,13 @@ export function AppSidebar(props: AppSidebarProps) {
       {props.variant === "drawer" ? (
         <div class="flex items-center justify-between gap-2 border-b border-line-soft pb-3">
           <PracticeBrandLink href={appHome()} size="sidebar" class="min-w-0" />
-          <button
-            type="button"
-            class="workspace-icon-button flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink hover:bg-surface-muted"
-            aria-label="Close navigation menu"
+          <IconAction
+            class="workspace-icon-button text-ink"
+            label="Close navigation menu"
             onClick={() => props.onClose?.()}
           >
             <IconClose class="h-5 w-5" />
-          </button>
+          </IconAction>
         </div>
       ) : null}
 
