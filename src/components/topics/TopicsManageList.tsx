@@ -77,7 +77,9 @@ export function TopicsManageList(props: TopicsManageListProps) {
                       </summary>
                       <div class="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-control border border-line bg-surface p-1 shadow-panel">
                         <button type="button" class="min-h-11 w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-label={`Delete ${catalog.name}`} onClick={(event) => {
-                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          const disclosure = event.currentTarget.closest("details");
+                  disclosure?.removeAttribute("open");
+                  disclosure?.querySelector("summary")?.focus();
                           props.onOpenDelete(catalog);
                         }}>
                           Delete
