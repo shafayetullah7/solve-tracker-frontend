@@ -412,8 +412,10 @@ export function AssessmentAuthorWorkspace(props: {
             <ol class="space-y-2">
               <For each={rows()}>{(entry, index) =>
                 <li>
-                  <button type="button" class="w-full rounded-control border border-line px-3 py-2 text-left text-sm hover:border-brand"
-                    aria-current={selected() === index() ? 'true' : undefined}
+                  <button type="button"
+                    class={["w-full rounded-control border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                      selected() === index() ? "border-brand bg-brand-soft text-brand" : "border-line-soft hover:border-brand hover:bg-surface-muted"]}
+                    aria-pressed={selected() === index()}
                     onClick={() => setSelected(index())}>
                     <span class="font-semibold">{index() + 1}. {entry.question.kind.replaceAll('_', ' ')}</span>
                     <span class="mt-1 block truncate text-muted">{entry.question.prompt.stem || 'New question'}</span>
@@ -421,12 +423,18 @@ export function AssessmentAuthorWorkspace(props: {
                 </li>
               }</For>
             </ol>
-            <div class="flex flex-wrap gap-2">
-              <For each={kindOptions}>{kind =>
-                <Button variant="secondary" disabled={Boolean(pending()) || rows().length >= 100}
-                  onClick={() => add(kind.value)}>+ {kind.label}</Button>
-              }</For>
-            </div>
+            <details class="group">
+              <summary class="ui-button flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden" data-variant="secondary">
+                <span>+ Add question</span><span aria-hidden="true">▾</span>
+              </summary>
+              <div class="mt-2 grid gap-1 rounded-control border border-line-soft bg-surface p-2" aria-label="Question types">
+                <For each={kindOptions}>{kind =>
+                  <button type="button" class="ui-button !justify-start !text-left" data-variant="ghost"
+                    disabled={Boolean(pending()) || rows().length >= 100}
+                    onClick={(event) => { add(kind.value); event.currentTarget.closest("details")?.removeAttribute("open"); }}>+ {kind.label}</button>
+                }</For>
+              </div>
+            </details>
           </aside>
           <section class="min-w-0 rounded-panel border border-line bg-surface p-5" aria-label="Question editor">
             <fieldset class="min-w-0 border-0 p-0" disabled={Boolean(pending())}>
@@ -434,13 +442,15 @@ export function AssessmentAuthorWorkspace(props: {
               {(question) => <>
                 <div class="mb-4 flex flex-wrap justify-between gap-2">
                   <h2 class="text-lg font-semibold">Question {selected() + 1}</h2>
-                  <div class="flex flex-wrap gap-2">
-                    <Button variant="ghost" disabled={selected() === 0 || Boolean(pending())}
-                      onClick={() => move(selected(), -1)}>Move up</Button>
-                    <Button variant="ghost" disabled={selected() === rows().length - 1 || Boolean(pending())}
-                      onClick={() => move(selected(), 1)}>Move down</Button>
-                    <Button variant="danger" disabled={Boolean(pending())}
-                      onClick={() => remove(selected())}>Remove</Button>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <div role="group" aria-label="Reorder question" class="inline-flex flex-wrap items-center gap-1 rounded-control border border-line-soft bg-surface-muted/30 p-1">
+                      <Button variant="ghost" disabled={selected() === 0 || Boolean(pending())}
+                        onClick={() => move(selected(), -1)}>↑ Move up</Button>
+                      <Button variant="ghost" disabled={selected() === rows().length - 1 || Boolean(pending())}
+                        onClick={() => move(selected(), 1)}>↓ Move down</Button>
+                    </div>
+                    <Button variant="ghost" class="text-danger" disabled={Boolean(pending())}
+                      onClick={() => remove(selected())}>Remove question</Button>
                   </div>
                 </div>
                 <div class="space-y-4">
