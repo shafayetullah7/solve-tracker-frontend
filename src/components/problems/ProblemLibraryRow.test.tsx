@@ -46,7 +46,7 @@ describe("ProblemLibraryRow", () => {
       <ul><ProblemLibraryRow problem={problem} statusPending={false}
         onToggleCompletion={() => {}} onDelete={() => {}} /></ul>
     ));
-    const summary = screen.getByText("More", { selector: "summary" });
+    const summary = screen.getByText(/^More/, { selector: "summary" });
     const details = summary.closest("details")!;
     fireEvent.click(summary);
     expect(details.open).toBe(true);
