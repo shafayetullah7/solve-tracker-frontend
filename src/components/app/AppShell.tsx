@@ -8,6 +8,7 @@ import { workspaceContext } from "../../lib/app/workspace-context";
 import { AppSidebar } from "./AppSidebar";
 import { WorkspaceDesignLab } from "./WorkspaceDesignLab";
 import { AppearanceSelector } from "../ui/AppearanceSelector";
+import { IconAction } from "../ui/IconAction";
 
 const DRAWER_ID = "app-shell-drawer";
 const DASHBOARD_PATH = appHome();
@@ -140,16 +141,15 @@ export function AppShell(props: ParentProps) {
         <header class="workspace-header flex shrink-0 items-center justify-between gap-3 px-4 md:px-6">
           <div class="flex min-w-0 items-center gap-2">
             <button ref={menuButtonRef} type="button" class="workspace-icon-button shrink-0 md:hidden" aria-label="Open navigation menu" aria-expanded={drawerOpen() ? "true" : "false"} aria-controls={drawerOpen() ? DRAWER_ID : undefined} onClick={openDrawer}><IconMenu class="h-5 w-5" /></button>
-            <button
-              type="button"
-              class="workspace-icon-button hidden shrink-0 md:inline-flex"
-              aria-label={sidebarCollapsed() ? "Expand sidebar" : "Collapse sidebar"}
-              aria-expanded={sidebarCollapsed() ? "false" : "true"}
+            <IconAction
+              class="workspace-icon-button hidden md:inline-flex"
+              label={sidebarCollapsed() ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed()}
               aria-controls="workspace-desktop-sidebar"
               onClick={toggleSidebar}
             >
               <IconMenu class="h-5 w-5" />
-            </button>
+            </IconAction>
             <div class="workspace-context-label min-w-0" aria-label="Current workspace section">
               <span class="truncate font-semibold text-ink">{context().section}</span>
               <Show when={context().detail}>{(detail) => <><span aria-hidden="true" class="workspace-context-divider">/</span><span class="truncate text-muted">{detail()}</span></>}</Show>
