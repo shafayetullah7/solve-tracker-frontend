@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, createUniqueId, Show } from "solid-js";
 import { discoverCopy } from "../../lib/discover/copy";
 import { Button } from "../ui/Button";
 import { FormAlert } from "../ui/FormAlert";
@@ -14,6 +14,9 @@ export function PeopleSafetyMenu(props: PeopleSafetyMenuProps) {
   const [error, setError] = createSignal<string | undefined>();
   const [reportOpen, setReportOpen] = createSignal(false);
   const [reason, setReason] = createSignal("");
+  const instanceId = createUniqueId();
+  const panelId = `people-report-panel-${instanceId}`;
+  const reasonId = `people-report-reason-${instanceId}`;
 
   async function toggleBlock() {
     setPending(true);
@@ -59,17 +62,17 @@ export function PeopleSafetyMenu(props: PeopleSafetyMenuProps) {
           data-variant="ghost"
           disabled={pending()}
           aria-expanded={reportOpen()}
-          aria-controls="people-report-panel"
+          aria-controls={panelId}
           onClick={() => setReportOpen((v) => !v)}
         >
           {discoverCopy("public.report")}
         </button>
       </div>
       <Show when={reportOpen()}>
-        <div id="people-report-panel" class="flex w-full max-w-md flex-col gap-2 rounded-control border border-line-soft bg-surface-muted/30 p-3">
-          <label for="people-report-reason" class="text-sm font-medium text-ink">Reason for report</label>
+        <div id={panelId} class="flex w-full max-w-md flex-col gap-2 rounded-control border border-line-soft bg-surface-muted/30 p-3">
+          <label for={reasonId} class="text-sm font-medium text-ink">Reason for report</label>
           <textarea
-            id="people-report-reason"
+            id={reasonId}
             class="ui-field min-h-24 w-full resize-y text-sm"
             value={reason()}
             onInput={(e) => setReason(e.currentTarget.value)}
