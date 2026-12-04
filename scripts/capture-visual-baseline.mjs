@@ -57,6 +57,15 @@ try {
         for (const route of [...publicRoutes, ...(storageState ? privateRoutes : [])]) {
           const entry = { route: route.name, viewport: viewport.name, appearance, path: route.path };
           const page = await context.newPage();
+          // Keep public captures representative when a backend is not running.
+          // Otherwise an unavailable session obscures CTA buttons behind Retry.
+          if (!storageState) {
+            await page.route("**/api/auth/session", async route => route.fulfill({
+              status: 401,
+              contentType: "application/json",
+              body: JSON.stringify({ code: "UNAUTHENTICATED", message: "Not signed in" }),
+            }));
+          }
           const errors = [];
           page.on("pageerror", (error) => errors.push(String(error.message ?? error)));
           try {
@@ -64,6 +73,9 @@ try {
             await page.locator("body").waitFor({ state: "visible", timeout: 10000 });
             // Give mounted providers, fonts and non-SSR sections a brief chance to settle.
             await page.evaluate(() => document.fonts?.ready);
+            if (!storageState && route.name === "landing") {
+              await page.getByRole("link", { name: "Register" }).first().waitFor({ timeout: 10000 });
+            }
             await page.waitForTimeout(250);
             const actual = new URL(page.url()).pathname;
             if (route.path.startsWith("/app") && !actual.startsWith("/app")) {
