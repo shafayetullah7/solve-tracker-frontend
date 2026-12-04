@@ -65,9 +65,25 @@ export function TopicsManageList(props: TopicsManageListProps) {
                     <Button variant="ghost" onClick={() => props.onStartRename(catalog)}>
                       Rename
                     </Button>
-                    <Button variant="ghost" class="text-danger" onClick={() => props.onOpenDelete(catalog)}>
-                      Delete
-                    </Button>
+                    <details class="relative" onKeyDown={(event) => {
+                      if (event.key !== "Escape" || !event.currentTarget.open) return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector("summary")?.focus();
+                    }}>
+                      <summary class="ui-button inline-flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden" data-variant="ghost" aria-label={`More actions for ${catalog.name}`}>
+                        More <span aria-hidden="true">▾</span>
+                      </summary>
+                      <div class="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-control border border-line bg-surface p-1 shadow-panel">
+                        <button type="button" class="min-h-11 w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-label={`Delete ${catalog.name}`} onClick={(event) => {
+                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          props.onOpenDelete(catalog);
+                        }}>
+                          Delete
+                        </button>
+                      </div>
+                    </details>
                   </div>
                 </div>
                 <Show when={props.rowFooter}>{props.rowFooter!(catalog)}</Show>
