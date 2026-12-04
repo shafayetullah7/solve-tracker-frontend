@@ -52,11 +52,14 @@ jobs:
           done
           if [ "$ready" -ne 1 ]; then cat /tmp/practice-visual-server.log; exit 1; fi
           node scripts/capture-visual-baseline.mjs
+          node scripts/verify-landing-browser.mjs
       - name: Upload visual baseline artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: phase-0-public-visual-baseline
-          path: artifacts/visual-baseline/
+          path: |
+            artifacts/visual-baseline/
+            artifacts/landing-browser/
           if-no-files-found: warn
           retention-days: 14
