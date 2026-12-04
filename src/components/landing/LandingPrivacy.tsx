@@ -13,7 +13,7 @@ export function LandingPrivacy() {
       <ul class="grid gap-4 sm:grid-cols-3">
         <For each={[...LANDING_PRIVACY.bullets]}>
           {(bullet) => (
-            <li class="rounded-panel border border-line bg-surface px-5 py-5 text-label leading-relaxed text-muted">
+            <li class="rounded-panel border border-line-soft bg-surface px-5 py-5 text-label leading-relaxed text-muted">
               <span class="mb-3 block h-1 w-8 rounded-full bg-brand" aria-hidden="true" />
               {bullet}
             </li>
