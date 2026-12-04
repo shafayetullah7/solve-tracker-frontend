@@ -118,7 +118,9 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
                 aria-label={`Delete ${props.problem.title}`}
                 class="block min-h-10 w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 onClick={(event) => {
-                  event.currentTarget.closest("details")?.removeAttribute("open");
+                  const disclosure = event.currentTarget.closest("details");
+                  disclosure?.removeAttribute("open");
+                  disclosure?.querySelector("summary")?.focus();
                   props.onDelete();
                 }}
               >
