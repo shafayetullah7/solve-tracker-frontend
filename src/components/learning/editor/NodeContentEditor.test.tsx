@@ -10,6 +10,11 @@ afterEach(cleanup);
 const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const nodeId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
+function insertBlock(type: string) {
+  fireEvent.click(screen.getByText("Add block"));
+  fireEvent.click(screen.getByRole("button", { name: `+ ${type}` }));
+}
+
 function setup(onSave = vi.fn().mockResolvedValue(true)) {
   render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId} nodeTitle="Interrupts" initialBlocks={[]} contentRevision="1" savePending={false} saveState="idle" onSave={onSave} />);
   return onSave;
@@ -94,7 +99,7 @@ describe("NodeContentEditor", () => {
 
   test("includes resource edits in the saved snapshot", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ link" }));
+    insertBlock("link");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Resource URL" }), { target: { value: "https://example.org/" } });
     fireEvent.input(screen.getByRole("textbox", { name: "Resource label" }), { target: { value: "Reference" } });
@@ -139,7 +144,7 @@ describe("NodeContentEditor", () => {
 
   test("duplicates reading blocks immediately after their source", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    insertBlock("text");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), {
       target: { value: "Ownership and borrowing" },
@@ -161,7 +166,7 @@ describe("NodeContentEditor", () => {
 
   test("duplicates activities without copying their stable response identity", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ activity" }));
+    insertBlock("activity");
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
     await flush();
@@ -236,7 +241,7 @@ describe("NodeContentEditor", () => {
 
   test("shows unsaved content in the draft preview", async () => {
     setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    insertBlock("text");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), { target: { value: "Interrupt handlers run when an event occurs." } });
     await flush();
@@ -247,7 +252,7 @@ describe("NodeContentEditor", () => {
 
   test("draft preview uses the same safe formatted reading view as study mode", async () => {
     setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    insertBlock("text");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), {
       target: { value: "## Borrowing\nRust uses **ownership** to prevent unsafe access." },
@@ -262,14 +267,14 @@ describe("NodeContentEditor", () => {
 
   test("formatting toolbar wraps selected reading text and saves the authored Markdown source", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    insertBlock("text");
     await flush();
     const textarea = screen.getByRole("textbox", { name: "Reading text" }) as HTMLTextAreaElement;
     fireEvent.input(textarea, { target: { value: "Rust borrowing works" } });
     await flush();
     textarea.focus();
     textarea.setSelectionRange(5, 14);
-    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bold selection" }));
     await flush();
     expect(textarea).toHaveValue("Rust **borrowing** works");
     fireEvent.click(screen.getByRole("button", { name: "Preview draft" }));
@@ -285,7 +290,7 @@ describe("NodeContentEditor", () => {
 
   test("creates, previews and saves a native warning callout", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ callout" }));
+    insertBlock("callout");
     await flush();
     fireEvent.change(screen.getByRole("combobox", { name: "Callout type" }), { target: { value: "warning" } });
     fireEvent.input(screen.getByRole("textbox", { name: "Callout heading" }), {
@@ -313,7 +318,7 @@ describe("NodeContentEditor", () => {
 
   test("authors, previews, and saves a mathematical equation", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ math" }));
+    insertBlock("math");
     await flush();
     fireEvent.change(screen.getByRole("combobox", { name: "Equation layout" }), {
       target: { value: "inline" },
@@ -338,7 +343,7 @@ describe("NodeContentEditor", () => {
 
   test("prevents saving an empty math source while retaining the draft", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ math" }));
+    insertBlock("math");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Equation source" }), {
       target: { value: " " },
@@ -351,7 +356,7 @@ describe("NodeContentEditor", () => {
 
   test("creates, edits, previews, and saves a structured diagram", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ diagram" }));
+    insertBlock("diagram");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Diagram title" }), {
       target: { value: "Hardware flow" },
@@ -386,7 +391,7 @@ describe("NodeContentEditor", () => {
 
   test("auto-arranges diagram nodes without changing their identities or connections", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ diagram" }));
+    insertBlock("diagram");
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Add node" }));
     await flush();
@@ -408,7 +413,7 @@ describe("NodeContentEditor", () => {
 
   test("authors, previews and saves a hands-on learning activity", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ activity" }));
+    insertBlock("activity");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Activity title" }), {
       target: { value: "Build a sensor driver" },
@@ -444,7 +449,7 @@ describe("NodeContentEditor", () => {
 
   test("blocks saving an activity without instructions", async () => {
     const save = setup();
-    fireEvent.click(screen.getByRole("button", { name: "+ activity" }));
+    insertBlock("activity");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Activity instructions" }), {
       target: { value: " " },
@@ -456,7 +461,7 @@ describe("NodeContentEditor", () => {
 
   test("retains a failed save for explicit retry", async () => {
     const save = setup(vi.fn().mockResolvedValue(false));
-    fireEvent.click(screen.getByRole("button", { name: "+ text" }));
+    insertBlock("text");
     await flush();
     fireEvent.input(screen.getByRole("textbox", { name: "Reading text" }), { target: { value: "Keep this draft" } });
     await flush();
