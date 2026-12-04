@@ -14,9 +14,9 @@ export type ProfileEntryCardProps = ParentProps<{
 
 export function ProfileEntryCard(props: ProfileEntryCardProps) {
   return (
-    <article class="flex gap-3 rounded-control border border-line bg-canvas p-4">
+    <article class="flex gap-3 rounded-control border border-line-soft bg-canvas p-4">
       <div class="min-w-0 flex-1 space-y-1">
-        <h3 class="text-body font-medium text-ink">{props.primary}</h3>
+        <h3 class="text-body font-semibold leading-snug text-ink">{props.primary}</h3>
         {props.secondary ? (
           <p class="text-label text-muted">{props.secondary}</p>
         ) : null}
