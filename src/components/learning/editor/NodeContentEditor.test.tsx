@@ -11,7 +11,7 @@ const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const nodeId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 function insertBlock(type: string) {
-  fireEvent.click(screen.getByText("Add block"));
+  fireEvent.click(screen.getByText(/Add block/));
   fireEvent.click(screen.getByRole("button", { name: `+ ${type}` }));
 }
 
