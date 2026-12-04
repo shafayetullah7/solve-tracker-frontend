@@ -551,16 +551,26 @@ export function AssessmentAuthorWorkspace(props: {
             </fieldset>
           </section>
         </div>
-        <footer class="space-y-3 border-t border-line pt-5">
-          <div class="flex flex-wrap items-end gap-3">
-            <Button disabled={!dirty() || Boolean(pending())} onClick={() => void save()}>
-              {pending() === 'save' ? 'Saving…' : 'Save draft questions'}
-            </Button>
-            <Button variant="secondary" disabled={Boolean(pending()) || refreshing()}
-              onClick={() => {
-                if (dirty() && !window.confirm('Discard local unsaved questions and reload?')) return;
-                setReload(value => value + 1);
-              }}>{refreshing() ? 'Reloading…' : 'Reload draft'}</Button>
+        <footer class="space-y-4 border-t border-line pt-5">
+          <section class="space-y-2" aria-label="Draft actions">
+            <h3 class="text-sm font-semibold text-ink">Draft changes</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <Button disabled={!dirty() || Boolean(pending())} onClick={() => void save()}>
+                {pending() === 'save' ? 'Saving…' : 'Save draft questions'}
+              </Button>
+              <Button variant="ghost" disabled={Boolean(pending()) || refreshing()}
+                onClick={() => {
+                  if (dirty() && !window.confirm('Discard local unsaved questions and reload?')) return;
+                  setReload(value => value + 1);
+                }}>{refreshing() ? 'Reloading…' : 'Reload draft'}</Button>
+            </div>
+          </section>
+          <section class="space-y-3 rounded-control border border-line-soft bg-surface-muted/30 p-4" aria-label="Publishing">
+            <div>
+              <h3 class="text-sm font-semibold text-ink">Publish revision</h3>
+              <p class="mt-1 text-xs text-muted">Save draft questions before publishing a new immutable revision.</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-3">
             <label class="space-y-1 text-sm">Passing score (%)
               <input disabled={Boolean(pending()) || publishUncertain()} class="ui-field block w-28" type="number" min="0" max="100" step="1"
                 value={passing()} onInput={event => setPassing(event.currentTarget.value)} />
@@ -577,7 +587,8 @@ export function AssessmentAuthorWorkspace(props: {
               {pending() === 'publish' ? 'Publishing…' : assessment()?.activeRevisionId
                 ? 'Publish new revision' : 'Publish assessment'}
             </Button>
-          </div>
+            </div>
+          </section>
           <Show when={publishUncertain()}>
             <p role="status" class="text-sm text-muted">
               Publication status could not be confirmed. Retry with the same settings or reload the draft to check the server before changing publication options.
