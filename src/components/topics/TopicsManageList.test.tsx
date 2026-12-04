@@ -56,7 +56,28 @@ describe("TopicsManageList", () => {
       />
     ));
     expect(view.getByRole("button", { name: "Rename" })).toBeInTheDocument();
-    expect(view.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    const disclosure = view.getByText("More", { selector: "summary" });
+    fireEvent.click(disclosure);
+    expect(view.getByRole("button", { name: "Delete Arrays" })).toBeInTheDocument();
+  });
+
+  test("delete stays behind a discoverable menu and calls the existing handler", () => {
+    const onOpenDelete = vi.fn();
+    const item = topic(lowId, "Arrays");
+    const view = render(() => (
+      <TopicsManageList
+        items={[item]} progressById={new Map()} sortMode="default"
+        editingId={undefined} renameValue="" renameFieldError={undefined}
+        renameFormBanner={undefined} renameRetryAfter={undefined}
+        renamePending={false} onRenameValueInput={() => {}}
+        onRenameClearField={() => {}} onStartRename={() => {}}
+        onCancelRename={() => {}} onRenameSave={() => {}}
+        onOpenDelete={onOpenDelete}
+      />
+    ));
+    fireEvent.click(view.getByText("More", { selector: "summary" }));
+    fireEvent.click(view.getByRole("button", { name: "Delete Arrays" }));
+    expect(onOpenDelete).toHaveBeenCalledWith(item);
   });
 
   test("reorders when sort mode is mostRemaining", async () => {
