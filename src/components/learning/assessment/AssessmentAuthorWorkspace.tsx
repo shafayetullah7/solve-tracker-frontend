@@ -423,7 +423,7 @@ export function AssessmentAuthorWorkspace(props: {
                 </li>
               }</For>
             </ol>
-            <details class="group">
+            <details class="group" onKeyDown={(event) => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
               <summary class="ui-button flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden" data-variant="secondary">
                 <span>+ Add question</span><span aria-hidden="true">▾</span>
               </summary>
@@ -431,7 +431,7 @@ export function AssessmentAuthorWorkspace(props: {
                 <For each={kindOptions}>{kind =>
                   <button type="button" class="ui-button !justify-start !text-left" data-variant="ghost"
                     disabled={Boolean(pending()) || rows().length >= 100}
-                    onClick={(event) => { add(kind.value); event.currentTarget.closest("details")?.removeAttribute("open"); }}>+ {kind.label}</button>
+                    onClick={(event) => { add(kind.value); const disclosure = event.currentTarget.closest("details"); disclosure?.removeAttribute("open"); disclosure?.querySelector("summary")?.focus(); }}>+ {kind.label}</button>
                 }</For>
               </div>
             </details>
