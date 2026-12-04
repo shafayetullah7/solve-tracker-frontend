@@ -81,7 +81,7 @@ function AppRouterContent(props: ParentProps) {
       <Show when={showGuestNav()}>
         <nav
           aria-label="Main navigation"
-          class="sticky top-0 z-20 shrink-0 border-b border-line bg-surface/90 backdrop-blur-md"
+          class="sticky top-0 z-20 shrink-0 border-b border-line-soft bg-surface/95 backdrop-blur-md"
         >
           <div class="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:h-14 sm:gap-3 sm:px-8">
             <PracticeBrandLink href={paths()} class="shrink-0" />
@@ -94,7 +94,7 @@ function AppRouterContent(props: ParentProps) {
               <button
                 ref={menuButton}
                 type="button"
-                class="inline-flex size-11 shrink-0 items-center justify-center rounded-control border border-line text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                class="inline-flex size-11 shrink-0 items-center justify-center rounded-control text-ink transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
                 aria-label={mobileMenuOpen() ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={mobileMenuOpen() ? "true" : "false"}
                 aria-controls={mobileMenuOpen() ? "guest-mobile-navigation" : undefined}
@@ -103,7 +103,7 @@ function AppRouterContent(props: ParentProps) {
                     closeMenu(true);
                   } else {
                     setMobileMenuOpen(true);
-                    requestAnimationFrame(() => menuPanel?.querySelector<HTMLElement>("a, select")?.focus());
+                    requestAnimationFrame(() => menuPanel?.querySelector<HTMLElement>("a, button")?.focus());
                   }
                 }}
               >
@@ -116,7 +116,7 @@ function AppRouterContent(props: ParentProps) {
               <div
                 ref={menuPanel}
                 id="guest-mobile-navigation"
-                class="absolute right-4 top-full mt-2 flex w-[min(18rem,calc(100vw-2rem))] flex-col gap-3 rounded-control border border-line bg-surface p-4 shadow-panel sm:hidden"
+                class="absolute right-4 top-full mt-2 flex w-[min(18rem,calc(100vw-2rem))] flex-col gap-3 rounded-panel border border-line-soft bg-surface p-4 shadow-panel sm:hidden"
                 onClick={(event) => {
                   if ((event.target as HTMLElement).closest("a")) closeMenu();
                 }}
