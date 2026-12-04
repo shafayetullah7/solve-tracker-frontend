@@ -15,9 +15,29 @@ describe("PeopleSafetyMenu", () => {
     expect(view.queryByRole("textbox", { name: "Reason for report" })).not.toBeInTheDocument();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(toggle).toHaveAttribute("aria-controls", "people-report-panel");
+    const controlledId = toggle.getAttribute("aria-controls");
+    expect(controlledId).toMatch(/^people-report-panel-/);
+    expect(document.getElementById(controlledId!)).toBeInTheDocument();
     expect(view.getByRole("textbox", { name: "Reason for report" })).toBeInTheDocument();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
+  test("uses unique label and disclosure IDs across multiple instances", () => {
+    const view = render(() => (
+      <>
+        <PeopleSafetyMenu onBlock={vi.fn().mockResolvedValue(undefined)}
+          onReport={vi.fn().mockResolvedValue(undefined)} />
+        <PeopleSafetyMenu onBlock={vi.fn().mockResolvedValue(undefined)}
+          onReport={vi.fn().mockResolvedValue(undefined)} />
+      </>
+    ));
+    const toggles = view.getAllByRole("button", { name: /report/i });
+    const ids = toggles.map((toggle) => toggle.getAttribute("aria-controls"));
+    expect(ids[0]).not.toBe(ids[1]);
+    toggles.forEach((toggle) => fireEvent.click(toggle));
+    const fields = view.getAllByRole("textbox", { name: "Reason for report" });
+    expect(fields).toHaveLength(2);
+    expect(fields[0].id).not.toBe(fields[1].id);
+  });
+
 });
