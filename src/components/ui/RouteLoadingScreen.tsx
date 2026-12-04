@@ -7,7 +7,7 @@ export type RouteLoadingScreenProps = {
   mainContent?: boolean;
 };
 
-/** Full-route wait: centered enlarged brand mark, no skeleton or visible text. */
+/** Full-route wait: centered brand mark; status semantics are preserved. */
 export function RouteLoadingScreen(props: RouteLoadingScreenProps) {
   const ownsMain = () => props.mainContent !== false;
   const Root = dynamic(() => (ownsMain() ? "main" : "div"));
@@ -18,7 +18,7 @@ export function RouteLoadingScreen(props: RouteLoadingScreenProps) {
       role="status"
       aria-label="Loading"
     >
-      <PracticeMark class="h-44 w-44 text-brand opacity-[0.18] sm:h-60 sm:w-60" />
+      <PracticeMark class="h-24 w-24 text-brand opacity-25 sm:h-28 sm:w-28" />
     </Root>
   );
 }
