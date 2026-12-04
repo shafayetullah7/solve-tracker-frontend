@@ -22,15 +22,15 @@ export function DashboardProblemPreviewRow(props: DashboardProblemPreviewRowProp
   const topicLabel = () => props.problem.topics[0]?.name;
 
   return (
-    <li class="rounded-control border border-line bg-surface-muted/30 px-3 py-3 transition-colors hover:bg-surface-muted/60">
+    <li class="min-w-0 rounded-control px-3 py-3 transition-colors duration-150 hover:bg-surface-muted/60 motion-reduce:transition-none">
       <div class="flex items-start justify-between gap-2">
         <a
-          class="min-w-0 flex-1 text-body font-medium text-brand underline-offset-4 hover:underline"
+          class="min-w-0 flex-1 break-words text-body font-semibold text-ink underline-offset-4 hover:text-brand hover:underline focus-visible:outline-offset-2"
           href={problemDetailPath(props.problem.id)}
         >
           {props.problem.title}
         </a>
-        <span class="shrink-0 text-xs text-muted tabular-nums">
+        <span class="shrink-0 text-xs tabular-nums text-muted">
           {formatDashboardWhen(whenIso())}
         </span>
       </div>
