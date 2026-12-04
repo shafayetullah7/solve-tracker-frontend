@@ -1,0 +1,62 @@
+name: Phase 0 visual baseline
+
+on:
+  push:
+    branches: [design/phase-0-visual-baseline]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VITE_PUBLIC_SITE_URL: http://127.0.0.1:3001
+      API_PROXY_TARGET: http://127.0.0.1:3000
+      HOST: 127.0.0.1
+      PORT: '3001'
+      VISUAL_BASE_URL: http://127.0.0.1:3001
+      VISUAL_OUTPUT: artifacts/visual-baseline
+      PLAYWRIGHT_MODULE: /tmp/practice-visual/node_modules/playwright/index.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install frozen frontend dependencies
+        run: |
+          npm install --global pnpm@12.18.0
+          pnpm install --frozen-lockfile
+      - name: Build production frontend
+        run: pnpm build
+      - name: Install isolated Playwright and Chromium
+        run: |
+          npm install --prefix /tmp/practice-visual --no-save playwright@1.65.1
+          node /tmp/practice-visual/node_modules/playwright/cli.js install chromium --with-deps
+      - name: Capture public light/dark baselines
+        shell: bash
+        run: |
+          set -euo pipefail
+          node dist/server/node.js > /tmp/practice-visual-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl -fsS "$VISUAL_BASE_URL/" >/dev/null 2>&1; then ready=1; break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/practice-visual-server.log; exit 1; fi
+          node scripts/capture-visual-baseline.mjs
+      - name: Upload visual baseline artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-0-public-visual-baseline
+          path: artifacts/visual-baseline/
+          if-no-files-found: warn
+          retention-days: 14
