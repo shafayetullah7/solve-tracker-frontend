@@ -4,6 +4,11 @@ export const APPEARANCE_KEY = "practice.workspace.appearance";
 export type Appearance = "light" | "dark" | "system";
 export type EffectiveTheme = "light" | "dark";
 
+/** A fixed, discoverable cycle shared by public and workspace navigation. */
+export function nextAppearance(value: Appearance): Appearance {
+  return value === "light" ? "dark" : value === "dark" ? "system" : "light";
+}
+
 export function validAppearance(value: unknown): Appearance {
   return value === "light" || value === "dark" || value === "system" ? value : "system";
 }
