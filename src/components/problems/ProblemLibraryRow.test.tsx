@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import type { ProblemResponse } from "../../lib/api/modules/problems.api";
 import { ProblemLibraryRow } from "./ProblemLibraryRow";
 
@@ -41,6 +41,20 @@ describe("ProblemLibraryRow", () => {
     expect(screen.getByText("More")).toBeVisible();
     expect(screen.queryByRole("link", { name: "View" })).not.toBeInTheDocument();
   });
+  test("closing the overflow before deletion restores trigger focus", () => {
+    const onDelete = vi.fn();
+    render(() => (
+      <ul><ProblemLibraryRow problem={problem} statusPending={false}
+        onToggleCompletion={() => {}} onDelete={onDelete} /></ul>
+    ));
+    const trigger = screen.getByText(/^More/, { selector: "summary" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Two Sum" }));
+    expect(onDelete).toHaveBeenCalledOnce();
+    expect(trigger.closest("details")?.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   test("overflow disclosure closes on Escape and restores trigger focus", () => {
     render(() => (
       <ul><ProblemLibraryRow problem={problem} statusPending={false}
