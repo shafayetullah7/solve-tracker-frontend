@@ -2,7 +2,7 @@ name: Phase 0 visual baseline
 
 on:
   push:
-    branches: [design/phase-0-visual-baseline, design/phase-1-system-refinement]
+    branches: [design/phase-0-visual-baseline, design/phase-1-system-refinement, design/phase-2-navigation-shell]
   workflow_dispatch:
 
 permissions:
