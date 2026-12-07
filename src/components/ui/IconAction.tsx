@@ -23,8 +23,8 @@ export function IconAction(props: IconActionProps) {
       aria-label={props.label}
       title={props.title ?? props.label}
       aria-controls={props["aria-controls"]}
-      aria-expanded={props["aria-expanded"]}
-      aria-pressed={props["aria-pressed"]}
+      aria-expanded={props["aria-expanded"] === undefined ? undefined : props["aria-expanded"] ? "true" : "false"}
+      aria-pressed={props["aria-pressed"] === undefined ? undefined : props["aria-pressed"] ? "true" : "false"}
       disabled={props.disabled}
       onClick={(event) => props.onClick(event)}
     >
