@@ -101,7 +101,7 @@ describe("RequireSession", () => {
     await flush();
     await new Promise<void>((resolve) => onSettled(() => resolve()));
     await flush();
-    expect(navigate).toHaveBeenCalledWith("/login?next=%2Faccount", { replace: true });
+    expect(navigate).toHaveBeenCalledWith("/login?next=%2Fapp%2Fprofile", { replace: true });
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
   });
 });

@@ -54,11 +54,12 @@ await check("login HTML is session-neutral", async () => {
 });
 
 await check("login and register render Google sign-in", async () => {
-  for (const path of ["/login", "/register"]) {
+  for (const [path, query] of [["/login", ""], ["/register", "?next=%2Fapp"]]) {
     const res = await fetch(`${base}${path}`, { redirect: "manual" });
     const html = await res.text();
-    if (!res.ok || !html.includes(`href="${apiOrigin}/auth/google"`) || !html.includes("Continue with Google")) {
-      throw new Error(`expected Google sign-in in GET ${path}, got ${res.status}`);
+    const href = `${apiOrigin}/auth/google${query}`;
+    if (!res.ok || !html.includes(`href="${href}"`) || !html.includes("Continue with Google")) {
+      throw new Error(`expected Google link ${href} in GET ${path} (HTTP ${res.status})`);
     }
   }
 });
