@@ -5,8 +5,8 @@ import { useAuth } from "./context";
 import { safeReturnPath } from "./forms";
 
 /**
- * Client fallback: redirect signed-in users away from login/register.
- * Hard loads are redirected by the auth gate middleware before render.
+ * Redirect signed-in users away from login/register after the browser session bootstrap.
+ * Document HTML stays session-neutral; the API host holds the auth cookies.
  */
 export function useRedirectIfAuthenticated() {
   const auth = useAuth();

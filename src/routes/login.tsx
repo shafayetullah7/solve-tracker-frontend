@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "@solidjs/router";
+import { useLocation } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import { AuthFormActions, authFormLinkClass } from "../components/auth/AuthFormActions";
 import { AuthLayout } from "../components/auth/AuthLayout";
@@ -9,7 +9,6 @@ import { createFormState } from "../lib/forms/create-form-state";
 import { focusFirstInvalid } from "../lib/forms/focus-first-invalid";
 import { validateLogin } from "../lib/forms/validate-auth";
 import { safeReturnPath } from "../lib/auth/forms";
-import { isGoogleOAuthEnabled } from "../lib/auth/google-oauth";
 import {
   GOOGLE_PRACTICE_LOGOUT_NOTE,
   oauthErrorMessage,
@@ -22,7 +21,6 @@ import { paths } from "../router";
 
 export default function Login() {
   const auth = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
   useRedirectIfAuthenticated();
   const form = createFormState("auth");
@@ -52,8 +50,6 @@ export default function Login() {
     form.setPending(true);
     try {
       await auth.login({ email: email().trim(), password: password() });
-      if (auth.status() !== "authenticated") return;
-      navigate(returnPath() ?? paths.app());
     } catch (error) {
       form.applyApiError(error);
       focusFirstInvalid(formEl);
@@ -130,11 +126,9 @@ export default function Login() {
           </a>
         </AuthFormActions>
       </form>
-      <Show when={isGoogleOAuthEnabled()}>
-        <AuthOAuthDivider />
-        <ContinueWithGoogle returnTo={returnPath()} />
-        <p class="mt-3 text-center text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
-      </Show>
+      <AuthOAuthDivider />
+      <ContinueWithGoogle returnTo={returnPath()} />
+      <p class="mt-3 text-center text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
     </AuthLayout>
   );
 }

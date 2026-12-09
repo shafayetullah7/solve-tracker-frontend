@@ -1,10 +1,6 @@
 import { render, screen } from "@solidjs/testing-library";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { ProfileConnectedAccountsPanel } from "./ProfileConnectedAccountsPanel";
-
-vi.mock("../../lib/auth/google-oauth", () => ({
-  isGoogleOAuthEnabled: () => true,
-}));
 
 describe("ProfileConnectedAccountsPanel", () => {
   test("shows link when Google is not linked", () => {

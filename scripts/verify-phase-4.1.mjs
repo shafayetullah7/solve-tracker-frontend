@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Step 4.1 — verify dev origin + Vite /api proxy + auth cookie boundary.
- * Requires backend on :3000 and `pnpm dev` on :3001 with API_PROXY_TARGET set.
+ * Step 4.1 — verify the browser origin and direct API auth cookie boundary.
+ * Requires backend on VITE_API_BASE_URL (default http://localhost:3000) and `pnpm dev` on :3001.
  * Does not log cookie values.
  */
 import assert from "node:assert/strict";
@@ -10,11 +10,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const BASE = (process.env.PHASE_41_BASE_URL ?? "http://localhost:3001").replace(
-  /\/$/,
-  "",
-);
-const API = `${BASE}/api`;
+const API = (process.env.VITE_API_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const ORIGIN = process.env.PHASE_41_ORIGIN ?? "http://localhost:3001";
 const ACCESS = process.env.AUTH_ACCESS_COOKIE_NAME ?? "practice_access";
 const REFRESH = process.env.AUTH_REFRESH_COOKIE_NAME ?? "practice_refresh";
@@ -86,7 +82,7 @@ async function request(method, urlPath, { body, cookie, headers = {} } = {}) {
 }
 
 async function main() {
-  console.log(`Phase 4.1 proxy verification → ${API} (Origin ${ORIGIN})`);
+  console.log(`Phase 4.1 API verification → ${API} (Origin ${ORIGIN})`);
 
   const anonymous = await request("GET", "/auth/session");
   if (anonymous.response.status !== 401)

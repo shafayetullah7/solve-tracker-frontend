@@ -415,7 +415,7 @@ export function AssessmentAuthorWorkspace(props: {
                   <button type="button"
                     class={["w-full rounded-control border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                       selected() === index() ? "border-brand bg-brand-soft text-brand" : "border-line-soft hover:border-brand hover:bg-surface-muted"]}
-                    aria-pressed={selected() === index()}
+                    aria-pressed={selected() === index() ? "true" : "false"}
                     onClick={() => setSelected(index())}>
                     <span class="font-semibold">{index() + 1}. {entry.question.kind.replaceAll('_', ' ')}</span>
                     <span class="mt-1 block truncate text-muted">{entry.question.prompt.stem || 'New question'}</span>

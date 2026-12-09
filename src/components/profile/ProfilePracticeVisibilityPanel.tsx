@@ -1,7 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ProfileResponse } from "../../lib/api/modules/profile.api";
 import { discoverCopy } from "../../lib/discover/copy";
-import { isDiscoverOff, isDiscoverSharingEnabled } from "../../lib/discover/flag";
 import { applyProfileApiError } from "../../lib/forms/apply-profile-api-error";
 import { isSystemAssignedHandle, formatHandleLabel } from "../../lib/auth/user-handle";
 import { Button } from "../ui/Button";
@@ -89,18 +88,11 @@ export function ProfilePracticeVisibilityPanel(
       publicWeb() !== props.publicWeb,
   );
 
-  const previewDisabled = createMemo(() => {
-    if (isDiscoverOff()) return true;
-    if (visibility() === "private" || props.practiceVisibility === "private") return true;
-    return !isDiscoverSharingEnabled();
-  });
-
-  const previewTitle = createMemo(() => {
-    if (visibility() === "private" || props.practiceVisibility === "private")
-      return discoverCopy("visibility.viewAsOthersDisabledPrivate");
-    if (isDiscoverOff()) return discoverCopy("visibility.previewLaunchHint");
-    return undefined;
-  });
+  const previewDisabled = createMemo(
+    () => visibility() === "private" || props.practiceVisibility === "private",
+  );
+  const previewTitle = () =>
+    previewDisabled() ? discoverCopy("visibility.viewAsOthersDisabledPrivate") : undefined;
 
   async function persistSave() {
     if (pending() || !dirty()) return;
@@ -173,7 +165,7 @@ export function ProfilePracticeVisibilityPanel(
         </For>
       </fieldset>
 
-      <Show when={visibility() !== "private" && !isDiscoverOff()}>
+      <Show when={visibility() !== "private"}>
         <label class="mt-6 flex cursor-pointer gap-3 rounded-control border border-line px-4 py-3 has-checked:border-accent">
           <input
             type="checkbox"

@@ -49,7 +49,6 @@ import {
 } from "../../../lib/problems/messages";
 import { problemNewPath, problemsBrowseHref } from "../../../lib/problems/paths";
 import { DiscoverIdeasPanel } from "../../../components/discover/DiscoverIdeasPanel";
-import { isDiscoverFullEnabled } from "../../../lib/discover/flag";
 
 type ListStatus = "idle" | "loading" | "ready" | "unavailable";
 
@@ -341,7 +340,7 @@ export default function ProblemsIndex() {
         </p>
       </Show>
 
-      <Show when={isDiscoverFullEnabled() && singleTopicForIdeas()}>
+      <Show when={singleTopicForIdeas()}>
         {(topic) => (
           <div class="mb-4">
             <DiscoverIdeasPanel

@@ -17,7 +17,6 @@ import { validateRegister } from "../lib/forms/validate-auth";
 import { useAuth } from "../lib/auth/context";
 import { useRedirectIfAuthenticated } from "../lib/auth/guest-auth-page";
 import { safeReturnPath } from "../lib/auth/forms";
-import { isGoogleOAuthEnabled } from "../lib/auth/google-oauth";
 import { GOOGLE_PRACTICE_LOGOUT_NOTE } from "../lib/auth/oauth-error-copy";
 import { AuthOAuthDivider } from "../components/auth/AuthOAuthDivider";
 import { ContinueWithGoogle } from "../components/auth/ContinueWithGoogle";
@@ -198,11 +197,9 @@ export default function Register() {
           </a>
         </AuthFormActions>
       </form>
-      <Show when={isGoogleOAuthEnabled()}>
-        <AuthOAuthDivider />
-        <ContinueWithGoogle returnTo={returnPath()} />
-        <p class="mt-3 text-center text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
-      </Show>
+      <AuthOAuthDivider />
+      <ContinueWithGoogle returnTo={returnPath()} />
+      <p class="mt-3 text-center text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
     </AuthLayout>
   );
 }

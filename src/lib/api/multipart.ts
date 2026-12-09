@@ -1,19 +1,5 @@
+import { apiUrl } from "./api-origin";
 import { ApiError } from "./errors";
-
-function apiUrl(path: string): string {
-  if (
-    !path.startsWith("/") ||
-    path.startsWith("//") ||
-    /[\\?#%]/.test(path) ||
-    path.split("/").some((p) => p === "." || p === "..")
-  ) {
-    throw new ApiError(
-      "contract",
-      "API paths must be absolute-path references without traversal, encoding, query, or fragment.",
-    );
-  }
-  return `/api${path}`;
-}
 
 export type MultipartUploadOptions = {
   path: string;
@@ -46,7 +32,7 @@ export async function uploadMultipart(
       headers: { "X-Requested-With": "practice" },
       body,
       signal: controller.signal,
-      credentials: "same-origin",
+      credentials: "include",
       redirect: "error",
     });
     if (!response.ok) {

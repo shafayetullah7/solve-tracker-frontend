@@ -18,14 +18,22 @@ Copy [.env.example](../.env.example) to `.env` in `solve-tracker-frontend/`:
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `API_PROXY_TARGET` | Yes for `dev`, `serve`, `start` | Backend **origin only** (e.g. `http://localhost:3000`). Used by Start middleware (`/api` → Nest) and SSR session probe (direct `GET /auth/session`). **Not** a `VITE_*` variable — set at **runtime** for Node (containers, systemd, etc.). |
-| `VITE_PUBLIC_SITE_URL` | Yes for build | Single canonical public origin for metadata, sitemap and robots. HTTPS for deployment; loopback HTTP for local smoke builds. Rebuild when it changes. |
+| `VITE_API_BASE_URL` | Yes for build | Backend **origin only** (local `http://localhost:3000`, production `https://practice-api.aponika.com`). The browser calls this origin directly. Rebuild when it changes. |
+| `VITE_PUBLIC_SITE_URL` | Yes for build | Single canonical public origin for metadata, sitemap and robots. HTTPS for deployment; loopback HTTP for local smoke builds. Rebuild when it changes. Nest `FRONTEND_ORIGIN` must equal this origin. |
 | `PORT` | No | Listen port for `node dist/server/node.js`. `pnpm start` sets **3001** by default. |
 | `BASE_URL` | No | Reachable frontend server for smoke/verify scripts (default `http://127.0.0.1:3001`), not necessarily the canonical public origin. |
 | `SEO_PUBLIC_ORIGIN` | No | Verifier-only override of the expected canonical origin, useful for negative tests; normally use the same `VITE_PUBLIC_SITE_URL` that was embedded at build time. |
 | `VITE_BETA_FEEDBACK_URL` | No | **Build-time.** Optional `https://` or `mailto:` link on the learning welcome banner ([LEARNING_BETA_FEEDBACK.md](../../solve-tracker-backend/docs/learning/LEARNING_BETA_FEEDBACK.md)). |
 
 **Learning guides UI** is always included in the frontend build. Hide learning at the product level only by deploying a **pre-learning** frontend commit (not supported on current `feature/learning-guides`). Backend APIs require learning migrations ([PRODUCTION.md](../../solve-tracker-backend/PRODUCTION.md)).
+
+For GitHub Actions production image builds, set the required repository variables
+`VITE_PUBLIC_SITE_URL=https://practice.aponika.com` and
+`VITE_API_BASE_URL=https://practice-api.aponika.com`. `VITE_BETA_FEEDBACK_URL`
+is optional. The frontend always exposes Google sign-in and Discover. While the
+backend retains its runtime switches, configure Google OAuth credentials and
+set `GOOGLE_OAUTH_ENABLED=true` and `DISCOVER_MODE=full` on the backend. See
+the [backend production guide](../../solve-tracker-backend/PRODUCTION.md).
 
 ### Learning beta cohort
 
@@ -42,7 +50,7 @@ Backend in development must set **`FRONTEND_ORIGIN=http://localhost:3001`** so b
 Terminal 1 — Nest API (:3000)
 Terminal 2 — frontend
   cd solve-tracker-frontend
-  cp .env.example .env   # adjust API_PROXY_TARGET if needed
+  cp .env.example .env   # set VITE_PUBLIC_SITE_URL and VITE_API_BASE_URL
   pnpm install
   pnpm build
   pnpm start             # blocks; Listening on :3001
@@ -60,28 +68,28 @@ Do **not** chain `pnpm start` with verify in one shell — `start` blocks.
 Run the built server behind TLS termination (reverse proxy optional):
 
 ```bash
-API_PROXY_TARGET=https://api.example.test PORT=3001 node dist/server/node.js
+PORT=3001 node dist/server/node.js
 ```
 
 The Node process:
 
 - Serves `dist/client` assets
-- Streams a session-neutral shell; the auth gate probes eligible cookie-bearing documents only for HTTP redirects. Browser bootstrap resolves identity and page data.
-- Proxies browser `/api/*` to `API_PROXY_TARGET` (same rewrite as dev)
+- Streams a session-neutral shell. The browser bootstrap resolves identity and page data against `VITE_API_BASE_URL`
+- Does not proxy API traffic
 
 ### Option B — Edge split
 
 Terminate TLS at the edge and route:
 
-| Path | Upstream |
+| Host | Upstream |
 | --- | --- |
-| `/api/*` | Nest (strip `/api` prefix to match [`config/start-middleware.ts`](../config/start-middleware.ts)) |
-| Static assets | `dist/client` (immutable hashed files) |
-| Document HTML | **Either** Node SSR (`dist/server/node.js`) **or** a deliberate static/SPA fallback |
+| `practice-api.aponika.com` | Nest, paths unchanged |
+| `practice.aponika.com` static assets | `dist/client` (immutable hashed files) |
+| `practice.aponika.com` document HTML | Node SSR (`dist/server/node.js`) |
 
-Do not serve only `dist/client` from the current SSR build: a supported client-mode build and SEO-preserving delivery must first be verified. Same-origin `/api` remains mandatory.
+Do not serve only `dist/client` from the current SSR build: a supported client-mode build and SEO-preserving delivery must first be verified.
 
-**Shared contract:** the browser calls **same-origin** `/api/...`; Nest sees paths **without** the `/api` prefix; `FRONTEND_ORIGIN` on Nest equals the public browser origin.
+**Shared contract:** the browser calls the API origin with no `/api` prefix; `FRONTEND_ORIGIN` on Nest equals `VITE_PUBLIC_SITE_URL`; auth cookies stay host-only on the API host.
 
 ## Landing HTML caching (verification gate)
 
@@ -100,14 +108,9 @@ Once verified, cache only successful GET/HEAD HTML for the canonical host and ex
 
 ### Content-Security-Policy
 
-**Option A — Node (opt-in):** set `ENABLE_NODE_CSP=1` at runtime. Start middleware assigns `event.nonce` and emits a baseline CSP on HTML responses (see [`config/node-csp.ts`](../config/node-csp.ts), [`config/start-middleware.ts`](../config/start-middleware.ts)). The Solid Start plugin applies the nonce to streamed scripts.
+**Option A — Node (opt-in):** set `ENABLE_NODE_CSP=1` at runtime. Start middleware assigns `event.nonce` and emits a baseline CSP on HTML responses (see [`config/node-csp.ts`](../config/node-csp.ts), [`config/start-middleware.ts`](../config/start-middleware.ts)). `connect-src` allows `'self'` and the build-time API origin. The Solid Start plugin applies the nonce to streamed scripts.
 
-**Option B — Edge:** terminate TLS at your reverse proxy and attach CSP there instead. Do not enable `ENABLE_NODE_CSP` on Node if the edge already sends CSP (avoid duplicate policies).
-
-### Trust proxy / forwarding headers
-
-- By default the frontend **strips** client-supplied `X-Forwarded-*` / `Forwarded` before proxying to Nest so browsers cannot spoof client IP or scheme.
-- Set **`TRUST_PROXY_HEADERS=1`** only when a **trusted** edge sits in front of Node and injects forwarding headers (e.g. for Nest rate limits or audit logs).
+**Option B — Edge:** terminate TLS at your reverse proxy and attach CSP there instead. Do not enable `ENABLE_NODE_CSP` on Node if the edge already sends CSP (avoid duplicate policies). The edge policy must allow `connect-src` to the API origin.
 
 ### SSR ops logging
 
@@ -140,11 +143,11 @@ Full auth checks beyond deploy smoke: backend on :3000, frontend `pnpm dev` or `
 | --- | --- |
 | `EADDRINUSE` on 3001 | Another `pnpm dev` or `pnpm start` still bound. Stop it (`fuser -k 3001/tcp`), rebuild, restart. |
 | `verify:ssr-2` detects `practice-auth-bootstrap` | Stale server binary — restart after `pnpm build`. |
-| API/login failures with SSR up | Missing/wrong `API_PROXY_TARGET` or `FRONTEND_ORIGIN` on backend. |
-| `API_PROXY_TARGET must be an explicit` on `pnpm dev` | Add `API_PROXY_TARGET=http://localhost:3000` to `.env` (copy from `.env.example`). Restart dev after creating `.env`. Dev also hydrates `.env` in SSR middleware if the Vite process did not. |
-| Browser auth unavailable | Backend unreachable from Node (probe uses `API_PROXY_TARGET` directly). HTML may still stream; no server redirects are issued and the browser resolves auth. |
+| API/login failures with SSR up | Missing/wrong `VITE_API_BASE_URL` at build time, or `FRONTEND_ORIGIN` on the backend does not match the site origin. |
+| `VITE_API_BASE_URL must be an explicit` on `pnpm build` | Set `VITE_API_BASE_URL=http://localhost:3000` in `.env` (copy from `.env.example`) and rebuild. |
+| Browser auth unavailable | The page and API hostnames differ (`localhost` vs `127.0.0.1`), or the API is unreachable from the browser. HTML still streams; the client resolves auth. |
 | Pages stuck on skeletons / login form does a native `GET /login?` | Hydration broke (console: "Hydration key miss" / "unclaimed server-rendered"). The server tree must match what the client entry hydrates — do not reintroduce `serverRenderSetup` wrappers around `<App />`. |
-| `/app` redirect loop | Edge or CDN cached a `302`. Redirects from `authGate` are `private, no-store` with `Vary: Cookie`; the edge must honour them. |
+| `/app` stays on the loading shell | The browser could not finish `GET /auth/session` on the API origin. Confirm CORS, `credentials: include`, and that the API host is reachable from the page. |
 
 ## Continuous integration
 

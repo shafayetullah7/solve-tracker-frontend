@@ -35,7 +35,6 @@ const COPY = {
   "visibility.viewAsOthers": "View as others",
   "visibility.copyLink": "Copy link",
   "visibility.viewAsOthersDisabledPrivate": "Turn on sharing to preview.",
-  "visibility.previewLaunchHint": "Available when Discover launches",
   "visibility.systemHandleHint":
     "People will see you as @{{handle}}. Choose a handle in your profile.",
   "visibility.shareStats":

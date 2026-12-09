@@ -21,7 +21,6 @@ import { Panel } from "../../../components/ui/Panel";
 import { useAuth } from "../../../lib/auth/context";
 import { discoverCopy } from "../../../lib/discover/copy";
 import { trackDiscoverEvent } from "../../../lib/discover/track";
-import { isDiscoverOff, isDiscoverFullEnabled } from "../../../lib/discover/flag";
 import { createDiscoverApi } from "../../../lib/api/modules/discover.api";
 import { TopicCommunityHint } from "../../../components/topics/TopicCommunityHint";
 import { createProfileApi } from "../../../lib/api/modules/profile.api";
@@ -147,7 +146,6 @@ export default function TopicsIndex() {
   }
 
   async function loadShareStats() {
-    if (!isDiscoverFullEnabled()) return;
     const version = discoveryGeneration;
     try {
       const stats = await profileApi.getShareStats();
@@ -162,7 +160,6 @@ export default function TopicsIndex() {
   }
 
   async function loadTopicHints() {
-    if (!isDiscoverFullEnabled()) return;
     const version = discoveryGeneration;
     try {
       const res = await discoverApi.topicHints();
@@ -223,7 +220,6 @@ export default function TopicsIndex() {
   }
 
   async function loadPracticeVisibility() {
-    if (isDiscoverOff()) return;
     const version = ++visibilityGeneration;
     try {
       const profile = await profileApi.getProfile();
@@ -423,7 +419,7 @@ export default function TopicsIndex() {
             </form>
           </Panel>
 
-        <Show when={!isDiscoverOff() && practiceVisibility() !== "topics"}>
+        <Show when={practiceVisibility() !== "topics"}>
           <div class="mb-4 rounded-panel border border-line bg-surface-muted/40 px-4 py-3">
             <p class="text-sm text-muted">{discoverCopy("topics.sharingOffBanner")}</p>
             <Button
@@ -493,60 +489,52 @@ export default function TopicsIndex() {
                 onCancelRename={cancelRename}
                 onRenameSave={(topicId, formEl) => void onRenameSave(topicId, formEl)}
                 onOpenDelete={openDelete}
-                shareControl={
-                  isDiscoverOff()
-                    ? undefined
-                    : (topic) => (
-                        <TopicShareControl
-                          topicId={topic.id}
-                          name={topic.name}
-                          isPublic={topic.isPublic}
-                          description={topic.description}
-                          ownerVisibility={practiceVisibility()}
-                          onPatch={patchTopicShare}
-                        />
-                      )
-                }
-                rowFooter={
-                  isDiscoverFullEnabled()
-                    ? (topic) => {
-                        const hint = createMemo(() => topicHints().get(topic.id));
-                        const stats = createMemo(() => shareStatsByTopic().get(topic.id));
-                        const visibleStats = createMemo(() => {
-                          const value = stats();
-                          return topic.isPublic && value && value.views + value.copies > 0
-                            ? value
-                            : undefined;
-                        });
-                        return (
-                          <Show when={hint() || visibleStats()}>
-                            <div class="space-y-1">
-                              <Show when={visibleStats()}>
-                                {(value) => (
-                                  <p class="text-caption text-muted">
-                                    {discoverCopy("topics.shareStatsRow", {
-                                      views: value().views,
-                                      copies: value().copies,
-                                    })}
-                                  </p>
-                                )}
-                              </Show>
-                              <Show when={hint()}>
-                                {(value) => (
-                                  <TopicCommunityHint
-                                    topicName={value().topicName}
-                                    topicKey={value().topicKey}
-                                    practicerCount={value().practicerCount}
-                                    publicListCount={value().publicListCount}
-                                  />
-                                )}
-                              </Show>
-                            </div>
-                          </Show>
-                        );
-                      }
-                    : undefined
-                }
+                shareControl={(topic) => (
+                  <TopicShareControl
+                    topicId={topic.id}
+                    name={topic.name}
+                    isPublic={topic.isPublic}
+                    description={topic.description}
+                    ownerVisibility={practiceVisibility()}
+                    onPatch={patchTopicShare}
+                  />
+                )}
+                rowFooter={(topic) => {
+                  const hint = createMemo(() => topicHints().get(topic.id));
+                  const stats = createMemo(() => shareStatsByTopic().get(topic.id));
+                  const visibleStats = createMemo(() => {
+                    const value = stats();
+                    return topic.isPublic && value && value.views + value.copies > 0
+                      ? value
+                      : undefined;
+                  });
+                  return (
+                    <Show when={hint() || visibleStats()}>
+                      <div class="space-y-1">
+                        <Show when={visibleStats()}>
+                          {(value) => (
+                            <p class="text-caption text-muted">
+                              {discoverCopy("topics.shareStatsRow", {
+                                views: value().views,
+                                copies: value().copies,
+                              })}
+                            </p>
+                          )}
+                        </Show>
+                        <Show when={hint()}>
+                          {(value) => (
+                            <TopicCommunityHint
+                              topicName={value().topicName}
+                              topicKey={value().topicKey}
+                              practicerCount={value().practicerCount}
+                              publicListCount={value().publicListCount}
+                            />
+                          )}
+                        </Show>
+                      </div>
+                    </Show>
+                  );
+                }}
               />
             </Match>
           </Switch>

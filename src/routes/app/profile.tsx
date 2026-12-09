@@ -38,7 +38,6 @@ import type { EducationEntry, WorkEntry } from "../../lib/profile/profile-view.t
 import { pathWithoutSearchKeys } from "../../lib/navigation/search-url";
 import { paths } from "../../router";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
-import { isDiscoverOff } from "../../lib/discover/flag";
 import { discoverCopy } from "../../lib/discover/copy";
 import { trackDiscoverEvent } from "../../lib/discover/track";
 import {
@@ -178,15 +177,13 @@ export default function ProfilePage() {
       setEducation(profile.education);
       setAvatarUrl(profile.avatarUrl);
       syncSessionUser(profile.name, profile.handle);
-      if (!isDiscoverOff()) {
-        try {
-          const followers = await profileApi().getFollowersCount();
-          setFollowersCount(followers.count);
-        } catch {
-          setFollowersCount(0);
-        }
+      try {
+        const followers = await profileApi().getFollowersCount();
+        setFollowersCount(followers.count);
+      } catch {
+        setFollowersCount(0);
       }
-      if (profile.practiceVisibility !== "private" && !isDiscoverOff()) {
+      if (profile.practiceVisibility !== "private") {
         try {
           const stats = await profileApi().getShareStats();
           const total = stats.profileViews + stats.topicCopies;
@@ -450,7 +447,7 @@ export default function ProfilePage() {
         <div class="mt-8 grid min-w-0 gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start">
           <nav aria-label="Profile sections" class="settings-nav">
             <a href="#profile-identity">Identity</a>
-            <Show when={!isDiscoverOff()}><a href="#profile-privacy">Privacy &amp; sharing</a></Show>
+            <a href="#profile-privacy">Privacy &amp; sharing</a>
             <a href="#profile-background">Background</a>
             <a href="#profile-security">Account &amp; security</a>
           </nav>
@@ -468,8 +465,7 @@ export default function ProfilePage() {
             onEditPhoto={() => setEditorTarget({ kind: "avatar-edit" })}
           />
           </section>
-          <Show when={!isDiscoverOff()}>
-            <section id="profile-privacy" class="settings-group" aria-label="Privacy and sharing">
+          <section id="profile-privacy" class="settings-group" aria-label="Privacy and sharing">
             <ProfilePracticeVisibilityPanel
               handle={about().handle || auth.user()?.handle || ""}
               practiceVisibility={practiceVisibility()}
@@ -486,8 +482,7 @@ export default function ProfilePage() {
               }}
               onCopyLink={copyProfileLink}
             />
-            </section>
-          </Show>
+          </section>
           <Show when={entryRemoveError()}>
             <FormAlert variant="error">{entryRemoveError()}</FormAlert>
           </Show>

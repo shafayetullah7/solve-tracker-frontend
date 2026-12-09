@@ -18,6 +18,7 @@ describe("ProfilePracticeVisibilityPanel", () => {
       />
     ));
     expect(screen.getByTestId("never-shared-line")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /view as others/i })).toBeDisabled();
     expect(screen.getByRole("group", { name: "Public profile actions" })).toBeInTheDocument();
     fireEvent.click(screen.getByText("Practice summary"));
     const save = screen

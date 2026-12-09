@@ -1,3 +1,4 @@
+import { apiUrl } from "../../../lib/api/api-origin";
 import { Show } from "solid-js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -17,13 +18,13 @@ export function isLearningImagePayload(value: unknown): value is LearningImagePa
     (p.caption === undefined || (typeof p.caption === "string" && p.caption.length <= 500));
 }
 
-/** Browser requests the same-origin /api route; the backend validates ownership
+/** Browser requests the API directly; the backend validates ownership
  * before redirecting to the standard public Cloudinary asset.
  * Never build a URL from user-authored URLs, raw paths or storage keys.
  */
 export function learningImageUrl(guideId: string, mediaId: string): string | undefined {
   if (!UUID.test(guideId) || !UUID.test(mediaId)) return;
-  return `/api/learning/guides/${guideId}/images/${mediaId}`;
+  return apiUrl(`/learning/guides/${guideId}/images/${mediaId}`);
 }
 
 export function LearningImageBlock(props: { guideId?: string; payload: LearningImagePayload; previewUrl?: string }) {

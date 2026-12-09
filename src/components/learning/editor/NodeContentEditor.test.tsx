@@ -1,3 +1,4 @@
+import { apiUrl } from "../../../lib/api/api-origin";
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -205,7 +206,7 @@ describe("NodeContentEditor", () => {
       nodeTitle="Pins" initialBlocks={initialBlocks} contentRevision="1"
       savePending={false} saveState="idle" onSave={save} />);
     expect(screen.getByRole("img", { name: "MCU pin layout" }))
-      .toHaveAttribute("src", `/api/learning/guides/${guideId}/images/${mediaId}`);
+      .toHaveAttribute("src", apiUrl(`/learning/guides/${guideId}/images/${mediaId}`));
     expect(screen.queryByRole("button", { name: "+ image" })).not.toBeInTheDocument();
     fireEvent.input(screen.getByRole("textbox", { name: "Image caption" }), {
       target: { value: "Updated caption" },

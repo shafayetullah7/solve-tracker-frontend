@@ -26,7 +26,6 @@ import { problemEditPath } from "../../../lib/problems/paths";
 import { PlatformMark } from "../../../components/platforms/PlatformMark";
 import { paths } from "../../../router";
 import { DiscoverCommunityPanel } from "../../../components/discover/DiscoverCommunityPanel";
-import { isDiscoverFullEnabled } from "../../../lib/discover/flag";
 import {
   ProblemLearningReferences,
 } from "../../../components/problems/ProblemLearningReferences";
@@ -339,11 +338,9 @@ export default function ProblemDetail() {
                 </dl>
                 </section>
                 </div>
-                <Show when={isDiscoverFullEnabled()}>
-                  <div class="mt-6">
-                    <DiscoverCommunityPanel problemId={p.id} />
-                  </div>
-                </Show>
+                <div class="mt-6">
+                  <DiscoverCommunityPanel problemId={p.id} />
+                </div>
               </Panel>
             );
           }}

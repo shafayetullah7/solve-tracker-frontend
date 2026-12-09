@@ -50,7 +50,7 @@ async function openPage({ width = 1280, height = 900, scheme = "light", session 
       errors.push(message.text());
     }
   });
-  await page.route("**/api/auth/session", async (route) => {
+  await page.route("**/auth/session", async (route) => {
     if (session === "authenticated") {
       await route.fulfill({
         status: 200,
@@ -253,7 +253,7 @@ try {
           { slug: "cses", name: "CSES", baseUrl: "https://cses.fi", urlHosts: ["cses.fi"] },
         ],
       };
-      await page.route("**/api/platforms", async (route) => {
+      await page.route("**/platforms", async (route) => {
         attempts += 1;
         if (attempts === 1) {
           await route.fulfill({ status: 503, contentType: "application/json", body: '{"message":"Offline"}' });

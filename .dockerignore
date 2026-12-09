@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.git
+.env
+.env.*
+*.log
+*.tsbuildinfo
+*.pem
+*.p12
+*.pfx
+*.key
+*.dump
+*.backup
+secrets/
+.private/

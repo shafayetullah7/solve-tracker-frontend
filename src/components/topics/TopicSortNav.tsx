@@ -31,7 +31,7 @@ export function TopicSortNav(props: TopicSortNavProps) {
                 ? "bg-surface text-brand shadow-sm ring-1 ring-inset ring-line-soft"
                 : "text-muted hover:bg-surface hover:text-ink",
             ]}
-            aria-pressed={props.value === option.id}
+            aria-pressed={props.value === option.id ? "true" : "false"}
             onClick={() => props.onChange(option.id)}
           >
             {option.label}

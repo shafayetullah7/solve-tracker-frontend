@@ -1,6 +1,5 @@
-import { createEffect, createSignal, Show } from "solid-js";
+import { createSignal, onSettled, Show } from "solid-js";
 import { discoverCopy } from "../../lib/discover/copy";
-import { isDiscoverFullEnabled } from "../../lib/discover/flag";
 import { discoverForYouPath } from "../../lib/discover/paths";
 import {
   dismissLaunchBanner,
@@ -11,13 +10,9 @@ import { Button } from "../ui/Button";
 export function DiscoverLaunchBanner() {
   const [visible, setVisible] = createSignal(false);
 
-  createEffect(
-    () => isDiscoverFullEnabled(),
-    (enabled) => {
-      if (!enabled) return;
-      setVisible(!isLaunchBannerDismissed());
-    },
-  );
+  onSettled(() => {
+    setVisible(!isLaunchBannerDismissed());
+  });
 
   function dismiss() {
     dismissLaunchBanner();

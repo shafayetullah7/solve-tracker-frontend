@@ -3,7 +3,7 @@ import { onSettled } from "solid-js";
 import { RequireSession } from "../components/auth/RequireSession";
 import { paths } from "../router";
 
-/** Client fallback; hard loads of `/account` get a 302 from the auth gate. */
+/** Signed-in visits to `/account` continue to profile in the browser. */
 function RedirectToProfile() {
   const navigate = useNavigate();
   onSettled(() => navigate(paths.app.profile(), { replace: true }));

@@ -29,13 +29,8 @@ export type SidebarNavItem = {
   icon: (props: IconProps) => JSX.Element;
 };
 
-export type SidebarNavFlags = {
-  learningEnabled: boolean;
-  discoverFullEnabled: boolean;
-};
-
 export function buildNavItems(
-  flags: SidebarNavFlags,
+  learningEnabled: boolean,
   discoverNavLabel: string,
 ): SidebarNavItem[] {
   const items: SidebarNavItem[] = [
@@ -46,7 +41,7 @@ export function buildNavItems(
       icon: IconDashboard,
     },
   ];
-  if (flags.learningEnabled) {
+  if (learningEnabled) {
     items.push({
       key: "learning",
       label: SIDEBAR_LABELS.studyGuides,
@@ -67,20 +62,18 @@ export function buildNavItems(
       href: paths.app.topics(),
       icon: IconTopics,
     },
-  );
-  if (flags.discoverFullEnabled) {
-    items.push({
+    {
       key: "discover",
       label: discoverNavLabel,
       href: discoverForYouPath(),
       icon: IconDiscover,
-    });
-  }
-  items.push({
-    key: "profile",
-    label: SIDEBAR_LABELS.profile,
-    href: paths.app.profile(),
-    icon: IconUser,
-  });
+    },
+    {
+      key: "profile",
+      label: SIDEBAR_LABELS.profile,
+      href: paths.app.profile(),
+      icon: IconUser,
+    },
+  );
   return items;
 }

@@ -1,3 +1,4 @@
+import { apiUrl } from "../../../lib/api/api-origin";
 import { cleanup, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it } from "vitest";
 import { isLearningImagePayload, LearningImageBlock, learningImageUrl } from "./LearningImageBlock";
@@ -20,9 +21,9 @@ describe("private image block", () => {
     ]) expect(isLearningImagePayload(bad)).toBe(false);
   });
 
-  it("builds only same-origin URLs from guide and asset UUIDs", () => {
+  it("builds API-host URLs from guide and asset UUIDs", () => {
     expect(learningImageUrl(guide, asset))
-      .toBe(`/api/learning/guides/${guide}/images/${asset}`);
+      .toBe(apiUrl(`/learning/guides/${guide}/images/${asset}`));
     expect(learningImageUrl("../../../etc", asset)).toBeUndefined();
     expect(learningImageUrl(guide, "https://example.com")).toBeUndefined();
   });
@@ -32,7 +33,7 @@ describe("private image block", () => {
       mediaId: asset, altText: "Microcontroller pin layout", caption: "Figure 1",
     }} />);
     expect(screen.getByRole("img", { name: "Microcontroller pin layout" }))
-      .toHaveAttribute("src", `/api/learning/guides/${guide}/images/${asset}`);
+      .toHaveAttribute("src", apiUrl(`/learning/guides/${guide}/images/${asset}`));
     expect(screen.getByText("Figure 1")).toBeInTheDocument();
   });
 

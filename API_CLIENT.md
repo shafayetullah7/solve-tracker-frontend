@@ -32,9 +32,9 @@ Create the browser client at the app composition boundary when real consumers ne
 
 ## Transport contract
 
-- Paths are API-relative absolute paths (`/auth/session`, `/`), never full upstream URLs. The client adds `/api`. For now paths reject percent encoding, dot traversal, backslashes, queries, and fragments; pass all query data through `query`. Future dynamic path builders must preserve this explicit safety contract or deliberately extend it with tests.
+- Paths are API-relative absolute paths (`/auth/session`, `/`), never full upstream URLs. The client prefixes `VITE_API_BASE_URL` and does not add `/api`. For now paths reject percent encoding, dot traversal, backslashes, queries, and fragments; pass all query data through `query`. Future dynamic path builders must preserve this explicit safety contract or deliberately extend it with tests.
 - Query arrays become repeated keys. Undefined is omitted; false, zero, and empty strings are preserved.
-- Requests use same-origin credentials, reject redirects, and add `X-Requested-With: practice` for writes. JSON bodies are serialized once for consistent retry; unsupported bodies are rejected.
+- Requests use `credentials: "include"`, reject redirects, and add `X-Requested-With: practice` for writes. JSON bodies are serialized once for consistent retry; unsupported bodies are rejected.
 - Default response is JSON of type `unknown`; choose `response: 'text'` or `'empty'` explicitly when appropriate. A 204 returns undefined. Generated types do not validate JSON at runtime: decode/narrow an unknown response in its endpoint module when returning a typed contract. Do not use unchecked caller-selected generic casts.
 - `ApiError.kind` distinguishes HTTP, network, timeout, cancellation, contract mismatch, and changed auth context. HTTP errors retain status, safe backend code/details, and Retry-After. Malformed/HTML upstream bodies are not presented as raw messages.
 - Default per-attempt network timeout is 15 seconds, configurable when creating the client. Caller signals cancel their request; listeners/timers are cleaned up. No general network retry/backoff/cache layer exists.
@@ -51,13 +51,11 @@ For browser apps, prefer **`createAuthClients()`** from `src/lib/auth` (Step 4.2
 
 Do not enable recovery for login/reset operations or for a mutation unless the backend's auth rejection precedes all side effects. Upload streams and ambiguous network failures have no replay contract here. See [AUTH_CONVENTIONS.md](AUTH_CONVENTIONS.md) and [Phase 0](../docs/PHASE_0_DECISIONS.md).
 
-## Proxy setup
+## Backend origin
 
-Copy `.env.example` to `.env` only when no local file exists. Set `API_PROXY_TARGET` to the backend's HTTP(S) origin, without credentials, path, query, or fragment. It is server configuration (Start middleware), not a `VITE_` client variable.
+Copy `.env.example` to `.env` only when no local file exists. Set `VITE_API_BASE_URL` to the backend's HTTP(S) origin, without credentials, path, query, or fragment. It is a build-time client variable. Rebuild after it changes.
 
-`pnpm dev`, `pnpm serve`, and `pnpm start` require this value when the app calls the API. [`config/start-middleware.ts`](config/start-middleware.ts) proxies `/api` and subpaths and strips the prefix once (same rewrite as the legacy Vite proxy helper in [`config/api-proxy.ts`](config/api-proxy.ts)). Original `Origin` and separate `Set-Cookie` headers are preserved; `/apix` is not proxied.
-
-Static unit tests do not require a proxy target. Production edge hosting must implement equivalent `/api` reverse proxy behavior when not using the Node SSR entry. Runbook: [docs/DEPLOY.md](docs/DEPLOY.md).
+The browser calls that origin directly. Nest must allow credentialed CORS from `VITE_PUBLIC_SITE_URL` and keep auth cookies host-only on the API host. There is no frontend `/api` proxy. Runbook: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## API type generation
 

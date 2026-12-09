@@ -61,7 +61,7 @@ export function PeopleSafetyMenu(props: PeopleSafetyMenuProps) {
           class="ui-button"
           data-variant="ghost"
           disabled={pending()}
-          aria-expanded={reportOpen()}
+          aria-expanded={reportOpen() ? "true" : "false"}
           aria-controls={panelId}
           onClick={() => setReportOpen((v) => !v)}
         >

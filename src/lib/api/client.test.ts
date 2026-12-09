@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { apiUrl } from "./api-origin";
 import { createApiClient } from "./client";
 import { ApiError } from "./errors";
 const json = (value: unknown, status = 200) =>
@@ -24,10 +25,16 @@ describe("API transport", () => {
     });
     expect(result).toEqual({ ok: true });
     expect(fetcher.mock.calls[0][0]).toBe(
-      "/api/items?q=a+%26+b&flag=false&count=0&tag=x&tag=y",
+      apiUrl("/items", {
+        q: "a & b",
+        flag: false,
+        count: 0,
+        omitted: undefined,
+        tag: ["x", "y"],
+      }),
     );
     expect(fetcher.mock.calls[0][1]).toMatchObject({
-      credentials: "same-origin",
+      credentials: "include",
       redirect: "error",
     });
   });
@@ -60,9 +67,9 @@ describe("API transport", () => {
       method: "POST", formData, recoverAuth: true,
     });
     const [url, init] = fetcher.mock.calls[0]!;
-    expect(url).toBe("/api/learning/guides/example/images");
+    expect(url).toBe(apiUrl("/learning/guides/example/images"));
     expect(init?.body).toBe(formData);
-    expect(init?.credentials).toBe("same-origin");
+    expect(init?.credentials).toBe("include");
     expect(init?.redirect).toBe("error");
     expect(init?.headers).toMatchObject({ "X-Requested-With": "practice" });
     expect(init?.headers).not.toHaveProperty("Content-Type");

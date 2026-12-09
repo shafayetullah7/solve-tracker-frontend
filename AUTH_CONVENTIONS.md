@@ -4,11 +4,11 @@ Verified against security guidance and the installed framework on **2026-11-10**
 
 ## Architecture decision
 
-Use **Solid 2.0.0-rc.21** with **@solidjs/vite-plugin 3.0.0-next.57** Start mode (`ssr: true` in `vite.config.ts`). Pages stream on the server and hydrate in the browser; **`@solidjs/start` is not installed**. **Session-neutral SSR:** the auth gate probes only cookie-bearing protected and guest-only documents for HTTP redirects. It never injects identity or rewrites HTML. The browser initializes the session after hydration; protected data remains gated by RequireSession.
+Use **Solid 2.0.0-rc.21** with **@solidjs/vite-plugin 3.0.0-next.57** Start mode (`ssr: true` in `vite.config.ts`). Pages stream on the server and hydrate in the browser; **`@solidjs/start` is not installed**. **Session-neutral SSR:** document HTML does not read cookies or redirect. The browser initializes the session after hydration; protected data remains gated by RequireSession.
 
-Keep JWT access and refresh tokens in backend-issued **HttpOnly cookies**, behind a same-origin `/api` proxy to Nest. Frontend JavaScript receives session/user metadata, not JWT strings. This is a project choice based on browser credential-exposure guidance, not a claim that cookies eliminate XSS. Nest still validates JWTs and owns authorization, Argon2id hashing, rotation, and revocation. [OWASP browser storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html)
+Keep JWT access and refresh tokens in backend-issued **HttpOnly** host-only cookies on the API origin. The browser calls `VITE_API_BASE_URL` with `credentials: "include"`. Frontend JavaScript receives session/user metadata, not JWT strings. This is a project choice based on browser credential-exposure guidance, not a claim that cookies eliminate XSS. Nest still validates JWTs and owns authorization, Argon2id hashing, rotation, and revocation. [OWASP browser storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html)
 
-Same-origin routing is the intended deployment topology, not an already configured proxy. Add its Vite development and production reverse-proxy configuration when implementing authentication; the current ports remain frontend 3001 and backend 3000. Keep upstream destinations environment-configured. Do not quietly fall back to cross-site cookies if a deployment uses separate domains.
+The site origin and the API origin are different hosts (`practice.aponika.com` and `practice-api.aponika.com` in production; ports 3001 and 3000 locally). They stay same-site so `SameSite=Lax` cookies set by the API host are sent on credentialed requests to that host. Do not set a `Domain` attribute or share cookies with the frontend host.
 
 ## Minimum implementation scope
 
@@ -19,9 +19,9 @@ The extra coordination is justified specifically by rotating refresh cookies sha
 ## Credentials, cookies, and request protection
 
 - Neither JWT belongs in localStorage, sessionStorage, IndexedDB, signals, broadcast messages, URLs, logs, analytics, or serialized hydration data. Do not implement a parallel bearer-token storage path.
-- Production cookie names should be `__Host-access` and `__Host-refresh`, with `Secure; HttpOnly; SameSite=Lax; Path=/` and **no Domain attribute**. These cookies belong to the application's public host through its proxy. Their lifetimes must match server policy. Use separate JWT purposes/audiences as specified by the backend requirements.
+- Production cookie names should be `__Host-access` and `__Host-refresh`, with `Secure; HttpOnly; SameSite=Lax; Path=/` and **no Domain attribute**. These cookies belong to the API host. Their lifetimes must match server policy. Use separate JWT purposes/audiences as specified by the backend requirements.
 - Use the selected explicit HTTP-localhost development cookie names/settings in the Phase 0 record; use local HTTPS for production-like cookie checks before release. Development exceptions never change production policy. Browser JavaScript cannot create/delete HttpOnly cookies; the backend sets and clears them using matching attributes.
-- Use `credentials: 'same-origin'` for the same-origin API client. Cross-origin development, if explicitly chosen instead, needs `credentials: 'include'`, exact-origin credentialed CORS, and a separate cookie/CSRF review; ports change origins even when they do not change sites.
+- Use `credentials: 'include'` for the API client. Nest allows credentialed CORS only from `FRONTEND_ORIGIN`. Mutations still require `X-Requested-With: practice` and that exact `Origin`. Ports change origins even when they do not change sites, so local `VITE_API_BASE_URL` and `VITE_PUBLIC_SITE_URL` must use the same hostname (`localhost` or `127.0.0.1`, not a mix).
 - For this JavaScript-only, same-origin JSON API, protect every unsafe endpoint (including login/registration/refresh/logout) with a required custom header, e.g. `X-Requested-With: practice`, and strict trusted-Origin validation. Reject absent/null/untrusted origins for browser writes; explicitly allow only configured development origins. Require `application/json` for body-bearing requests and reject form/simple content types. All form UI submits through the API client, not native cross-origin form posts. GET/HEAD must not mutate state.
 - The header is a CSRF defense, not a secret or authentication credential. Cross-origin requests cannot supply it without a preflight; the server must never grant credentialed CORS to arbitrary origins, wildcard subdomains, or reflected origins. SameSite remains defense in depth. Avoid deriving URLs or request methods from untrusted location parameters, which could trick the trusted client into issuing a write.
 - Do not add a CSRF token endpoint, pre-auth session, synchronizer-token store, or token rotation just for this API. If native form submissions or a different cross-origin architecture are later required, revisit the protection before changing these assumptions.
@@ -88,17 +88,17 @@ Do not issue two active successor refresh credentials for one generation. Do not
 
 **Revocation tradeoff:** the current backend requirements demand immediate session invalidation, so one session-validity lookup on protected requests is intentional. Use the planned PostgreSQL session row; do not add Redis, a second token denylist, or a distributed lock service. Stateless access JWT verification with short expiry is simpler, but permits already-issued tokens until expiry after logout/reset; adopting that behavior requires changing the product requirement explicitly.
 
-The rotation/replay principle is supported by [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14). Optional Google sign-in reuses the same JWT cookie contract below; it is not a parallel bearer-auth path.
+The rotation/replay principle is supported by [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14). Google sign-in reuses the same JWT cookie contract below; it is not a parallel bearer-auth path.
 
 ## Google OAuth (server redirect)
 
-Optional **Continue with Google** on login/register when `VITE_GOOGLE_OAUTH_ENABLED=true` (must match backend `GOOGLE_OAUTH_ENABLED` in dev). Reference: [GOOGLE_OAUTH_RESULTS.md](../solve-tracker-backend/docs/GOOGLE_OAUTH_RESULTS.md) (redirect routes, ops, checklist).
+**Continue with Google** is always available on login/register. The backend must have Google OAuth configured. Reference: [GOOGLE_OAUTH_RESULTS.md](../solve-tracker-backend/docs/GOOGLE_OAUTH_RESULTS.md) (redirect routes, ops, checklist).
 
-- **Start:** full-page navigation to `/api/auth/google?next=` (same-origin proxy → Nest). Do **not** call OAuth through the JSON `productClient` or attach `X-Requested-With`; OAuth start/callback are **GET** routes on the backend.
+- **Start:** full-page navigation to `${VITE_API_BASE_URL}/auth/google?next=`. Do **not** call OAuth through the JSON `productClient` or attach `X-Requested-With`; OAuth start/callback are **GET** routes on the backend.
 - **No Google SDK** in the frontend bundle; no Google tokens or JWT strings in JavaScript.
-- **Callback:** the browser hits `/api/auth/google/callback` on the proxy; Nest sets HttpOnly access/refresh cookies and redirects to `FRONTEND_ORIGIN` with a safe `next` path. The SPA does not define a route for the callback URL.
+- **Callback:** the browser hits `/auth/google/callback` on the API host; Nest sets HttpOnly access/refresh cookies and redirects to `FRONTEND_ORIGIN` with a safe `next` path. The SPA does not define a route for the callback URL.
 - **Errors:** login/register redirects use `/login?oauth_error=<code>`; profile link/unlink uses `/app/profile?oauth_error=<code>` or `?google_linked=1`. Map codes via `oauth-error-copy.ts`.
-- **Profile linking:** signed-in users link Google from **Profile → Connected accounts** (`GET /api/auth/google?mode=link`). Unlink requires a password (`POST /auth/set-password` for Google-only accounts, then `DELETE /auth/google/link`).
+- **Profile linking:** signed-in users link Google from **Profile → Connected accounts** (`GET /auth/google?mode=link` on the API origin). Unlink requires a password (`POST /auth/set-password` for Google-only accounts, then `DELETE /auth/google/link`).
 - **Session flags:** `GET /auth/session` returns `account.googleLinked` and `account.hasPassword` (see `useAuth().account()`).
 - **Google vs Practice logout:** signing out of Google in the browser does not end the Practice session by itself; use Practice **Sign out** (see backend GOOGLE OAuth docs).
 
