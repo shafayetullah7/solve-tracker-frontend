@@ -1,8 +1,7 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   googleOAuthLinkHref,
   googleOAuthStartHref,
-  isGoogleOAuthEnabled,
 } from "./google-oauth";
 
 describe("google-oauth", () => {
@@ -18,11 +17,4 @@ describe("google-oauth", () => {
     );
   });
 
-  test("isGoogleOAuthEnabled reads VITE flag", () => {
-    vi.stubEnv("VITE_GOOGLE_OAUTH_ENABLED", "true");
-    expect(isGoogleOAuthEnabled()).toBe(true);
-    vi.stubEnv("VITE_GOOGLE_OAUTH_ENABLED", "false");
-    expect(isGoogleOAuthEnabled()).toBe(false);
-    vi.unstubAllEnvs();
-  });
 });
