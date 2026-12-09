@@ -88,11 +88,11 @@ Do not issue two active successor refresh credentials for one generation. Do not
 
 **Revocation tradeoff:** the current backend requirements demand immediate session invalidation, so one session-validity lookup on protected requests is intentional. Use the planned PostgreSQL session row; do not add Redis, a second token denylist, or a distributed lock service. Stateless access JWT verification with short expiry is simpler, but permits already-issued tokens until expiry after logout/reset; adopting that behavior requires changing the product requirement explicitly.
 
-The rotation/replay principle is supported by [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14). Optional Google sign-in reuses the same JWT cookie contract below; it is not a parallel bearer-auth path.
+The rotation/replay principle is supported by [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14). Google sign-in reuses the same JWT cookie contract below; it is not a parallel bearer-auth path.
 
 ## Google OAuth (server redirect)
 
-Optional **Continue with Google** on login/register when `VITE_GOOGLE_OAUTH_ENABLED=true` (must match backend `GOOGLE_OAUTH_ENABLED` in dev). Reference: [GOOGLE_OAUTH_RESULTS.md](../solve-tracker-backend/docs/GOOGLE_OAUTH_RESULTS.md) (redirect routes, ops, checklist).
+**Continue with Google** is always available on login/register. The backend must have Google OAuth configured. Reference: [GOOGLE_OAUTH_RESULTS.md](../solve-tracker-backend/docs/GOOGLE_OAUTH_RESULTS.md) (redirect routes, ops, checklist).
 
 - **Start:** full-page navigation to `/api/auth/google?next=` (same-origin proxy → Nest). Do **not** call OAuth through the JSON `productClient` or attach `X-Requested-With`; OAuth start/callback are **GET** routes on the backend.
 - **No Google SDK** in the frontend bundle; no Google tokens or JWT strings in JavaScript.
