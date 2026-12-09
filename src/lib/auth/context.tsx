@@ -187,6 +187,7 @@ export function AuthProvider(
         bundle.authApi.logout(),
       );
       setRevocationUnconfirmed(false);
+      crossTab?.publishLoggedOut();
       return true;
     } catch {
       setRevocationUnconfirmed(true);
@@ -255,10 +256,7 @@ export function AuthProvider(
       crossTab?.publishSessionChanged();
     },
     async logout() {
-      bundle.coordinator.bumpEpoch();
-      setUser(undefined);
-      setStatus("anonymous");
-      crossTab?.publishLoggedOut();
+      invalidateLocalSession();
       await callServerLogout();
     },
     async retryLogout() {

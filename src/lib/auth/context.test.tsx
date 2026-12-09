@@ -114,6 +114,34 @@ describe("AuthProvider", () => {
     );
   });
 
+  test("notifies other tabs after the server clears the shared session", async () => {
+    const clients = bundleFromSession(vi.fn().mockResolvedValue({ user }));
+    const { promise: logoutResponse, resolve: completeLogout } =
+      Promise.withResolvers<void>();
+    clients.authApi.logout = vi.fn(() => logoutResponse);
+    const publish = vi.spyOn(clients.broadcast, "publish");
+    let authRef: ReturnType<typeof useAuth> | undefined;
+    const { getByTestId } = render(() => (
+      <AuthProvider clients={clients}>
+        <Probe onAuth={(auth) => (authRef = auth)} />
+      </AuthProvider>
+    ));
+    await vi.waitFor(() =>
+      expect(getByTestId("status")).toHaveTextContent("authenticated"),
+    );
+
+    const logout = authRef!.logout();
+    await vi.waitFor(() => expect(clients.authApi.logout).toHaveBeenCalledOnce());
+    expect(getByTestId("status")).toHaveTextContent("anonymous");
+    expect(publish).not.toHaveBeenCalled();
+
+    completeLogout();
+    await logout;
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "logged-out" }),
+    );
+  });
+
   test("peer logged-out hint re-probes session", async () => {
     const hub = createMemoryBroadcastHub();
     const getSession = vi.fn().mockResolvedValue({ user });
