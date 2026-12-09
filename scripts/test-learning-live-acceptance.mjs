@@ -6,7 +6,7 @@
  * a browser pass before the release gate is satisfied.
  *
  * Run after building both repositories and migrating TEST_DATABASE_URL.
- * The backend must be checked out at ./backend on the same feature branch.
+ * The backend must be checked out at ./backend.
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const backendRoot = resolve(root, "backend");
 const base = "http://127.0.0.1:3001";
-const backendBase = "http://127.0.0.1:3000";
+const backendBase = (process.env.VITE_API_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const outboxFile = resolve(root, ".live-test-verification-outbox.jsonl");
 process.env.TEST_EMAIL_OUTBOX_FILE = outboxFile;
 rmSync(outboxFile, { force: true });
@@ -130,11 +130,11 @@ async function identity(label) {
     method: "POST", cookie: initiatorCookie, body: { registrationId, token },
   }), 204, label + " activated by email proof");
   const login = await call("/auth/login", { method: "POST", body: { email, password } });
-  expectStatus(login, 200, label + " logged in through frontend proxy");
+  expectStatus(login, 200, label + " logged in through the backend API");
   const cookies = login.res.headers.getSetCookie().map((row) => row.split(";")[0]).join("; ");
   check(cookies.includes("="), label + " received session cookies");
   const session = await call("/auth/session", { cookie: cookies });
-  expectStatus(session, 200, label + " session resolves through frontend proxy");
+  expectStatus(session, 200, label + " session resolves through the backend API");
   check(session.data.user?.email === email, label + " isolated authenticated session");
   return { email, cookie: cookies };
 }
@@ -154,18 +154,17 @@ async function run() {
     timeout: 20_000,
   });
   console.log("Production SSR smoke checks passed.");
-  const anonymous = await fetch(base + "/app/learning", { redirect: "manual" });
-  check(anonymous.status === 302 && anonymous.headers.get("location")?.startsWith("/login"),
-    "anonymous learning route requires login");
+  const learningPage = await fetch(base + "/app/learning", { redirect: "manual" });
+  check(learningPage.status === 200 && !learningPage.headers.get("location") &&
+    (await learningPage.text()).includes('aria-label="Loading"'),
+    "anonymous learning route returns a session-neutral shell");
+  check((learningPage.headers.get("cache-control") ?? "").includes("no-store"),
+    "learning shell is non-cacheable");
+  expectStatus(await call("/learning/guides"), 401,
+    "backend denies anonymous access to learning guides");
+
   const userA = await identity("a");
   const userB = await identity("b");
-
-  const protectedPage = await fetch(base + "/app/learning", {
-    redirect: "manual", headers: { Cookie: userA.cookie },
-  });
-  check(protectedPage.status === 200, "authenticated learning page is served by the frontend");
-  check((protectedPage.headers.get("cache-control") ?? "").includes("no-store"),
-    "authenticated HTML is non-cacheable");
 
   const guideTitle = "Live acceptance " + uuid().slice(0, 8);
   const guide = await call("/learning/guides", {
@@ -206,14 +205,14 @@ async function run() {
   };
   const url = "/learning/guides/" + guideId + "/nodes/" + nodeId + "/content";
   expectStatus(await call(url, { method: "PUT", cookie: userA.cookie, body }), 200,
-    "save content through frontend proxy");
+    "save content through the backend API");
   const read = await call(url, { cookie: userA.cookie });
   expectStatus(read, 200, "reload persisted lesson content");
   check(read.data.blocks.length === 3 && read.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
     "lesson source, Rust generics and literal angle-bracket markup survive save/reload");
   check(read.data.blocks[2]?.type === "callout" &&
     JSON.stringify(read.data.blocks[2]?.payload) === JSON.stringify(body.blocks[2].payload),
-    "native warning callout survives the real frontend proxy and PostgreSQL readback");
+    "native warning callout survives the backend API and PostgreSQL readback");
 
   const retry = await call(url, { method: "PUT", cookie: userA.cookie, body });
   expectStatus(retry, 200, "retry identical operation after simulated response loss");
@@ -232,13 +231,13 @@ async function run() {
   check(unchanged.data.blocks[0]?.payload?.body === body.blocks[0].payload.body,
     "conflict leaves committed lesson unchanged");
 
-  // Exercise the complete author-to-learner assessment path through the
-  // production same-origin frontend API proxy, not merely the backend service.
+  // Exercise the complete author-to-learner assessment path against the
+  // production backend API.
   const assessmentCreate = await call("/learning/guides/" + guideId + "/assessments", {
     method: "POST", cookie: userA.cookie,
-    body: { title: "Proxy assessment", operationId: uuid() },
+    body: { title: "Live acceptance assessment", operationId: uuid() },
   });
-  expectStatus(assessmentCreate, 201, "author creates assessment through frontend proxy");
+  expectStatus(assessmentCreate, 201, "author creates assessment through the backend API");
   const assessmentId = assessmentCreate.data.id;
   const draftUrl = "/learning/guides/" + guideId + "/assessments/" + assessmentId + "/draft";
   const questionsUrl = "/learning/guides/" + guideId + "/assessments/" + assessmentId + "/draft/questions";
@@ -261,7 +260,7 @@ async function run() {
   const savedDraft = await call(questionsUrl, {
     method: "PUT", cookie: userA.cookie, body: replacement,
   });
-  expectStatus(savedDraft, 200, "author saves objective questions through frontend proxy");
+  expectStatus(savedDraft, 200, "author saves objective questions through the backend API");
   check(savedDraft.data.draftQuestions.length === 1 &&
     savedDraft.data.draftFingerprint !== initialDraft.data.draftFingerprint,
     "saved draft returns new fingerprint and question set");
@@ -274,7 +273,7 @@ async function run() {
     body: { ...replacement, operationId: uuid() },
   });
   check(staleSave.res.status === 409 && staleSave.data.code === "ASSESSMENT_DRAFT_CONFLICT",
-    "two-tab stale save is rejected by frontend proxy");
+    "two-tab stale save is rejected by the backend API");
 
   const foreignDraft = await call(draftUrl, { cookie: userB.cookie });
   check(foreignDraft.res.status === 404, "private assessment draft denies second user");
@@ -285,7 +284,7 @@ async function run() {
   const published = await call(publishUrl, {
     method: "POST", cookie: userA.cookie, body: publishPayload,
   });
-  expectStatus(published, 201, "author publishes assessment through frontend proxy");
+  expectStatus(published, 201, "author publishes assessment through the backend API");
   check(Boolean(published.data.activeRevisionId), "published revision is activated");
   const replayPublish = await call(publishUrl, {
     method: "POST", cookie: userA.cookie, body: publishPayload,
@@ -301,7 +300,7 @@ async function run() {
   const attempt = await call(attemptBase, {
     method: "POST", cookie: userA.cookie,
   });
-  expectStatus(attempt, 201, "owner starts assessment through frontend proxy");
+  expectStatus(attempt, 201, "owner starts assessment through the backend API");
   check(attempt.data.questions.length === 1 &&
     attempt.data.questions[0].kind === "true_false",
     "learner receives only published question content");
@@ -314,11 +313,11 @@ async function run() {
       operationId: uuid(),
     },
   });
-  expectStatus(answer, 200, "learner saves an assessment answer through frontend proxy");
+  expectStatus(answer, 200, "learner saves an assessment answer through the backend API");
   const submitted = await call(attemptBase + "/" + attemptId + "/submit", {
     method: "POST", cookie: userA.cookie, body: { operationId: uuid() },
   });
-  expectStatus(submitted, 201, "learner submits an assessment through frontend proxy");
+  expectStatus(submitted, 201, "learner submits an assessment through the backend API");
   check(submitted.data.scoreBasisPoints === 10000 && submitted.data.passed === true,
     "correct answer is graded and passes the published threshold");
   const retake = await call(attemptBase, { method: "POST", cookie: userA.cookie });
@@ -360,7 +359,7 @@ async function run() {
   const preview = await call("/learning/imports/preview", {
     method: "POST", cookie: userA.cookie, body: { format: "json", content: JSON.stringify(portableGuide) },
   });
-  expectStatus(preview, 201, "preview JSON through frontend proxy");
+  expectStatus(preview, 201, "preview JSON through the backend API");
   check(preview.data.guidePreview?.nodeCount === 2, "JSON preview preserves two nested steps");
   const commit = await call("/learning/imports/" + preview.data.importId + "/commit", {
     method: "POST", cookie: userA.cookie, body: { operationId: uuid() },
@@ -393,7 +392,7 @@ async function run() {
     markdownExport.data.includes("Read about ownership.") &&
     markdownExport.data.includes("## Practice"), "Markdown export preserves readable content");
 
-  console.log("Phase 1E live integration passed: " + assertions + " assertions through the production frontend API proxy.");
+  console.log("Phase 1E live integration passed: " + assertions + " assertions through the production backend API.");
 }
 
 try {

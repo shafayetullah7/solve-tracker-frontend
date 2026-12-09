@@ -161,7 +161,11 @@ async function run() {
   await register(ownerEmail);
   await register(strangerEmail);
 
-  browser = await chromium.launch({ channel: "chrome", headless: true });
+  const executablePath = process.env.CHROME_EXECUTABLE_PATH;
+  browser = await chromium.launch({
+    headless: true,
+    ...(executablePath ? { executablePath } : { channel: "chrome" }),
+  });
   context = await browser.newContext({ viewport: { width: 1440, height: 900 },
     acceptDownloads: true, reducedMotion: "reduce" });
   await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
@@ -175,6 +179,13 @@ async function run() {
     if (message.type() === "error")
       browserConsoleErrors.push(message.text().slice(0, 1500));
   });
+  await check("anonymous learning route redirects to login in the browser", async () => {
+    const learningPath = "/app/learning";
+    await page.goto(base + learningPath);
+    await page.waitForURL(url => url.pathname === "/login" &&
+      url.searchParams.get("next") === learningPath);
+    await page.getByRole("button", { name: "Sign in" }).waitFor();
+  }, true);
   await check("verification page requires explicit user confirmation", async () => {
     const pending = await register(`browser-proof-${randomUUID()}@example.test`, false);
     const [, cookieValue] = pending.cookie.split("=");
@@ -239,7 +250,8 @@ async function run() {
 
   await check("lesson authoring autosaves and survives browser reload", async () => {
     await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
-    await page.getByRole("button", { name: "+ text" }).click();
+    await page.locator("summary").filter({ hasText: "Add block" }).click();
+    await page.getByRole("button", { name: "+ text", exact: true }).click();
     await page.getByRole("textbox", { name: "Reading text", exact: true }).fill("Borrowing is checked at compile time.");
     await eventually(async () => {
       const row = await jsonApi(page, `/learning/guides/${guideId}/nodes/${nodeId}/content`);
@@ -252,7 +264,8 @@ async function run() {
 
   await check("coding problem reference saves through the lesson editor", async () => {
     await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
-    await page.getByRole("button", { name: "+ problem" }).click();
+    await page.locator("summary").filter({ hasText: "Add block" }).click();
+    await page.getByRole("button", { name: "+ problem", exact: true }).click();
     await page.getByLabel("Problem URL", { exact: true })
       .fill("https://codeforces.com/problemset/problem/4/A");
     await eventually(async () => {
@@ -433,7 +446,8 @@ async function run() {
     await page.getByLabel("Assessment title").fill("Rust basics");
     await page.getByRole("button", { name: "Create assessment" }).click();
     await page.waitForURL(/\/assessments\/[0-9a-f-]{36}\/author$/);
-    await page.getByRole("button", { name: "+ True / false" }).click();
+    await page.locator("summary").filter({ hasText: "Add question" }).click();
+    await page.getByRole("button", { name: "+ True / false", exact: true }).click();
     await page.getByLabel("Question prompt").fill("Rust borrowing is checked at compile time.");
     await page.getByRole("button", { name: "Save draft questions" }).click();
     await eventually(async () => await page.getByRole("button", { name: "Publish assessment" }).isEnabled(),
