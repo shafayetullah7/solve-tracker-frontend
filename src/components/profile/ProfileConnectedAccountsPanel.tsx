@@ -1,5 +1,4 @@
 import { Show, createSignal } from "solid-js";
-import { isGoogleOAuthEnabled } from "../../lib/auth/google-oauth";
 import { GOOGLE_PRACTICE_LOGOUT_NOTE } from "../../lib/auth/oauth-error-copy";
 import type { AccountFlags } from "../../lib/api/modules/auth.api";
 import { IconGoogle } from "../../icons/IconGoogle";
@@ -42,7 +41,6 @@ export function ProfileConnectedAccountsPanel(
     try { await props.onLinkGoogle(linkPassword()); }
     catch { setLinkError("Verify your email and password before linking Google."); setLinkPending(false); }
   }
-  const googleEnabled = isGoogleOAuthEnabled();
 
   return (
     <ProfileSectionShell
@@ -72,22 +70,20 @@ export function ProfileConnectedAccountsPanel(
       <Show
         when={flags()?.googleLinked}
         fallback={
-          <Show when={googleEnabled}>
-            <div class="space-y-3">
-              <label class="block text-sm font-medium" for="google-link-password">Confirm your password to link Google</label>
-              <input id="google-link-password" class="ui-field" type="password"
-                autocomplete="current-password" value={linkPassword()}
-                onInput={e => setLinkPassword(e.currentTarget.value)} />
-              <Show when={linkError()}>{(value) =>
-                <p role="alert" class="text-sm text-danger">{value()}</p>
-              }</Show>
-              <Button variant="secondary" disabled={linkPending() || !linkPassword()}
-                onClick={() => void link()}>
-                <IconGoogle class="size-5 shrink-0" />
-                {linkPending() ? "Connecting…" : "Link Google account"}
-              </Button>
-            </div>
-          </Show>
+          <div class="space-y-3">
+            <label class="block text-sm font-medium" for="google-link-password">Confirm your password to link Google</label>
+            <input id="google-link-password" class="ui-field" type="password"
+              autocomplete="current-password" value={linkPassword()}
+              onInput={e => setLinkPassword(e.currentTarget.value)} />
+            <Show when={linkError()}>{(value) =>
+              <p role="alert" class="text-sm text-danger">{value()}</p>
+            }</Show>
+            <Button variant="secondary" disabled={linkPending() || !linkPassword()}
+              onClick={() => void link()}>
+              <IconGoogle class="size-5 shrink-0" />
+              {linkPending() ? "Connecting…" : "Link Google account"}
+            </Button>
+          </div>
         }
       >
         <p class="text-sm text-ink">
@@ -116,12 +112,7 @@ export function ProfileConnectedAccountsPanel(
           </Button>
         </Show>
       </Show>
-      <Show when={!googleEnabled && !flags()?.googleLinked}>
-        <p class="text-sm text-muted">Google sign-in is not enabled in this environment.</p>
-      </Show>
-      <Show when={googleEnabled}>
-        <p class="mt-4 text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
-      </Show>
+      <p class="mt-4 text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
     </ProfileSectionShell>
   );
 }
