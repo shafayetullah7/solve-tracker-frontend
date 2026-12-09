@@ -9,7 +9,6 @@ import { createFormState } from "../lib/forms/create-form-state";
 import { focusFirstInvalid } from "../lib/forms/focus-first-invalid";
 import { validateLogin } from "../lib/forms/validate-auth";
 import { safeReturnPath } from "../lib/auth/forms";
-import { isGoogleOAuthEnabled } from "../lib/auth/google-oauth";
 import {
   GOOGLE_PRACTICE_LOGOUT_NOTE,
   oauthErrorMessage,
@@ -130,11 +129,9 @@ export default function Login() {
           </a>
         </AuthFormActions>
       </form>
-      <Show when={isGoogleOAuthEnabled()}>
-        <AuthOAuthDivider />
-        <ContinueWithGoogle returnTo={returnPath()} />
-        <p class="mt-3 text-center text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
-      </Show>
+      <AuthOAuthDivider />
+      <ContinueWithGoogle returnTo={returnPath()} />
+      <p class="mt-3 text-center text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
     </AuthLayout>
   );
 }
