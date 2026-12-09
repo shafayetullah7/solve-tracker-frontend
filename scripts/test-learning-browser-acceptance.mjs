@@ -625,8 +625,22 @@ async function run() {
       "dark", "keyboard appearance change was not persisted");
   });
 
-  await check("mobile viewport has usable guide and authoring pages", async () => {
+  await check("mobile viewport has usable navigation, guides, and authoring pages", async () => {
+    const drawerToggle = page.getByRole("button", { name: "Open navigation menu" });
+    const sidebarToggle = page.locator('button[aria-controls="workspace-desktop-sidebar"]');
+    await page.setViewportSize({ width: 768, height: 844 });
+    await page.goto(base + "/app");
+    await sidebarToggle.waitFor();
+    assert.equal(await drawerToggle.isVisible(), false, "mobile drawer toggle is hidden on desktop");
+
     await page.setViewportSize({ width: 390, height: 844 });
+    await drawerToggle.waitFor();
+    assert.equal(await sidebarToggle.isVisible(), false, "desktop sidebar toggle is hidden on mobile");
+    await drawerToggle.click();
+    const drawer = page.getByRole("dialog", { name: "Navigation menu" });
+    await drawer.waitFor();
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "hidden" });
     await page.goto(base + `/app/learning/${guideId}`);
     await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
     await noOverflow(page);
