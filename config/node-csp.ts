@@ -22,7 +22,7 @@ export function buildContentSecurityPolicy(
     "default-src 'self'",
     `script-src 'nonce-${scriptNonceValue}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
+    `img-src 'self' data: https: ${apiOrigin}`,
     "font-src 'self'",
     `connect-src 'self' ${apiOrigin}`,
     "object-src 'none'",

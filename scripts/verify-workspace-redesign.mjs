@@ -22,7 +22,7 @@ try {
   run("pnpm", ["typecheck"]);
   run("pnpm", ["lint"]);
   run("pnpm", ["exec", "vitest", "run"]);
-  run("pnpm", ["build"], { VITE_PUBLIC_SITE_URL: "http://localhost:3001" });
+  run("pnpm", ["build"], { VITE_PUBLIC_SITE_URL: "http://localhost:3001", VITE_API_BASE_URL: "http://localhost:3000" });
   console.log("\nStatic checks, unit tests and smoke build passed. Start the built server and run node scripts/verify-deploy.mjs separately.");
 } catch (error) {
   console.error("\nVerification stopped:", error.message);

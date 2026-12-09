@@ -16,7 +16,7 @@ function RedirectToLogin() {
     () => [auth.status(), location.pathname, location.search] as const,
     ([status, pathname, search]) => {
       if (status !== "anonymous") return;
-      const returnTo = `${pathname}${search}`;
+      const returnTo = pathname === "/account" ? paths.app.profile() : `${pathname}${search}`;
       navigate(loginPathWithReturn(returnTo, paths.login()), { replace: true });
     },
   );

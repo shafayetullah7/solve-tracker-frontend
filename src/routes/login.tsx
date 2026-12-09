@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "@solidjs/router";
+import { useLocation } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import { AuthFormActions, authFormLinkClass } from "../components/auth/AuthFormActions";
 import { AuthLayout } from "../components/auth/AuthLayout";
@@ -21,7 +21,6 @@ import { paths } from "../router";
 
 export default function Login() {
   const auth = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
   useRedirectIfAuthenticated();
   const form = createFormState("auth");
@@ -51,8 +50,6 @@ export default function Login() {
     form.setPending(true);
     try {
       await auth.login({ email: email().trim(), password: password() });
-      if (auth.status() !== "authenticated") return;
-      navigate(returnPath() ?? paths.app());
     } catch (error) {
       form.applyApiError(error);
       focusFirstInvalid(formEl);
