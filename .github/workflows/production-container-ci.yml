@@ -28,12 +28,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: Build production SSR image
-        run: docker build --target production --build-arg VITE_PUBLIC_SITE_URL=https://practice.example -t solve-web:ci .
+        run: docker build --target production --build-arg VITE_PUBLIC_SITE_URL=https://practice.example --build-arg VITE_API_BASE_URL=https://practice-api.example -t solve-web:ci .
       - name: Smoke test production image
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name solve-web-ci -p 127.0.0.1:3001:3001 -e API_PROXY_TARGET=http://127.0.0.1:3000 -e ENABLE_NODE_CSP=1 solve-web:ci
+          docker run -d --name solve-web-ci -p 127.0.0.1:3001:3001 -e ENABLE_NODE_CSP=1 solve-web:ci
           trap 'docker logs solve-web-ci; docker rm -f solve-web-ci' EXIT
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:3001/robots.txt >/dev/null; then break; fi
@@ -42,7 +42,7 @@ jobs:
           curl -fsS http://127.0.0.1:3001/robots.txt
           curl -fsS http://127.0.0.1:3001/
           BASE_URL=http://127.0.0.1:3001 SEO_PUBLIC_ORIGIN=https://practice.example pnpm verify:seo
-          BASE_URL=http://127.0.0.1:3001 node scripts/verify-ssr-2.mjs
+          BASE_URL=http://127.0.0.1:3001 VITE_API_BASE_URL=https://practice-api.example node scripts/verify-ssr-2.mjs
           docker image ls solve-web
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -67,9 +67,11 @@ jobs:
       - name: Validate production build configuration
         env:
           PUBLIC_ORIGIN: ${{ vars.VITE_PUBLIC_SITE_URL }}
+          API_ORIGIN: ${{ vars.VITE_API_BASE_URL }}
         run: |
           set -euo pipefail
           [[ "$PUBLIC_ORIGIN" == https://practice.aponika.com ]]
+          [[ "$API_ORIGIN" == https://practice-api.aponika.com ]]
       - name: Publish frontend image
         id: frontend
         uses: docker/build-push-action@v7
@@ -86,6 +88,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=frontend
           build-args: |
             VITE_PUBLIC_SITE_URL=${{ vars.VITE_PUBLIC_SITE_URL }}
+            VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL }}
             VITE_BETA_FEEDBACK_URL=${{ vars.VITE_BETA_FEEDBACK_URL }}
       - name: Record immutable release references
         env:

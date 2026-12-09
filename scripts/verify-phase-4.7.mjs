@@ -1,16 +1,12 @@
 #!/usr/bin/env node
 /**
- * Step 4.7 orchestrator — static checks, 4.1 proxy gate, API races (no browser E2E).
- * Prereqs: backend :3000, `pnpm dev` on :3001 (or PHASE_47_BASE_URL).
+ * Step 4.7 orchestrator — static checks, direct API gate, API races (no browser E2E).
+ * Prereqs: backend on VITE_API_BASE_URL (default http://localhost:3000).
  */
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const BASE = (process.env.PHASE_47_BASE_URL ?? "http://localhost:3001").replace(
-  /\/$/,
-  "",
-);
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const frontendRoot = path.resolve(rootDir, "..");
 
@@ -30,14 +26,15 @@ function run(command, args, cwd = frontendRoot) {
 }
 
 async function probe() {
-  const url = `${BASE}/api/auth/session`;
+  const api = (process.env.VITE_API_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const url = `${api}/auth/session`;
   try {
     const response = await fetch(url, { redirect: "error" });
     if (response.status === 404)
-      throw new Error(`No API at ${url}. Is backend on :3000 and frontend proxy on :3001?`);
+      throw new Error(`No API at ${url}. Is the backend listening on VITE_API_BASE_URL?`);
   } catch (error) {
     throw new Error(
-      `Cannot reach ${url}. Start backend (pnpm start:dev) and frontend (pnpm dev). ${error.message ?? error}`,
+      `Cannot reach ${url}. Start the backend (pnpm start:dev). ${error.message ?? error}`,
     );
   }
   console.log(`OK: prereq probe ${url}`);

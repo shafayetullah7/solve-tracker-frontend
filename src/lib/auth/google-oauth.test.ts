@@ -6,14 +6,14 @@ import {
 
 describe("google-oauth", () => {
   test("googleOAuthStartHref with safe next", () => {
-    expect(googleOAuthStartHref("/app")).toBe("/api/auth/google?next=%2Fapp");
-    expect(googleOAuthStartHref("/login")).toBe("/api/auth/google");
-    expect(googleOAuthStartHref()).toBe("/api/auth/google");
+    expect(googleOAuthStartHref("/app")).toBe("http://localhost:3000/auth/google?next=%2Fapp");
+    expect(googleOAuthStartHref("/login")).toBe("http://localhost:3000/auth/google");
+    expect(googleOAuthStartHref()).toBe("http://localhost:3000/auth/google");
   });
 
   test("googleOAuthLinkHref includes mode=link", () => {
     expect(googleOAuthLinkHref()).toBe(
-      "/api/auth/google?mode=link&next=%2Fapp%2Fprofile",
+      "http://localhost:3000/auth/google?mode=link&next=%2Fapp%2Fprofile",
     );
   });
 

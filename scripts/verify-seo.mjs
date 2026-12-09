@@ -205,15 +205,18 @@ await check("auth pages are noindex and not shared-cacheable", async () => {
     const markup = await res.text();
     assertNoindex(res, markup, path);
     hasHeader(res, "cache-control", "no-store");
-    hasHeader(res, "vary", "cookie");
+    assert.ok(!(res.headers.get("vary") ?? "").toLowerCase().includes("cookie"), path + " varies on Cookie");
     assert.ok(!markup.includes('id="practice-auth-bootstrap"'), "Auth bootstrap leaked");
   }
 });
 
-await check("anonymous private workspace redirects", async () => {
+await check("anonymous private workspace is session-neutral", async () => {
   const res = await get("/app");
-  expectStatus(res, 302, "/app");
-  assert.equal(res.headers.get("location"), "/login?next=%2Fapp");
+  expectStatus(res, 200, "/app");
+  assert.equal(res.headers.get("location"), null);
+  const markup = await res.text();
+  assert.ok(markup.includes('aria-label="Loading"'), "expected loading shell");
+  assert.ok(!markup.includes('id="practice-auth-bootstrap"'), "auth bootstrap leaked");
 });
 
 await check("unknown public path gives 404 and noindex", async () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SSR-1 smoke checks — expects `pnpm start` (or dev) on BASE_URL with API_PROXY_TARGET set.
+ * SSR-1 smoke checks — expects `pnpm start` (or dev) on BASE_URL.
  */
 const base = process.env.BASE_URL ?? "http://127.0.0.1:3001";
 

@@ -14,8 +14,8 @@ describe("shared media API for learning blocks", () => {
     const media = createMediaApi({ fetch: fetcher as typeof fetch });
     await expect(media.resolveOwnedImage(id)).resolves.toEqual(image);
     expect(fetcher).toHaveBeenCalledWith(
-      `/api/media/${id}`,
-      expect.objectContaining({ credentials: "same-origin", method: "GET" }),
+      `http://localhost:3000/media/${id}`,
+      expect.objectContaining({ credentials: "include", method: "GET" }),
     );
   });
 
@@ -29,7 +29,7 @@ describe("shared media API for learning blocks", () => {
     const file = new File(["png"], "diagram.png", { type: "image/png" });
     await expect(media.uploadImage(file)).resolves.toEqual(image);
     const [url, init] = fetcher.mock.calls[0]!;
-    expect(url).toBe("/api/media");
+    expect(url).toBe("http://localhost:3000/media");
     if (!init || !(init.body instanceof FormData))
       throw new Error("Expected authenticated multipart upload.");
     expect(init.method).toBe("POST");
@@ -55,7 +55,7 @@ describe("shared media API for learning blocks", () => {
     await expect(media.uploadAvatar(file)).resolves.toEqual(image);
     expect(fetcher).toHaveBeenCalledTimes(2);
     for (const [url, init] of fetcher.mock.calls) {
-      expect(url).toBe("/api/media");
+      expect(url).toBe("http://localhost:3000/media");
       if (!init || !(init.body instanceof FormData))
         throw new Error("Expected a multipart POST.");
       expect(init.method).toBe("POST");

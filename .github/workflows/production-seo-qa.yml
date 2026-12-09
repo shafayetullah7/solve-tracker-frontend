@@ -23,7 +23,7 @@ jobs:
       # Deliberately different from BASE_URL: validate absolute public metadata.
       VITE_PUBLIC_SITE_URL: https://practice.example
       BASE_URL: http://127.0.0.1:3001
-      API_PROXY_TARGET: http://127.0.0.1:3000
+      VITE_API_BASE_URL: https://practice-api.example
       HOST: 127.0.0.1
       PORT: '3001'
     steps:

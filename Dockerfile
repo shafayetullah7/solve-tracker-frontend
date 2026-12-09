@@ -5,6 +5,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 ARG VITE_PUBLIC_SITE_URL
+ARG VITE_API_BASE_URL
 ARG VITE_BETA_FEEDBACK_URL
 RUN pnpm build && pnpm prune --prod
 

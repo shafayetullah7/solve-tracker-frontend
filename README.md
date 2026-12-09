@@ -1,4 +1,4 @@
-API access and generation: [API_CLIENT.md](./API_CLIENT.md). Development requires `API_PROXY_TARGET` in `.env` (see `.env.example`); **`pnpm start` still needs it at runtime** for `/api` proxy and SSR auth probe.
+API access and generation: [API_CLIENT.md](./API_CLIENT.md). Development requires `VITE_API_BASE_URL` and `VITE_PUBLIC_SITE_URL` in `.env` (see `.env.example`). Both are build-time values; the browser calls the backend origin directly.
 
 **Deploy:** [docs/DEPLOY.md](./docs/DEPLOY.md) (Node **26.13.1 (26.x)**, `pnpm build`, `pnpm start`, `node scripts/verify-deploy.mjs`).
 
@@ -16,7 +16,7 @@ Read [FRONTEND_CONVENTIONS.md](./FRONTEND_CONVENTIONS.md) for the UI scheme and 
 
 This is `basic` plus [Tailwind CSS](https://tailwindcss.com) v4 — same routes, same demo, same tests; the pages are restyled with utility classes and `src/App.css` shrinks to one line. The diff against `basic` is the documentation of what Tailwind changes.
 
-**Deployment:** SSR start mode (`ssr: true` in `vite.config.ts`). `pnpm build` emits `dist/client` and `dist/server/node.js`. Run **`pnpm start`** (port **3001** by default) for the Node server that streams HTML and serves static assets; it proxies `/api` when `API_PROXY_TARGET` is set (same as dev). **Auth on SSR (Track B):** each HTML request probes `GET /auth/session` with the visitor’s cookies (direct to Nest via `API_PROXY_TARGET`); only public user fields appear in HTML—never JWTs. Client refresh after hydrate is unchanged. Production smoke: **`node scripts/verify-deploy.mjs`** (server must already be running). Finer gates: `scripts/verify-ssr-1.mjs`, `verify-ssr-2.mjs`. Logged-in SSR isolation: `node scripts/verify-ssr-2.mjs` with backend on **3000**.
+**Deployment:** SSR start mode (`ssr: true` in `vite.config.ts`). `pnpm build` emits `dist/client` and `dist/server/node.js`. Run **`pnpm start`** (port **3001** by default) for the Node server that streams HTML and serves static assets. The browser calls `VITE_API_BASE_URL` directly. **Auth on SSR:** HTML is session-neutral. The browser bootstrap calls `GET /auth/session` on the API origin with credentialed cookies; only public user fields appear in client state—never JWTs. Production smoke: **`node scripts/verify-deploy.mjs`** (server must already be running). Finer gates: `scripts/verify-ssr-1.mjs`, `verify-ssr-2.mjs`.
 
 ## How Tailwind fits this stack
 
@@ -63,11 +63,11 @@ Builds the client bundle to `dist/client` and the SSR handler to `dist/server` (
 
 ### `pnpm start`
 
-Runs the production SSR server (`dist/server/node.js` on **3001**). Requires `pnpm build` and `API_PROXY_TARGET` in `.env` for API calls. If you see `EADDRINUSE`, stop the other process on **3001** first (e.g. an old `pnpm dev` / `pnpm start`), then run `pnpm start` again so SSR smoke tests see the latest build.
+Runs the production SSR server (`dist/server/node.js` on **3001**). Requires `pnpm build` with `VITE_API_BASE_URL` set. If you see `EADDRINUSE`, stop the other process on **3001** first (e.g. an old `pnpm dev` / `pnpm start`), then run `pnpm start` again so SSR smoke tests see the latest build.
 
 ### `pnpm run serve`
 
-Runs Vite preview (SSR-aware when `ssr: true`); set `API_PROXY_TARGET` for `/api`.
+Runs Vite preview (SSR-aware when `ssr: true`). API calls use the `VITE_API_BASE_URL` baked into the build.
 
 ### `pnpm test`
 
@@ -81,7 +81,7 @@ See **[docs/DEPLOY.md](./docs/DEPLOY.md)** for production topologies (Node SSR v
 
 ```bash
 cd solve-tracker-frontend
-cp .env.example .env          # set API_PROXY_TARGET
+cp .env.example .env          # set VITE_API_BASE_URL and VITE_PUBLIC_SITE_URL
 pnpm install                  # Node 26.13.1 (26.x)
 pnpm build
 pnpm start                    # separate terminal; default :3001

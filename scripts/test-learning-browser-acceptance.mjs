@@ -18,6 +18,7 @@ const back = resolve(root, "backend");
 const database = process.env.TEST_DATABASE_URL ?? "";
 const output = resolve(process.env.BROWSER_ACCEPTANCE_OUTPUT ?? resolve(root, "browser-acceptance-artifacts"));
 const base = "http://localhost:3001";
+const apiBase = (process.env.VITE_API_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const outboxFile = resolve(root, ".browser-test-verification-outbox.jsonl");
 process.env.TEST_EMAIL_OUTBOX_FILE = outboxFile;
 rmSync(outboxFile, { force: true });
@@ -44,7 +45,7 @@ function launch(name, cwd, entry, port) {
   const child = spawn(process.execPath, [entry], {
     cwd,
     env: { ...process.env, NODE_ENV: "test", DATABASE_URL: database,
-      PORT: String(port), HOST: "127.0.0.1", API_PROXY_TARGET: "http://127.0.0.1:3000" },
+      PORT: String(port), HOST: "127.0.0.1", VITE_API_BASE_URL: apiBase },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let tail = "";
@@ -81,7 +82,7 @@ async function awaitVerificationEmail(outboxFile, registrationId) {
 }
 
 async function register(email, activate = true) {
-  const res = await fetch(base + "/api/auth/register", {
+  const res = await fetch(apiBase + "/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Origin": base, "X-Requested-With": "practice" },
     body: JSON.stringify({ name: "Browser Acceptance", email, password }),
@@ -94,7 +95,7 @@ async function register(email, activate = true) {
     value.startsWith("practice_pending_registration="))?.split(";")[0];
   assert.ok(cookie, "registration initiation cookie required");
   if (!activate) return { registrationId, token, cookie, email };
-  const confirmed = await fetch(base + "/api/auth/verify-email", {
+  const confirmed = await fetch(apiBase + "/auth/verify-email", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: base,
       "X-Requested-With": "practice", Cookie: cookie },
@@ -131,7 +132,7 @@ async function check(name, fn, fatal = false) {
   }
 }
 async function jsonApi(page, path) {
-  const res = await page.context().request.get(base + "/api" + path,
+  const res = await page.context().request.get(apiBase + path,
     { headers: { Origin: base } });
   assert.equal(res.status(), 200, path + " HTTP " + res.status());
   return res.json();
@@ -180,13 +181,13 @@ async function run() {
     assert.ok(cookieValue);
     await context.addCookies([{
       name: "practice_pending_registration", value: cookieValue,
-      url: base, httpOnly: true, sameSite: "Lax",
+      url: apiBase, httpOnly: true, sameSite: "Lax",
     }]);
     await page.goto(base + "/verify-email?registrationId=" + pending.registrationId +
       "#token=" + pending.token + "&purpose=registration");
     await page.getByRole("button", { name: "Confirm email" }).waitFor();
     // Merely opening the email URL must not activate the account.
-    const before = await page.context().request.post(base + "/api/auth/login", {
+    const before = await page.context().request.post(apiBase + "/auth/login", {
       headers: { Origin: base, "X-Requested-With": "practice" },
       data: { email: pending.email, password },
     });
@@ -298,9 +299,9 @@ async function run() {
     const onRequest = request => {
       if (request.method() !== "GET") return;
       const pathname = new URL(request.url()).pathname;
-      if (pathname === `/api/learning/guides/${guideId}`) before.guide++;
-      if (pathname === `/api/learning/guides/${guideId}/tree`) before.tree++;
-      if (pathname === `/api/learning/guides/${guideId}/nodes/${nextNode.id}/content`) before.content++;
+      if (pathname === `/learning/guides/${guideId}`) before.guide++;
+      if (pathname === `/learning/guides/${guideId}/tree`) before.tree++;
+      if (pathname === `/learning/guides/${guideId}/nodes/${nextNode.id}/content`) before.content++;
     };
     page.on("request", onRequest);
     try {
@@ -328,9 +329,9 @@ async function run() {
     const onRequest = request => {
       if (request.method() !== "GET") return;
       const pathname = new URL(request.url()).pathname;
-      if (pathname === `/api/learning/guides/${guideId}`) counts.guide++;
-      if (pathname === `/api/learning/guides/${guideId}/tree`) counts.tree++;
-      if (pathname === `/api/learning/guides/${guideId}/nodes/${nextNode.id}/content`) counts.content++;
+      if (pathname === `/learning/guides/${guideId}`) counts.guide++;
+      if (pathname === `/learning/guides/${guideId}/tree`) counts.tree++;
+      if (pathname === `/learning/guides/${guideId}/nodes/${nextNode.id}/content`) counts.content++;
     };
     page.on("request", onRequest);
     try {
@@ -479,7 +480,7 @@ async function run() {
     const before = await jsonApi(page, "/learning/guides?status=active&page=1&pageSize=100");
     assert.equal(before.meta.total, 2, "expected original and imported guide test fixtures");
     for (let index = before.meta.total; index < 50; index++) {
-      const response = await page.context().request.post(base + "/api/learning/guides", {
+      const response = await page.context().request.post(apiBase + "/learning/guides", {
         headers: { Origin: base, "X-Requested-With": "practice" },
         data: {
           title: "Browser summary fixture " + String(index + 1).padStart(2, "0"),
@@ -491,8 +492,8 @@ async function run() {
     }
     const requestPaths = [];
     const observe = request => {
-      const pathname = new URL(request.url()).pathname;
-      if (pathname.startsWith("/api/")) requestPaths.push(pathname);
+      const url = new URL(request.url());
+      if (url.origin === new URL(apiBase).origin) requestPaths.push(url.pathname);
     };
     page.on("request", observe);
     try {
@@ -500,9 +501,9 @@ async function run() {
       await page.locator(".workspace-guide-grid > li").first().waitFor();
       await page.waitForLoadState("networkidle");
       assert.equal(await page.locator(".workspace-guide-grid > li").count(), 50);
-      const listed = requestPaths.filter(path => path === "/api/learning/guides");
+      const listed = requestPaths.filter(path => path === "/learning/guides");
       const enrichment = requestPaths.filter(path =>
-        /\/api\/learning\/guides\/[0-9a-f-]{36}\/(tree|enrollment)$/.test(path));
+        /\/learning\/guides\/[0-9a-f-]{36}\/(tree|enrollment)$/.test(path));
       assert.equal(listed.length, 1, "expected one paginated guide-list request");
       assert.deepEqual(enrichment, [], "per-guide enrollment/tree fetch reintroduced");
       assert.ok(await page.getByText("Borrowing and ownership").count() >= 1,
@@ -517,16 +518,16 @@ async function run() {
     const requests = [];
     const observe = request => {
       const url = new URL(request.url());
-      if (url.pathname.startsWith("/api/")) requests.push(url.pathname);
+      if (url.origin === new URL(apiBase).origin) requests.push(url.pathname);
     };
     page.on("request", observe);
     try {
       await page.goto(base + "/app");
       await page.getByRole("heading", { name: "Continue your work" }).waitFor();
       await page.waitForLoadState("networkidle");
-      const guideLists = requests.filter(path => path === "/api/learning/guides");
+      const guideLists = requests.filter(path => path === "/learning/guides");
       const enrichment = requests.filter(path =>
-        /\/api\/learning\/guides\/[0-9a-f-]{36}\/(tree|enrollment)$/.test(path));
+        /\/learning\/guides\/[0-9a-f-]{36}\/(tree|enrollment)$/.test(path));
       assert.equal(guideLists.length, 1, "dashboard should request one compact guide list");
       assert.deepEqual(enrichment, [], "dashboard must not fetch per-guide trees or enrollments");
       console.log("Phase 2 browser dashboard API request count: " + requests.length);
@@ -580,7 +581,7 @@ async function run() {
     const other = await stranger.newPage();
     try {
       await login(other, strangerEmail);
-      const denied = await other.context().request.get(base + `/api/learning/guides/${guideId}`,
+      const denied = await other.context().request.get(apiBase + `/learning/guides/${guideId}`,
         { headers: { Origin: base } });
       assert.equal(denied.status(), 404, "private guide should be undiscoverable to another account");
       await other.goto(base + `/app/learning/${guideId}`);

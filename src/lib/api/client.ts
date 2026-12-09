@@ -1,4 +1,5 @@
 import { shouldInvalidateProductSession } from "../auth/terminal-auth";
+import { apiUrl } from "./api-origin";
 import { ApiError } from "./errors";
 
 type QueryValue = string | number | boolean | undefined;
@@ -24,27 +25,6 @@ export interface ApiClientOptions {
   getAuthEpoch?: () => number;
 }
 
-function apiUrl(path: string, query?: ApiRequest["query"]): string {
-  if (
-    !path.startsWith("/") ||
-    path.startsWith("//") ||
-    /[\\?#%]/.test(path) ||
-    path.split("/").some((p) => p === "." || p === "..")
-  ) {
-    throw new ApiError(
-      "contract",
-      "API paths must be absolute-path references without traversal, encoding, query, or fragment.",
-    );
-  }
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query ?? {})) {
-    for (const entry of Array.isArray(value) ? value : [value]) {
-      if (entry !== undefined) params.append(key, String(entry));
-    }
-  }
-  const suffix = params.toString();
-  return `/api${path}${suffix ? `?${suffix}` : ""}`;
-}
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -85,7 +65,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
         headers,
         body,
         signal: controller.signal,
-        credentials: "same-origin",
+        credentials: "include",
         redirect: "error",
       });
       if (!response.ok) {

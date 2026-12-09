@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 30
     env:
       VITE_PUBLIC_SITE_URL: http://localhost:3001
-      API_PROXY_TARGET: http://localhost:3000
+      VITE_API_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,7 +69,7 @@ jobs:
       HOST: 127.0.0.1
       PORT: '3001'
       VITE_PUBLIC_SITE_URL: http://localhost:3001
-      API_PROXY_TARGET: http://127.0.0.1:3000
+      VITE_API_BASE_URL: http://localhost:3000
       SWAGGER_ENABLED: 'false'
       JWT_ISSUER: practice-backend
       JWT_AUDIENCE: practice-api
@@ -159,7 +159,7 @@ jobs:
       HOST: 127.0.0.1
       PORT: '3001'
       VITE_PUBLIC_SITE_URL: http://localhost:3001
-      API_PROXY_TARGET: http://127.0.0.1:3000
+      VITE_API_BASE_URL: http://localhost:3000
       SWAGGER_ENABLED: 'false'
       JWT_ISSUER: practice-backend
       JWT_AUDIENCE: practice-api

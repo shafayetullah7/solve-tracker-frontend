@@ -61,7 +61,7 @@ try {
           // Keep public captures representative when a backend is not running.
           // Otherwise an unavailable session obscures CTA buttons behind Retry.
           if (!storageState) {
-            await page.route("**/api/auth/session", async route => route.fulfill({
+            await page.route("**/auth/session", async route => route.fulfill({
               status: 401,
               contentType: "application/json",
               body: JSON.stringify({ code: "UNAUTHENTICATED", message: "Not signed in" }),

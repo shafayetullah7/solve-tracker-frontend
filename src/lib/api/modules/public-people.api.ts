@@ -1,3 +1,4 @@
+import { apiUrl } from "../api-origin";
 import { ApiError } from "../errors";
 import {
   decodePersonHeader,
@@ -16,9 +17,9 @@ async function publicFetch<T>(
   path: string,
   decode: (value: unknown) => T,
   signal?: AbortSignal,
+  query?: Record<string, string | number | undefined>,
 ): Promise<T | "unavailable"> {
-  const url = `/api${path}`;
-  const res = await fetch(url, { signal, credentials: "omit" });
+  const res = await fetch(apiUrl(path, query), { signal, credentials: "omit" });
   if (res.status === 404) return "unavailable";
   if (!res.ok) throw new ApiError("http", `Public request failed (${res.status}).`, res.status);
   return decode(await res.json());
@@ -35,9 +36,10 @@ export function createPublicPeopleApi() {
     },
     async getActivity(handle: string, weeks = 12, signal?: AbortSignal) {
       return publicFetch(
-        `/public/people/${encodeURIComponent(handle.trim())}/activity?weeks=${weeks}`,
+        `/public/people/${encodeURIComponent(handle.trim())}/activity`,
         decodeProgressActivity,
         signal,
+        { weeks },
       ) as Promise<PeopleActivityResponse | "unavailable">;
     },
     async getTopics(handle: string, signal?: AbortSignal) {
@@ -66,16 +68,16 @@ export function createPublicPeopleApi() {
       query: ListPublicProblemsQuery = { page: 1, pageSize: 50 },
       signal?: AbortSignal,
     ): Promise<PublicProblemsListResponse | "unavailable"> {
-      const params = new URLSearchParams();
-      if (query.page) params.set("page", String(query.page));
-      if (query.pageSize) params.set("pageSize", String(query.pageSize));
-      if (query.status) params.set("status", query.status);
-      if (query.platform) params.set("platform", query.platform);
-      const qs = params.toString();
       return publicFetch(
-        `/public/people/${encodeURIComponent(handle.trim())}/topics/${encodeURIComponent(topicId)}/problems${qs ? `?${qs}` : ""}`,
+        `/public/people/${encodeURIComponent(handle.trim())}/topics/${encodeURIComponent(topicId)}/problems`,
         decodePublicProblemsList,
         signal,
+        {
+          page: query.page,
+          pageSize: query.pageSize,
+          status: query.status,
+          platform: query.platform,
+        },
       );
     },
   };

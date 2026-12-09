@@ -1,16 +1,12 @@
 #!/usr/bin/env node
 /**
- * Step 4.7 — API-level auth races and error paths through the Vite proxy.
- * Requires backend :3000 and frontend dev/preview :3001.
+ * Step 4.7 — API-level auth races and error paths against the backend origin.
+ * Requires the backend on VITE_API_BASE_URL (default http://localhost:3000).
  */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
-const BASE = (process.env.PHASE_47_BASE_URL ?? "http://localhost:3001").replace(
-  /\/$/,
-  "",
-);
-const API = `${BASE}/api`;
+const API = (process.env.VITE_API_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const ORIGIN = process.env.PHASE_47_ORIGIN ?? "http://localhost:3001";
 const ACCESS = process.env.AUTH_ACCESS_COOKIE_NAME ?? "practice_access";
 const REFRESH = process.env.AUTH_REFRESH_COOKIE_NAME ?? "practice_refresh";

@@ -1,55 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
-import { rewriteApiPath } from "./api-proxy-origin.ts";
-import { apiProxyTargetForRuntime } from "./runtime-env.ts";
 import {
   buildContentSecurityPolicy,
   nodeCspEnabled,
   scriptNonce,
 } from "./node-csp.ts";
-import { headersForApiProxy } from "./proxy-request-headers.ts";
-import { authGate } from "./auth-gate.ts";
 import { seoDocuments } from "./seo-middleware.ts";
-
-const API_PREFIX = /^\/api(?:\/|\?|$)/;
-
-function apiOrigin(): string {
-  return apiProxyTargetForRuntime();
-}
-
-/** Same-origin `/api` → Nest; used in dev, preview, and `node dist/server/node.js`. */
-const proxyApi: StartMiddleware = async (event, next) => {
-  const url = new URL(event.request.url);
-  const pathWithSearch = url.pathname + url.search;
-  if (!API_PREFIX.test(pathWithSearch)) {
-    return next();
-  }
-
-  const backendPath = rewriteApiPath(pathWithSearch);
-  const targetUrl = new URL(backendPath, apiOrigin());
-  const headers = headersForApiProxy(event.request.headers);
-
-  const init: RequestInit & { duplex?: "half" } = {
-    method: event.request.method,
-    headers,
-    redirect: "manual",
-  };
-  if (event.request.method !== "GET" && event.request.method !== "HEAD") {
-    init.body = event.request.body;
-    init.duplex = "half";
-  }
-
-  const upstream = await fetch(targetUrl, init);
-  return new Response(upstream.body, {
-    status: upstream.status,
-    statusText: upstream.statusText,
-    headers: upstream.headers,
-  });
-};
 
 /** Seed CSP nonce before SSR when Node owns CSP (see docs/DEPLOY.md). */
 const assignCspNonce: StartMiddleware = async (event, next) => {
-  if (nodeCspEnabled() && !API_PREFIX.test(new URL(event.request.url).pathname)) {
+  if (nodeCspEnabled()) {
     event.nonce ??= randomUUID();
   }
   return next();
@@ -63,7 +23,12 @@ const cachePolicy: StartMiddleware = async (_event, next) => {
   }
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "private, no-store");
-  headers.set("Vary", "Cookie");
+  const vary = headers.get("Vary");
+  if (vary) {
+    const parts = vary.split(",").map((part) => part.trim()).filter((part) => part.toLowerCase() !== "cookie");
+    if (parts.length > 0) headers.set("Vary", parts.join(", "));
+    else headers.delete("Vary");
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -97,9 +62,7 @@ const securityHeaders: StartMiddleware = async (event, next) => {
 };
 
 export default [
-  proxyApi,
   seoDocuments,
-  authGate,
   assignCspNonce,
   cachePolicy,
   securityHeaders,

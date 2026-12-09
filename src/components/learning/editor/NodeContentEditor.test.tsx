@@ -5,7 +5,10 @@ import { NodeContentEditor } from "./NodeContentEditor";
 import type { ContentBlock } from "../../../lib/api/modules/learning-guides.api";
 
 vi.mock("@solidjs/router", () => ({ useBeforeLeave: vi.fn() }));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const nodeId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -86,10 +89,13 @@ describe("NodeContentEditor", () => {
         altText: "Sensor wiring diagram",
       },
     } as ContentBlock;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      url: "https://res.cloudinary.com/demo/image/upload/sensor.webp",
+    }), { status: 200, headers: { "content-type": "application/json" } })));
     render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
       nodeTitle="Images" initialBlocks={[image]} contentRevision="1"
       savePending={false} saveState="idle" onSave={save} />);
-    expect(screen.getByRole("img", { name: "Sensor wiring diagram" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Sensor wiring diagram" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await flush();
     expect(screen.queryByRole("img", { name: "Sensor wiring diagram" })).not.toBeInTheDocument();
@@ -201,11 +207,16 @@ describe("NodeContentEditor", () => {
         payload: { body: "Read the pins." },
       },
     ];
+    const delivery = "https://res.cloudinary.com/demo/image/upload/pins.webp";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ url: delivery }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })));
     render(() => <NodeContentEditor guideId={guideId} nodeId={nodeId}
       nodeTitle="Pins" initialBlocks={initialBlocks} contentRevision="1"
       savePending={false} saveState="idle" onSave={save} />);
-    expect(screen.getByRole("img", { name: "MCU pin layout" }))
-      .toHaveAttribute("src", `/api/learning/guides/${guideId}/images/${mediaId}`);
+    expect(await screen.findByRole("img", { name: "MCU pin layout" }))
+      .toHaveAttribute("src", delivery);
     expect(screen.queryByRole("button", { name: "+ image" })).not.toBeInTheDocument();
     fireEvent.input(screen.getByRole("textbox", { name: "Image caption" }), {
       target: { value: "Updated caption" },

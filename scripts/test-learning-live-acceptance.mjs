@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Phase 1E: live, same-origin acceptance for the production frontend proxy
- * connected to the real Nest backend and disposable PostgreSQL test database.
+ * Phase 1E: live acceptance for the production frontend and the Nest API
+ * against a disposable PostgreSQL test database.
  * This is not a browser automation test; client-side interactions still need
  * a browser pass before the release gate is satisfied.
  *
@@ -45,7 +45,7 @@ function launch(label, cwd, entry) {
       ...process.env,
       NODE_ENV: "test",
       DATABASE_URL: testDatabaseUrl,
-      API_PROXY_TARGET: backendBase,
+      VITE_API_BASE_URL: backendBase,
       PORT: label === "frontend" ? "3001" : "3000",
       HOST: "127.0.0.1",
     },
@@ -81,7 +81,7 @@ async function call(path, options = {}) {
   if (cookie) headers.Cookie = cookie;
   if (method !== "GET") headers["X-Requested-With"] = "practice";
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(base + "/api" + path, {
+  const res = await fetch(backendBase + path, {
     method, headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     redirect: "manual",

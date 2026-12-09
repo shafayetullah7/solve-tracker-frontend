@@ -5,6 +5,7 @@ describe("node-csp", () => {
   test("buildContentSecurityPolicy includes nonce", () => {
     const csp = buildContentSecurityPolicy("n-123");
     expect(csp).toContain("script-src 'nonce-n-123'");
+    expect(csp).toContain("connect-src 'self' http://localhost:3000");
     expect(csp).toContain("object-src 'none'");
   });
 
