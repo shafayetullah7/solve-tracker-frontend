@@ -12,6 +12,7 @@ export type FormStateDomain = FormBannerDomain;
 
 export type CreateFormStateOptions = {
   problemExtras?: boolean;
+  clientErrorBanner?: boolean;
 };
 
 export function createFormState(
@@ -51,7 +52,7 @@ export function createFormState(
   function applyClientErrors(errors: FieldErrors): void {
     setSubmitAttempted(true);
     setFieldErrors({ ...errors });
-    setFormBanner(FORM_CLIENT_BANNER);
+    setFormBanner(options.clientErrorBanner === false ? undefined : FORM_CLIENT_BANNER);
     setRetryAfter(undefined);
     setExistingProblemId(undefined);
   }
