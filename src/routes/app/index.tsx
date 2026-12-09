@@ -35,7 +35,6 @@ import { problemListMessage, progressMessage } from "../../lib/problems/messages
 import { DiscoverPeopleLikeYouCard } from "../../components/dashboard/DiscoverPeopleLikeYouCard";
 import { DiscoverBenchmarkCard } from "../../components/dashboard/DiscoverBenchmarkCard";
 import { DiscoverLaunchBanner } from "../../components/dashboard/DiscoverLaunchBanner";
-import { isDiscoverFullEnabled } from "../../lib/discover/flag";
 
 type DomainStatus = "idle" | "loading" | "ready" | "error";
 
@@ -278,10 +277,8 @@ export default function DashboardPage() {
             onRetry={() => void loadActivity()}
           />
 
-          <Show when={isDiscoverFullEnabled()}>
-            <DiscoverLaunchBanner />
-            <DiscoverBenchmarkCard />
-          </Show>
+          <DiscoverLaunchBanner />
+          <DiscoverBenchmarkCard />
 
           <section aria-labelledby="dashboard-recent-history" class="space-y-4">
             <div>
@@ -322,9 +319,7 @@ export default function DashboardPage() {
                 </div>
               </Match>
             </Switch>
-            <Show when={isDiscoverFullEnabled()}>
-              <DiscoverPeopleLikeYouCard />
-            </Show>
+            <DiscoverPeopleLikeYouCard />
           </section>
         </div>
       </Show>

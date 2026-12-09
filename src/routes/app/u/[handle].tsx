@@ -24,7 +24,6 @@ import { DiscoverSimilarRail } from "../../../components/discover/DiscoverSimila
 import { PeopleSafetyMenu } from "../../../components/people/PeopleSafetyMenu";
 import { createDiscoverApi } from "../../../lib/api/modules/discover.api";
 import { trackDiscoverEvent } from "../../../lib/discover/track";
-import { isDiscoverOff } from "../../../lib/discover/flag";
 
 const ACTIVITY_WEEKS = 12;
 
@@ -165,11 +164,11 @@ export default function PeopleProfilePage() {
             <PeopleViewAsBanner show={viewerIsSubject()} />
             <PeopleProfileHeader
               profile={p()}
-              showFollow={!viewerIsSubject() && !isDiscoverOff()}
+              showFollow={!viewerIsSubject()}
               follow={() => peopleApi.follow(handle())}
               unfollow={() => peopleApi.unfollow(handle())}
             />
-            <Show when={!viewerIsSubject() && !isDiscoverOff()}>
+            <Show when={!viewerIsSubject()}>
               <PeopleSafetyMenu
                 onBlock={() => peopleApi.block(handle())}
                 onReport={(reason) => discoverApi.reportPractice(handle(), reason)}

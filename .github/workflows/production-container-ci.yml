@@ -40,6 +40,7 @@ jobs:
           curl -fsS http://127.0.0.1:3001/robots.txt
           curl -fsS http://127.0.0.1:3001/
           BASE_URL=http://127.0.0.1:3001 SEO_PUBLIC_ORIGIN=https://practice.example pnpm verify:seo
+          BASE_URL=http://127.0.0.1:3001 node scripts/verify-ssr-2.mjs
           docker image ls solve-web
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -64,11 +65,9 @@ jobs:
       - name: Validate production build configuration
         env:
           PUBLIC_ORIGIN: ${{ vars.VITE_PUBLIC_SITE_URL }}
-          DISCOVER_MODE: ${{ vars.VITE_DISCOVER_MODE }}
         run: |
           set -euo pipefail
           [[ "$PUBLIC_ORIGIN" == https://practice.aponika.com ]]
-          [[ -n "$DISCOVER_MODE" ]]
       - name: Publish frontend image
         id: frontend
         uses: docker/build-push-action@v7
@@ -85,7 +84,6 @@ jobs:
           cache-to: type=gha,mode=max,scope=frontend
           build-args: |
             VITE_PUBLIC_SITE_URL=${{ vars.VITE_PUBLIC_SITE_URL }}
-            VITE_DISCOVER_MODE=${{ vars.VITE_DISCOVER_MODE }}
             VITE_BETA_FEEDBACK_URL=${{ vars.VITE_BETA_FEEDBACK_URL }}
       - name: Record immutable release references
         env:

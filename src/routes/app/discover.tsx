@@ -1,5 +1,4 @@
 import { Title } from "@solidjs/meta";
-import { useNavigate, useLocation } from "@solidjs/router";
 import { createEffect, createSignal, onCleanup, Show, type ParentProps } from "solid-js";
 import { WorkspacePageHeader } from "../../components/app/WorkspacePageHeader";
 import { AppPageContainer } from "../../components/app/AppPageContainer";
@@ -8,7 +7,6 @@ import { DiscoverSearch } from "../../components/discover/DiscoverSearch";
 import { DiscoverSubNav } from "../../components/discover/DiscoverSubNav";
 import { useAuth } from "../../lib/auth/context";
 import { discoverCopy } from "../../lib/discover/copy";
-import { shouldBlockDiscoverAppRoute } from "../../lib/discover/route-access";
 import {
   bindDiscoverTrackFlush,
   flushDiscoverEvents,
@@ -18,18 +16,9 @@ import {
 import { createProfileApi } from "../../lib/api/modules/profile.api";
 
 export default function DiscoverLayout(props: ParentProps) {
-  const navigate = useNavigate();
-  const location = useLocation();
   const auth = useAuth();
   const profileApi = createProfileApi(auth.productClient);
   const [privateViewer, setPrivateViewer] = createSignal(false);
-
-  createEffect(
-    () => location.pathname,
-    (path) => {
-      if (shouldBlockDiscoverAppRoute(path)) navigate("/404", { replace: true });
-    },
-  );
 
   createEffect(
     () => auth.status(),

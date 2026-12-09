@@ -27,6 +27,13 @@ Copy [.env.example](../.env.example) to `.env` in `solve-tracker-frontend/`:
 
 **Learning guides UI** is always included in the frontend build. Hide learning at the product level only by deploying a **pre-learning** frontend commit (not supported on current `feature/learning-guides`). Backend APIs require learning migrations ([PRODUCTION.md](../../solve-tracker-backend/PRODUCTION.md)).
 
+For GitHub Actions production image builds, set the required repository variable
+`VITE_PUBLIC_SITE_URL=https://practice.aponika.com`. `VITE_BETA_FEEDBACK_URL`
+is optional. The frontend always exposes Google sign-in and Discover. While the
+backend retains its runtime switches, configure Google OAuth credentials and
+set `GOOGLE_OAUTH_ENABLED=true` and `DISCOVER_MODE=full` on the backend. See
+the [backend production guide](../../solve-tracker-backend/PRODUCTION.md).
+
 ### Learning beta cohort
 
 1. **Staging:** migrate backend + deploy current frontend; follow [LEARNING_BETA_RUNBOOK.md](../../solve-tracker-backend/docs/learning/LEARNING_BETA_RUNBOOK.md).

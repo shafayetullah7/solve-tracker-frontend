@@ -20,6 +20,9 @@ export function DiscoverPeopleLikeYouCard() {
         const rail = res.rails.find((r) => r.kind === "peers");
         setPeers((rail?.people ?? []).slice(0, 3));
         setStarterCount(res.starterLists.length);
+      }, () => {
+        setPeers([]);
+        setStarterCount(0);
       });
     },
   );

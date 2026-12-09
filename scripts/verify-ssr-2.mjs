@@ -52,6 +52,24 @@ await check("login HTML is session-neutral", async () => {
   assertNoSecretsInHtml(html);
 });
 
+await check("login and register render Google sign-in", async () => {
+  for (const path of ["/login", "/register"]) {
+    const res = await fetch(`${base}${path}`, { redirect: "manual" });
+    const html = await res.text();
+    if (!res.ok || !html.includes('href="/api/auth/google') || !html.includes("Continue with Google")) {
+      throw new Error(`expected Google sign-in in GET ${path}, got ${res.status}`);
+    }
+  }
+});
+
+await check("anonymous Discover requests still require login", async () => {
+  const res = await fetch(`${base}/app/discover`, { redirect: "manual" });
+  const location = res.headers.get("location");
+  if (res.status !== 302 || location !== "/login?next=%2Fapp%2Fdiscover") {
+    throw new Error(`expected Discover login redirect, got ${res.status} → ${location}`);
+  }
+});
+
 await check("anonymous GET /app is a 302 to /login?next=%2Fapp", async () => {
   const res = await fetch(`${base}/app`, { redirect: "manual" });
   const location = res.headers.get("location") ?? "";

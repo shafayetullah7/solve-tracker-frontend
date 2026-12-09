@@ -23,10 +23,6 @@ vi.mock("@solidjs/router", async (importOriginal) => {
   };
 });
 
-vi.mock("../../lib/discover/flag", () => ({
-  isDiscoverFullEnabled: () => false,
-}));
-
 const user = { id: "u1", name: "Test", email: "t@example.test", handle: "test_user" };
 
 function authValue(): AuthContextValue {
@@ -60,6 +56,7 @@ describe("AppSidebar learning nav", () => {
       </AuthContextOverride>
     ));
     await flush();
+    expect(screen.getByRole("link", { name: "Discover" })).toHaveAttribute("href", "/app/discover");
     expect(screen.getByRole("link", { name: "Study guides" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New guide" })).toHaveAttribute("href", "/app/learning/new");
     expect(screen.getByRole("link", { name: "Import guide" })).toHaveAttribute("href", "/app/learning/import");

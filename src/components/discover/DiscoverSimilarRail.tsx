@@ -1,11 +1,10 @@
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { useAuth } from "../../lib/auth/context";
 import {
   createDiscoverApi,
   type DiscoverPersonCard as DiscoverPersonCardType,
 } from "../../lib/api/modules/discover.api";
 import { discoverCopy } from "../../lib/discover/copy";
-import { isDiscoverFullEnabled } from "../../lib/discover/flag";
 import { DiscoverPersonCard } from "./DiscoverPersonCard";
 
 export function DiscoverSimilarRail(props: { handle: string }) {
@@ -15,14 +14,20 @@ export function DiscoverSimilarRail(props: { handle: string }) {
 
   createEffect(
     () => [props.handle, auth.status()] as const,
-    () => {
-      if (!isDiscoverFullEnabled() || auth.status() !== "authenticated") return;
-      void api.similar(props.handle, 8).then((res) => setItems(res.items));
+    ([handle, status]) => {
+      setItems([]);
+      if (status !== "authenticated") return;
+      let active = true;
+      onCleanup(() => { active = false; });
+      void api.similar(handle).then(
+        (res) => { if (active) setItems(res.items); },
+        () => { if (active) setItems([]); },
+      );
     },
   );
 
   return (
-    <Show when={isDiscoverFullEnabled() && items().length > 0}>
+    <Show when={items().length > 0}>
       <section aria-labelledby="similar-rail">
         <h2 id="similar-rail" class="mb-3 text-title text-ink">
           {discoverCopy("rail.similar")}

@@ -51,7 +51,6 @@ vi.mock("../../../components/problems/ProblemLibraryRow", () => ({
 vi.mock("../../../components/discover/DiscoverIdeasPanel", () => ({
   DiscoverIdeasPanel: () => null,
 }));
-vi.mock("../../../lib/discover/flag", () => ({ isDiscoverFullEnabled: () => false }));
 
 import ProblemsIndex from "./index";
 

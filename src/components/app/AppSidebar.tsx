@@ -1,7 +1,6 @@
 import { useLocation, useNavigate } from "@solidjs/router";
 import { createSignal, For, Show } from "solid-js";
 import { IconClose, IconLogOut, IconPlus } from "../../icons";
-import { isDiscoverFullEnabled } from "../../lib/discover/flag";
 import { isLearningGuidesEnabled } from "../../lib/learning/flag";
 import { discoverCopy } from "../../lib/discover/copy";
 import { resolveSidebarActive } from "../../lib/app/nav-active";
@@ -61,10 +60,7 @@ export function AppSidebar(props: AppSidebarProps) {
 
   const navItems = () =>
     buildNavItems(
-      {
-        learningEnabled: isLearningGuidesEnabled(),
-        discoverFullEnabled: isDiscoverFullEnabled(),
-      },
+      isLearningGuidesEnabled(),
       discoverCopy("nav.discover"),
     );
 
