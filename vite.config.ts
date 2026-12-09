@@ -18,6 +18,11 @@ export default defineConfig(({ mode, command }) => {
     }
   }
 
+  // Unit tests must not inherit production/CI origins from the shell or .env files.
+  if (mode === "test") {
+    process.env.VITE_API_BASE_URL = "http://localhost:3000";
+  }
+
   if (command === "build" && !validatePublicOrigin(process.env.VITE_PUBLIC_SITE_URL)) {
     throw new Error("Set VITE_PUBLIC_SITE_URL to the public HTTPS origin (or local HTTP origin for smoke builds).");
   }

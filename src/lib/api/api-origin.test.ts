@@ -21,10 +21,11 @@ describe("resolveApiOrigin", () => {
 
 describe("apiUrl", () => {
   test("prefixes the configured origin and omits the /api segment", () => {
-    expect(apiBaseUrl()).toBe("http://localhost:3000");
-    expect(apiUrl("/auth/session")).toBe("http://localhost:3000/auth/session");
+    const origin = apiBaseUrl();
+    expect(origin).toMatch(/^https?:\/\//);
+    expect(apiUrl("/auth/session")).toBe(`${origin}/auth/session`);
     expect(apiUrl("/items", { q: "a & b", omitted: undefined, tag: ["x", "y"] })).toBe(
-      "http://localhost:3000/items?q=a+%26+b&tag=x&tag=y",
+      `${origin}/items?q=a+%26+b&tag=x&tag=y`,
     );
   });
 });

@@ -27,6 +27,8 @@ jobs:
       - run: npm install --global pnpm@12.18.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+        env:
+          VITE_API_BASE_URL: http://localhost:3000
       - name: Build production SSR image
         run: docker build --target production --build-arg VITE_PUBLIC_SITE_URL=https://practice.example --build-arg VITE_API_BASE_URL=https://practice-api.example -t solve-web:ci .
       - name: Smoke test production image

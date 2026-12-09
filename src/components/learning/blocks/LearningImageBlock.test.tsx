@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiUrl } from "../../../lib/api/api-origin";
 import { isLearningImagePayload, LearningImageBlock, learningImageUrl } from "./LearningImageBlock";
 
 afterEach(() => {
@@ -24,8 +25,9 @@ describe("private image block", () => {
   });
 
   it("builds API URLs only from guide and asset UUIDs", () => {
-    expect(learningImageUrl(guide, asset))
-      .toBe(`http://localhost:3000/learning/guides/${guide}/images/${asset}`);
+    expect(learningImageUrl(guide, asset)).toBe(
+      apiUrl(`/learning/guides/${guide}/images/${asset}`),
+    );
     expect(learningImageUrl("../../../etc", asset)).toBeUndefined();
     expect(learningImageUrl(guide, "https://example.com")).toBeUndefined();
   });
@@ -43,7 +45,7 @@ describe("private image block", () => {
       .toHaveAttribute("src", delivery);
     expect(screen.getByText("Figure 1")).toBeInTheDocument();
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe(
-      `http://localhost:3000/learning/guides/${guide}/images/${asset}`,
+      apiUrl(`/learning/guides/${guide}/images/${asset}`),
     );
   });
 

@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
+import { apiBaseUrl } from "../src/lib/api/api-origin.ts";
 import { buildContentSecurityPolicy, nodeCspEnabled, scriptNonce } from "./node-csp";
 
 describe("node-csp", () => {
   test("buildContentSecurityPolicy includes nonce", () => {
     const csp = buildContentSecurityPolicy("n-123");
     expect(csp).toContain("script-src 'nonce-n-123'");
-    expect(csp).toContain("connect-src 'self' http://localhost:3000");
+    expect(csp).toContain(`connect-src 'self' ${apiBaseUrl()}`);
     expect(csp).toContain("object-src 'none'");
   });
 
