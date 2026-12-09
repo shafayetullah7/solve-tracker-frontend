@@ -23,7 +23,7 @@ export default function Login() {
   const auth = useAuth();
   const location = useLocation();
   useRedirectIfAuthenticated();
-  const form = createFormState("auth");
+  const form = createFormState("auth", { clientErrorBanner: false });
   const [email, setEmail] = createSignal("");
   const [password, setPassword] = createSignal("");
 

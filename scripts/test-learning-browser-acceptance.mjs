@@ -186,6 +186,19 @@ async function run() {
       url.searchParams.get("next") === learningPath);
     await page.getByRole("button", { name: "Sign in" }).waitFor();
   }, true);
+  await check("sign-in shows inline validation and preserves credential errors", async () => {
+    const submit = page.getByRole("button", { name: "Sign in", exact: true });
+    await submit.click();
+    await page.getByText("Invalid email", { exact: true }).waitFor();
+    await page.getByText("Password is required.", { exact: true }).waitFor();
+    assert.equal(await page.getByText("Please fix the highlighted fields.", { exact: true }).count(), 0);
+
+    await page.locator("#login-email").fill(ownerEmail);
+    await page.locator("#login-password").fill("Incorrect password");
+    await submit.click();
+    await page.getByText("Invalid email or password.", { exact: true }).waitFor();
+  }, true);
+
   await check("new registration verifies automatically without signing in", async () => {
     const pending = await register(`browser-proof-${randomUUID()}@example.test`, false);
     const [, cookieValue] = pending.cookie.split("=");
