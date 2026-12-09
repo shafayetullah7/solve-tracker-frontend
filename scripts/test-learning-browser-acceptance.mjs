@@ -186,7 +186,7 @@ async function run() {
       url.searchParams.get("next") === learningPath);
     await page.getByRole("button", { name: "Sign in" }).waitFor();
   }, true);
-  await check("verification page requires explicit user confirmation", async () => {
+  await check("new registration verifies automatically without signing in", async () => {
     const pending = await register(`browser-proof-${randomUUID()}@example.test`, false);
     const [, cookieValue] = pending.cookie.split("=");
     assert.ok(cookieValue);
@@ -194,17 +194,49 @@ async function run() {
       name: "practice_pending_registration", value: cookieValue,
       url: apiBase, httpOnly: true, sameSite: "Lax",
     }]);
-    await page.goto(base + "/verify-email?registrationId=" + pending.registrationId +
-      "#token=" + pending.token + "&purpose=registration");
-    await page.getByRole("button", { name: "Confirm email" }).waitFor();
-    // Merely opening the email URL must not activate the account.
-    const before = await page.context().request.post(apiBase + "/auth/login", {
-      headers: { Origin: base, "X-Requested-With": "practice" },
-      data: { email: pending.email, password },
+    const verifyUrl = base + "/verify-email?registrationId=" + pending.registrationId;
+    await page.goto(verifyUrl);
+    await page.getByRole("heading", { name: "Check your inbox" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Confirm email" }).count(), 0);
+
+    const trySignIn = () => fetch(apiBase + "/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: base, "X-Requested-With": "practice" },
+      body: JSON.stringify({ email: pending.email, password }),
     });
-    assert.equal(before.status(), 401);
-    await page.getByRole("button", { name: "Confirm email" }).click();
-    await page.getByText(/Email verified successfully/).waitFor();
+    assert.equal((await trySignIn()).status, 401);
+    await page.goto(verifyUrl + "#token=" + pending.token + "&purpose=registration");
+    await page.getByRole("heading", { name: "Email verified" }).waitFor();
+    assert.equal(new URL(page.url()).hash, "");
+    const session = await context.request.get(apiBase + "/auth/session", { headers: { Origin: base } });
+    assert.equal(session.status(), 401, "verify-email must not create a login session");
+    await page.reload();
+    await page.getByRole("link", { name: "Continue to sign in" }).waitFor();
+    assert.equal((await trySignIn()).status, 200);
+  }, true);
+
+  await check("existing accounts still require manual confirmation", async () => {
+    const verifyPath = "/auth/verify-existing-email";
+    let requests = 0;
+    function observe(request) {
+      if (request.method() === "POST" && new URL(request.url()).pathname === verifyPath) requests++;
+    }
+    page.on("request", observe);
+    try {
+      const url = base + "/verify-email?registrationId=" + randomUUID() +
+        "#token=" + "A".repeat(43) + "&purpose=legacy";
+      await page.goto(url);
+      const confirm = page.getByRole("button", { name: "Confirm email" });
+      await confirm.waitFor();
+      assert.equal(requests, 0);
+      const verification = page.waitForResponse(response => response.request().method() === "POST" &&
+        new URL(response.url()).pathname === verifyPath);
+      await confirm.click();
+      assert.equal((await verification).status(), 401, "legacy verification requires a session");
+      assert.equal(requests, 1);
+    } finally {
+      page.off("request", observe);
+    }
   }, true);
 
   let guideId;
