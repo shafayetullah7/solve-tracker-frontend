@@ -27,6 +27,7 @@ import { createProfileApi } from "../../../lib/api/modules/profile.api";
 import { createProgressApi, type TopicProgress } from "../../../lib/api/modules/progress.api";
 import { createTopicsApi, type TopicResponse } from "../../../lib/api/modules/topics.api";
 import type { PracticeVisibility } from "../../../components/profile/ProfilePracticeVisibilityPanel";
+import { PracticePublicationDialog } from "../../../components/topics/PracticePublicationDialog";
 import { TopicShareControl } from "../../../components/topics/TopicShareControl";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import type { DashboardTopicSortMode } from "../../../lib/dashboard/sort-dashboard-topics";
@@ -112,6 +113,7 @@ export default function TopicsIndex() {
 
   const [createName, setCreateName] = createSignal("");
 
+  const [publicationTopicId, setPublicationTopicId] = createSignal<string>();
   const [editingId, setEditingId] = createSignal<string | undefined>();
   const [renameValue, setRenameValue] = createSignal("");
 
@@ -490,14 +492,19 @@ export default function TopicsIndex() {
                 onRenameSave={(topicId, formEl) => void onRenameSave(topicId, formEl)}
                 onOpenDelete={openDelete}
                 shareControl={(topic) => (
-                  <TopicShareControl
-                    topicId={topic.id}
-                    name={topic.name}
-                    isPublic={topic.isPublic}
-                    description={topic.description}
-                    ownerVisibility={practiceVisibility()}
-                    onPatch={patchTopicShare}
-                  />
+                  <div class="flex flex-wrap items-center gap-2">
+                    <TopicShareControl
+                      topicId={topic.id}
+                      name={topic.name}
+                      isPublic={topic.isPublic}
+                      description={topic.description}
+                      ownerVisibility={practiceVisibility()}
+                      onPatch={patchTopicShare}
+                    />
+                    <Button variant="secondary" onClick={() => setPublicationTopicId(topic.id)}>
+                      Manage practice list
+                    </Button>
+                  </div>
                 )}
                 rowFooter={(topic) => {
                   const hint = createMemo(() => topicHints().get(topic.id));
@@ -568,6 +575,7 @@ export default function TopicsIndex() {
           </Button>
         </div>
       </dialog>
+      <PracticePublicationDialog topicId={publicationTopicId()} onClose={() => setPublicationTopicId(undefined)} />
       <ConfirmDialog
         open={shareTopicsConfirmOpen()}
         title="Share topics on your practice profile?"

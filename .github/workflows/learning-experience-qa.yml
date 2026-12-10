@@ -106,9 +106,9 @@ jobs:
           repository: shafayetullah7/solve-tracker-backend
           ref: >-
             ${{ inputs.backend_ref ||
-            (github.base_ref == 'dev' && github.head_ref == 'feat/public-discover' &&
+            (github.base_ref == 'dev' && github.head_ref == 'feat/public-practice-lists' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            'd31efc24e1694dfa6ea9e8c1292dab42260b39dd') ||
+            'e969aaedae62c89324031c06145d486b00edfdee') ||
             (github.ref_name == 'security/phase-7-final-owasp-audit' && 'security/phase-7-final-owasp-audit') ||
             (github.ref_name == 'security/phase-3-rich-content-xss' && 'security/phase-3-input-validation') ||
             (github.ref_name == 'security/email-ownership-phase-1' && 'security/oauth-no-implicit-link') ||
@@ -207,9 +207,9 @@ jobs:
           repository: shafayetullah7/solve-tracker-backend
           ref: >-
             ${{ inputs.backend_ref ||
-            (github.base_ref == 'dev' && github.head_ref == 'feat/public-discover' &&
+            (github.base_ref == 'dev' && github.head_ref == 'feat/public-practice-lists' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            'd31efc24e1694dfa6ea9e8c1292dab42260b39dd') ||
+            'e969aaedae62c89324031c06145d486b00edfdee') ||
             (github.ref_name == 'security/phase-7-final-owasp-audit' && 'security/phase-7-final-owasp-audit') ||
             (github.ref_name == 'security/phase-3-rich-content-xss' && 'security/phase-3-input-validation') ||
             (github.ref_name == 'security/email-ownership-phase-1' && 'security/oauth-no-implicit-link') ||

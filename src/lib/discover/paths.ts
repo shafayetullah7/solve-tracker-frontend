@@ -18,5 +18,17 @@ export function discoverTopicsPath(): string {
   return `${DISCOVER_ROOT}/topics`;
 }
 export function publicStarterListPath(slug: string): string {
-  return `/discover/lists/${encodeURIComponent(slug)}`;
+  return `/starter-lists/${encodeURIComponent(slug)}`;
+}
+
+
+export function publicPracticeListsPath(filters?: { topic?: string; author?: string }): string {
+  const query = new URLSearchParams();
+  if (filters?.topic) query.set("topic", filters.topic);
+  if (filters?.author) query.set("author", filters.author);
+  return query.size ? `/practice-lists?${query}` : "/practice-lists";
+}
+
+export function publicPracticeListPath(id: string): string {
+  return `/practice-lists/${encodeURIComponent(id)}`;
 }
