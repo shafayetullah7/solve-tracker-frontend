@@ -179,6 +179,53 @@ async function run() {
     if (message.type() === "error")
       browserConsoleErrors.push(message.text().slice(0, 1500));
   });
+  await check("registration scrolls after validation in short viewports", async () => {
+    for (const viewport of [{ width: 768, height: 600 }, { width: 1280, height: 540 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto(base + "/register");
+      await page.getByRole("button", { name: "Create account", exact: true }).click();
+      await page.locator("form [aria-invalid=true]").first().waitFor();
+      const footer = page.getByRole("link", { name: "Continue with Google" });
+      await footer.focus();
+      await page.keyboard.press("End");
+      assert.ok(await footer.evaluate(link => {
+        const rect = link.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= innerHeight && scrollY > 0;
+      }), `Registration footer must be reachable at ${viewport.width}×${viewport.height}`);
+      await noOverflow(page);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await check("public catalogs wrap long content on phones", async () => {
+    const title = "T".repeat(160);
+    for (const slug of ["practice-lists", "learning-outlines"]) {
+      const endpoint = apiBase + "/public/" + slug;
+      const item = {
+        id: randomUUID(), title, topicKey: "t".repeat(95),
+        author: { name: "A".repeat(95), handle: "catalog-author" },
+        publishedAt: new Date().toISOString(),
+        description: "D".repeat(250), problemCount: 1, platforms: ["leetcode"],
+        goal: "G".repeat(250), milestonePreview: ["M".repeat(160)],
+      };
+      await page.route(endpoint, route => route.fulfill({
+        headers: { "access-control-allow-origin": base },
+        json: { items: [item], next: null, topics: [item.topicKey] },
+      }));
+      try {
+        for (const width of [320, 375]) {
+          await page.setViewportSize({ width, height: 700 });
+          await page.goto(base + "/" + slug);
+          await page.getByRole("heading", { name: title, exact: true }).waitFor();
+          await noOverflow(page);
+        }
+      } finally {
+        await page.unroute(endpoint);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
   await check("anonymous learning route redirects to login in the browser", async () => {
     const learningPath = "/app/learning";
     await page.goto(base + learningPath);
@@ -647,6 +694,32 @@ async function run() {
     await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
     await page.getByRole("button", { name: "Save now" }).waitFor();
     await noOverflow(page);
+  });
+
+  await check("mobile topic rows keep management actions inside the workspace", async () => {
+    const title = "T".repeat(86) + randomUUID().slice(0, 8);
+    const created = await context.request.post(apiBase + "/topics", {
+      headers: { Origin: base, "X-Requested-With": "practice" },
+      data: { name: title },
+    });
+    assert.equal(created.status(), 201);
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(base + "/app/topics");
+      const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: title, exact: true }) });
+      await row.getByRole("button", { name: "Manage practice list" }).waitFor();
+      await row.getByLabel("More actions for " + title, { exact: true }).click();
+      const rename = row.getByRole("button", { name: "Rename" });
+      assert.ok(await rename.evaluate(button => {
+        const main = button.closest("main");
+        const rect = button.getBoundingClientRect();
+        return main.scrollWidth <= main.clientWidth + 1 && rect.left >= 0 && rect.right <= innerWidth;
+      }), `Topic actions must fit at ${width}px`);
+      await rename.click();
+      await page.getByRole("textbox", { name: "Rename topic" }).waitFor();
+      await page.getByRole("button", { name: "Cancel", exact: true }).click();
+      await noOverflow(page);
+    }
   });
 
   await check("second account cannot access another user's guide", async () => {

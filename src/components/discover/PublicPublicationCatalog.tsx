@@ -109,22 +109,22 @@ export function PublicPublicationCatalog<Item extends CatalogItem>(props: {
                 <p class="text-muted">{props.emptyHint}</p>
               </div>
             }>
-              <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={props.title}>
+              <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={props.title}>
                 <For each={catalog().items}>
                   {(item) => (
-                    <li class="flex h-full flex-col gap-3 rounded-panel border border-line bg-surface p-5">
+                    <li class="flex h-full min-w-0 flex-col gap-3 rounded-panel border border-line bg-surface p-5 wrap-anywhere">
                       <div>
                         <h2 class="text-section font-semibold text-ink">
                           <a class="hover:underline" href={`${props.detailPath(item.id)}${location.search}`}>{item.title}</a>
                         </h2>
-                        <a class="mt-1 inline-block text-sm text-brand underline-offset-4 hover:underline"
+                        <a class="mt-1 inline-block max-w-full text-sm text-brand underline-offset-4 hover:underline"
                           href={props.path({ topic: filters().topic, author: item.author.handle })}>
                           {item.author.name} (@{item.author.handle})
                         </a>
                       </div>
                       {props.summary(item)}
                       <div class="mt-auto flex flex-wrap items-center gap-3 text-sm text-muted">
-                        <a class="capitalize text-brand hover:underline" href={props.path({ ...filters(), topic: item.topicKey })}>{item.topicKey}</a>
+                        <a class="min-w-0 capitalize text-brand hover:underline" href={props.path({ ...filters(), topic: item.topicKey })}>{item.topicKey}</a>
                         {props.metadata?.(item)}
                       </div>
                     </li>
