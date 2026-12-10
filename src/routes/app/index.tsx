@@ -277,6 +277,13 @@ export default function DashboardPage() {
             onRetry={() => void loadActivity()}
           />
 
+          <section aria-labelledby="dashboard-practice-lists" class="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-line bg-surface p-5">
+            <div>
+              <h2 id="dashboard-practice-lists" class="text-section font-semibold">Practice lists</h2>
+              <p class="mt-1 text-sm text-muted">Find problem lists shared by other Practice users.</p>
+            </div>
+            <a class="ui-button" data-variant="secondary" href="/practice-lists">See what people are practicing</a>
+          </section>
           <DiscoverLaunchBanner />
           <DiscoverBenchmarkCard />
 

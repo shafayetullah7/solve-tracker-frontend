@@ -33,6 +33,11 @@ describe("auth forms", () => {
     expect(safeReturnPath("/discover/lists/binary-search")).toBe("/discover/lists/binary-search");
     expect(safeReturnPath("/discover/lists/../../login")).toBeUndefined();
     expect(safeReturnPath("/discover/people")).toBeUndefined();
+    expect(safeReturnPath("/starter-lists/binary-search")).toBe("/starter-lists/binary-search");
+    expect(safeReturnPath("/practice-lists/fdc586d0-8f21-4c36-8862-02da62304925")).toBe(
+      "/practice-lists/fdc586d0-8f21-4c36-8862-02da62304925",
+    );
+    expect(safeReturnPath("/practice-lists/private/settings")).toBeUndefined();
     expect(safeReturnPath("/problems")).toBeUndefined();
     const topicQuery = "?topicId=550e8400-e29b-41d4-a716-446655440000";
     expect(safeReturnPath(`/app/problems${topicQuery}`)).toBe(

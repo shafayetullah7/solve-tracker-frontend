@@ -61,9 +61,21 @@ const securityHeaders: StartMiddleware = async (event, next) => {
   });
 };
 
+const starterListRedirect: StartMiddleware = async (event, next) => {
+  if (!["GET", "HEAD"].includes(event.request.method)) return next();
+  const { pathname } = new URL(event.request.url);
+  const slug = /^\/discover\/lists\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(pathname)?.[1];
+  if (!slug && pathname !== "/discover" && pathname !== "/discover/") return next();
+  return new Response(null, {
+    status: 308,
+    headers: { Location: slug ? `/starter-lists/${slug}` : "/starter-lists" },
+  });
+};
+
 export default [
   seoDocuments,
   assignCspNonce,
   cachePolicy,
   securityHeaders,
+  starterListRedirect,
 ] satisfies StartMiddleware[];

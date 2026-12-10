@@ -221,18 +221,6 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/discover/";
-      page: true;
-      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/discover/index"), Extract<"default", keyof typeof import("./src/routes/discover/index")>>>;
-      $$route?: undefined;
-    },
-    {
-      path: "/discover/lists/:slug";
-      page: true;
-      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/discover/lists/[slug]"), Extract<"default", keyof typeof import("./src/routes/discover/lists/[slug]")>>>;
-      $$route?: undefined;
-    },
-    {
       path: "/forgot-password";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/forgot-password"), Extract<"default", keyof typeof import("./src/routes/forgot-password")>>>;
@@ -251,6 +239,18 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/practice-lists/:id";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/practice-lists/[id]"), Extract<"default", keyof typeof import("./src/routes/practice-lists/[id]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/practice-lists/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/practice-lists/index"), Extract<"default", keyof typeof import("./src/routes/practice-lists/index")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/register";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/register"), Extract<"default", keyof typeof import("./src/routes/register")>>>;
@@ -260,6 +260,18 @@ declare module "virtual:file-routes" {
       path: "/reset-password";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/reset-password"), Extract<"default", keyof typeof import("./src/routes/reset-password")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/starter-lists/:slug";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/starter-lists/[slug]"), Extract<"default", keyof typeof import("./src/routes/starter-lists/[slug]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/starter-lists/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/starter-lists/index"), Extract<"default", keyof typeof import("./src/routes/starter-lists/index")>>>;
       $$route?: undefined;
     },
     {
@@ -563,14 +575,6 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
-      path: "/discover/";
-      id: "/discover/";
-      page: true;
-      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/discover/index"), Extract<"default", keyof typeof import("./src/routes/discover/index")>>>;
-      $$route?: undefined;
-      children?: undefined;
-    },
-    {
       path: "/u/:handle/";
       id: "/u/:handle/";
       page: true;
@@ -595,6 +599,14 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/starter-lists/";
+      id: "/starter-lists/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/starter-lists/index"), Extract<"default", keyof typeof import("./src/routes/starter-lists/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/forgot-password";
       id: "/forgot-password";
       page: true;
@@ -603,10 +615,26 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
-      path: "/discover/lists/:slug";
-      id: "/discover/lists/:slug";
+      path: "/practice-lists/";
+      id: "/practice-lists/";
       page: true;
-      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/discover/lists/[slug]"), Extract<"default", keyof typeof import("./src/routes/discover/lists/[slug]")>>>;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/practice-lists/index"), Extract<"default", keyof typeof import("./src/routes/practice-lists/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/practice-lists/:id";
+      id: "/practice-lists/:id";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/practice-lists/[id]"), Extract<"default", keyof typeof import("./src/routes/practice-lists/[id]")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/starter-lists/:slug";
+      id: "/starter-lists/:slug";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/starter-lists/[slug]"), Extract<"default", keyof typeof import("./src/routes/starter-lists/[slug]")>>>;
       $$route?: undefined;
       children?: undefined;
     },

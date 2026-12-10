@@ -7,7 +7,7 @@ import { starterCatalogApi } from "../../lib/api/modules/starter-catalog.api";
 import { useAuth } from "../../lib/auth/context";
 import { publicStarterListPath } from "../../lib/discover/paths";
 
-export default function PublicDiscover() {
+export default function StarterLists() {
   const auth = useAuth();
   const [attempt, setAttempt] = createSignal(0);
   const [result, setResult] = createSignal<Awaited<ReturnType<typeof starterCatalogApi.catalog>>>();
@@ -24,10 +24,10 @@ export default function PublicDiscover() {
   });
 
   return (
-    <PublicDiscoverPage title="Discover">
+    <PublicDiscoverPage title="Starter Lists">
       <header class="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
         <div class="space-y-2">
-          <h1 class="text-page font-semibold tracking-tight">Discover</h1>
+          <h1 class="text-page font-semibold tracking-tight">Starter Lists</h1>
           <p class="max-w-xl text-muted">Explore coding problem lists curated by Practice. Open any problem or copy a list to track it in your workspace.</p>
         </div>
         <Show when={auth.status() === "authenticated"}>
@@ -35,7 +35,7 @@ export default function PublicDiscover() {
         </Show>
       </header>
       <section class="mt-8 space-y-4" aria-labelledby="starter-lists-title">
-        <h2 id="starter-lists-title" class="text-section font-semibold">Starter lists</h2>
+        <h2 id="starter-lists-title" class="sr-only">Curated problems</h2>
         <Show when={failed()}>
           <FormAlert>We couldn’t load the starter lists.</FormAlert>
           <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>Try again</Button>
