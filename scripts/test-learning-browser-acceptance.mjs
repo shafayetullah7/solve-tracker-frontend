@@ -639,7 +639,8 @@ async function run() {
     const goal = page.getByRole("textbox", { name: "Learning goal (required)", exact: true });
     await page.setViewportSize({ width: 390, height: 820 });
     await page.goto(base + `/app/learning/${guideId}`);
-    await page.getByRole("link", { name: "Manage public outline" }).click();
+    await page.getByRole("link", { name: "Manage publication" }).click();
+    await page.getByRole("link", { name: "Manage legacy outline" }).click();
     await page.waitForURL(base + outlinePath);
     await page.getByText("No public outline yet").waitFor();
     await page.getByRole("link", { name: "Create outline" }).click();
@@ -669,6 +670,31 @@ async function run() {
     await page.getByText("Unpublished", { exact: true }).waitFor();
     const response = await context.request.get(apiBase + "/public" + publicPage);
     assert.equal(response.status(), 404);
+    await noOverflow(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await check("a full guide can be previewed, published, and withdrawn on mobile", async () => {
+    const title = "Full guide browser fixture";
+    await page.setViewportSize({ width: 390, height: 820 });
+    await page.goto(base + `/app/learning/${guideId}/publication`);
+    await page.getByRole("textbox", { name: "Title (required)", exact: true }).fill(title);
+    await page.getByRole("textbox", { name: "Topic (required)", exact: true }).fill("Rust");
+    await page.getByRole("button", { name: "Preview full guide", exact: true }).click();
+    await page.getByRole("navigation", { name: "Preview curriculum" }).waitFor();
+    await noOverflow(page);
+    const publishedResponse = page.waitForResponse((response) =>
+      response.request().method() === "PUT" && response.url().endsWith(`/learning/guides/${guideId}/publication`));
+    await page.getByRole("button", { name: "Publish full guide", exact: true }).click();
+    const published = await publishedResponse;
+    assert.equal(published.status(), 200);
+    const { id } = await published.json();
+    await page.getByRole("button", { name: "View published edition" }).click();
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page.getByRole("button", { name: "Unpublish", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm unpublish", exact: true }).click();
+    await page.getByText("The full guide is unpublished.", { exact: true }).waitFor();
+    assert.equal((await context.request.get(apiBase + `/public/study-guides/${id}`)).status(), 404);
     await noOverflow(page);
     await page.setViewportSize({ width: 1440, height: 900 });
   });
