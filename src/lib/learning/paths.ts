@@ -49,3 +49,10 @@ export function learningStructurePath(guideId: string, nodeId?: string): string 
   if (!GUIDE_ID.test(nodeId)) throw new Error("Invalid node id.");
   return `${base}?step=${nodeId}`;
 }
+export function learningOutlinePath(guideId: string): string {
+  return `${learningGuidePath(guideId)}/public-outline`;
+}
+
+export function learningOutlineEditPath(guideId: string): string {
+  return `${learningOutlinePath(guideId)}/edit`;
+}

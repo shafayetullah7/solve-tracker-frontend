@@ -71,6 +71,8 @@ await check("protected HTML is a session-neutral loading shell", async () => {
     "/account",
     "/app/problems",
     "/app/problems/new",
+    "/app/learning/00000000-0000-4000-8000-000000000001/public-outline",
+    "/app/learning/00000000-0000-4000-8000-000000000001/public-outline/edit",
     "/app/problems/00000000-0000-4000-8000-000000000001",
     "/app/problems/00000000-0000-4000-8000-000000000001/edit",
   ]) {
