@@ -455,7 +455,7 @@ async function run() {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(base + `/app/learning/${guideId}/study/${nodeId}`);
-      await page.locator(".study-article").waitFor();
+      await page.locator(".study-article h1").waitFor();
       await page.evaluate(() => {
         const article = document.querySelector(".study-article");
         const stress = document.createElement("section");
@@ -533,29 +533,103 @@ async function run() {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await check("author and publish a quiz in the browser", async () => {
+  await check("study and edit keep their focused frame during a guide-load failure", async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const treeUrl = apiBase + `/learning/guides/${guideId}/tree`;
+    for (const [mode, frame] of [["study", "study-workspace"], ["edit", "author-workspace"]]) {
+      await page.route(treeUrl, route => route.fulfill({
+        status: 503, json: { message: "Test guide load failure" },
+      }), { times: 1 });
+      await page.goto(base + `/app/learning/${guideId}/${mode}/${nodeId}`);
+      const workspace = page.locator("." + frame);
+      await workspace.getByText("Could not open this step", { exact: true }).waitFor();
+      await workspace.getByRole("link", { name: "Guide overview" }).waitFor();
+      await workspace.getByRole("button", { name: "Try again" }).click();
+      await workspace.getByRole("heading", { level: 1 }).waitFor();
+      const toggle = workspace.getByRole("button", { name: "Curriculum", exact: true });
+      await toggle.click();
+      await workspace.getByRole("complementary", { name: "Curriculum" }).waitFor();
+      await toggle.click();
+      await workspace.getByRole("complementary", { name: "Curriculum" }).waitFor({ state: "hidden" });
+      await noOverflow(page);
+    }
+  });
+
+  await check("guide pages align their headings and return links", async () => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      let edge;
+      for (const [path, title] of [
+        ["/app/learning/new", "Create a study guide"],
+        ["/app/learning/import", "Bring your curriculum into Practice"],
+        [`/app/learning/${guideId}`, "Browser acceptance Rust foundations"],
+        [`/app/learning/${guideId}/structure`, "Browser acceptance Rust foundations"],
+        [`/app/learning/${guideId}/assessments`, "Assessments"],
+      ]) {
+        await page.goto(base + path);
+        const heading = page.getByRole("heading", { level: 1, name: title, exact: true });
+        await heading.waitFor();
+        const box = await heading.boundingBox();
+        assert.ok(box, path + " has no heading");
+        edge ??= box.x;
+        assert.ok(Math.abs(box.x - edge) <= 1, path + " shifted the heading");
+        await page.getByRole("link", { name: /^(All guides|Guide overview)$/ }).waitFor();
+        await noOverflow(page);
+      }
+    }
+  });
+
+  await check("author and complete an assessment with a mobile question navigator", async () => {
+    await page.setViewportSize({ width: 390, height: 740 });
     await page.goto(base + `/app/learning/${guideId}/assessments`);
     await page.getByLabel("Assessment title").fill("Rust basics");
     await page.getByRole("button", { name: "Create assessment" }).click();
     await page.waitForURL(/\/assessments\/[0-9a-f-]{36}\/author$/);
-    await page.locator("summary").filter({ hasText: "Add question" }).click();
-    await page.getByRole("button", { name: "+ True / false", exact: true }).click();
-    await page.getByLabel("Question prompt").fill("Rust borrowing is checked at compile time.");
+    const questionCount = 8;
+    for (let index = 1; index <= questionCount; index++) {
+      await page.locator("summary").filter({ hasText: "Add question" }).click();
+      await page.getByRole("button", { name: "+ True / false", exact: true }).click();
+      await page.getByLabel("Question prompt").fill(`Rust question ${index}`);
+    }
+    const authorNav = page.getByRole("complementary", { name: "Draft questions" });
+    assert.equal(await authorNav.isVisible(), false, "draft question list starts collapsed");
+    const authorToggle = page.getByRole("button", { name: "Questions (8)", exact: true });
+    await authorToggle.click();
+    assert.ok(await authorNav.evaluate(panel => panel.scrollHeight > panel.clientHeight), "long draft list should scroll inside its panel");
+    await authorNav.getByRole("button", { name: /1\. true false/ }).click();
+    assert.equal(await authorToggle.getAttribute("aria-expanded"), "false");
+    await page.getByRole("heading", { name: "Question 1", exact: true }).waitFor();
+    await noOverflow(page);
     await page.getByRole("button", { name: "Save draft questions" }).click();
     await eventually(async () => await page.getByRole("button", { name: "Publish assessment" }).isEnabled(),
       "assessment draft never saved");
     page.once("dialog", dialog => dialog.accept());
     await page.getByRole("button", { name: "Publish assessment" }).click();
-    await page.getByRole("link", { name: "Open learner view" }).waitFor();
     await page.getByRole("link", { name: "Open learner view" }).click();
-    await page.getByText("Rust borrowing is checked at compile time.").waitFor();
-    await page.getByRole("button", { name: "Review submission" }).waitFor();
-    await page.locator('section[aria-label="Current question"] input[type="radio"]').first().check();
+
+    const learnerNav = page.getByRole("complementary", { name: "Question navigator" });
+    const learnerToggle = page.getByRole("button", { name: /^Questions ·/ });
+    await learnerToggle.waitFor();
+    assert.equal(await learnerNav.isVisible(), false, "learner question list starts collapsed");
+    await learnerToggle.click();
+    await learnerNav.getByRole("button", { name: /^Question 8,/ }).click();
+    await page.getByRole("heading", { name: "Rust question 8", exact: true }).waitFor();
+    assert.equal(await learnerToggle.getAttribute("aria-expanded"), "false");
+    await learnerToggle.click();
+    await learnerNav.getByRole("button", { name: /^Question 1,/ }).click();
+
+    for (let index = 1; index <= questionCount; index++) {
+      await page.getByRole("heading", { name: `Rust question ${index}`, exact: true }).waitFor();
+      await page.getByRole("radio", { name: "True", exact: true }).check();
+      if (index < questionCount) await page.getByRole("button", { name: /Save & next/ }).click();
+    }
     await page.getByRole("button", { name: "Review submission" }).click();
     await page.getByRole("dialog", { name: "Submit assessment?" })
       .getByRole("button", { name: "Submit assessment" }).click();
     await page.getByRole("heading", { name: "Assessment results" }).waitFor();
     await page.getByText("Passed", { exact: true }).waitFor();
+    await noOverflow(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
   });
 
   await check("portable JSON browser download, preview and import", async () => {
@@ -766,13 +840,15 @@ async function run() {
     await page.waitForURL(base + detailPath);
     await page.getByRole("heading", { level: 1, name: title, exact: true }).waitFor();
 
-    const response = await page.reload();
+    const response = await page.goto(base + detailPath);
     assert.equal(response?.status(), 200);
+    await page.getByRole("heading", { level: 1, name: title, exact: true }).waitFor();
+    assert.equal((await page.reload())?.status(), 200);
     await page.getByRole("heading", { level: 1, name: title, exact: true }).waitFor();
     await page.getByLabel("More actions", { exact: true }).click();
     await page.getByRole("link", { name: "Edit", exact: true }).click();
     await page.waitForURL(base + detailPath + "/edit");
-    assert.equal((await page.reload())?.status(), 200);
+    assert.equal((await page.goto(base + detailPath + "/edit"))?.status(), 200);
     await page.getByRole("heading", { level: 1, name: "Edit problem" }).waitFor();
     const editTitle = page.getByRole("textbox", { name: "Title (required)", exact: true });
     await editTitle.fill(title + " updated");

@@ -1,6 +1,8 @@
+import { learningGuidePath } from "../../../../lib/learning/paths";
 import { Meta, Title } from "@solidjs/meta";
 import { useNavigate, useParams, useSearchParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
+import { LearningPageHeader } from "../../../../components/learning/LearningPageHeader";
 import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../../components/learning/LearningFeatureGate";
 import { GuideStructureWorkspace } from "../../../../components/learning/structure/GuideStructureWorkspace";
@@ -110,6 +112,10 @@ export default function LearningStructurePage() {
       <Title>Guide structure</Title>
       <Meta name="robots" content="noindex" />
       <AppPageContainer layout="wide">
+        <Show when={status() !== "ready"}>
+          <LearningPageHeader class="mb-8" title="Guide curriculum" eyebrow="Curriculum management"
+            backHref={learningGuidePath(params.guideId)} backLabel="Guide overview" />
+        </Show>
         <Switch>
           <Match when={status() === "loading" || status() === "idle"}>
             <LoadingPlaceholder variant="block" />

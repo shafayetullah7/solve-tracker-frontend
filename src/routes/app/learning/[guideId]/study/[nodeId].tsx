@@ -1,12 +1,9 @@
 import { Meta, Title } from "@solidjs/meta";
 import { useBeforeLeave, useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch, untrack } from "solid-js";
-import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
+import { FocusedLearningState } from "../../../../../components/learning/FocusedLearningState";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
 import { StudyShell } from "../../../../../components/learning/study/StudyShell";
-import { FormAlert } from "../../../../../components/ui/FormAlert";
-import { Button } from "../../../../../components/ui/Button";
-import { LoadingPlaceholder } from "../../../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../../../lib/auth/context";
 import { reconcileStudyTree } from "../../../../../lib/learning/reconcile-study-tree";
 import {
@@ -262,14 +259,14 @@ export default function LearningStudyPage() {
       <Meta name="robots" content="noindex" />
       <Switch>
         <Match when={status() === "loading" || status() === "idle"}>
-          <AppPageContainer layout="reading"><LoadingPlaceholder variant="block" /></AppPageContainer>
+          <FocusedLearningState mode="study" guideId={params.guideId} />
         </Match>
         <Match when={status() === "error"}>
-          <AppPageContainer layout="reading"><div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>Try again</Button></div></AppPageContainer>
+          <FocusedLearningState mode="study" guideId={params.guideId} error={error() ?? "Try opening the guide again."} onRetry={() => setRetry((value) => value + 1)} />
         </Match>
         <Match when={status() === "ready" && Boolean(guide()) && Boolean(tree())}>
           <Show when={Boolean(node())} fallback={
-            <AppPageContainer layout="reading"><FormAlert variant="error">This step no longer exists in the guide.</FormAlert></AppPageContainer>
+            <FocusedLearningState mode="study" guideId={params.guideId} error="This step no longer exists in the guide." />
           }>
             <StudyShell
               client={auth.productClient}

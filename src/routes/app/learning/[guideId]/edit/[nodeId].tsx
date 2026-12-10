@@ -1,7 +1,7 @@
 import { Meta, Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch, untrack } from "solid-js";
-import { AppPageContainer } from "../../../../../components/app/AppPageContainer";
+import { FocusedLearningState } from "../../../../../components/learning/FocusedLearningState";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
 import { NodeContentEditor } from "../../../../../components/learning/editor/NodeContentEditor";
 import { GuideOutline } from "../../../../../components/learning/outline/GuideOutline";
@@ -53,6 +53,7 @@ export default function LearningNodeEditPage() {
   const [outlineOpen, setOutlineOpen] = createSignal(true);
   const [inspectorOpen, setInspectorOpen] = createSignal(false);
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
+  createEffect(() => params.nodeId, () => { setMobileOutlineOpen(false); });
   const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
   let generation = 0;
   let workspaceGeneration = 0;
@@ -307,16 +308,16 @@ export default function LearningNodeEditPage() {
       <Show when={node()?.title}>{(title) => <Title>Edit {title()}</Title>}</Show>
       <Meta name="robots" content="noindex" />
       <Switch>
-        <Match when={status() === "loading" || status() === "idle"}><AppPageContainer layout="reading"><LoadingPlaceholder variant="block" /></AppPageContainer></Match>
-        <Match when={status() === "error"}><AppPageContainer layout="reading"><FormAlert variant="error">{error()}</FormAlert><Button class="mt-4" variant="secondary" onClick={() => setRetry((v) => v + 1)}>Try again</Button></AppPageContainer></Match>
+        <Match when={status() === "loading" || status() === "idle"}><FocusedLearningState mode="author" guideId={params.guideId} /></Match>
+        <Match when={status() === "error"}><FocusedLearningState mode="author" guideId={params.guideId} error={error() ?? "Try opening the guide again."} onRetry={() => setRetry((v) => v + 1)} /></Match>
         <Match when={status() === "ready" && Boolean(guide()) && Boolean(tree())}>
           <div class="author-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"} data-inspector={inspectorOpen() ? "expanded" : "collapsed"}>
             <header class="author-context">
               <a class="learning-context-title min-w-0 break-words font-semibold hover:text-brand" href={learningGuidePath(params.guideId)}>{guide()!.title}</a>
               <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
                 <button type="button" class="ui-button author-desktop-outline-toggle" data-variant="ghost" aria-controls="author-outline" aria-expanded={outlineOpen() ? "true" : "false"} onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
-                <button type="button" class="ui-button author-mobile-outline-toggle" data-variant="secondary" aria-controls="author-outline" aria-expanded={mobileOutlineOpen() ? "true" : "false"} onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Outline</button>
-                <button type="button" class="ui-button" data-variant="secondary" aria-controls="author-inspector" aria-expanded={inspectorOpen() ? "true" : "false"} onClick={() => setInspectorOpen(!inspectorOpen())}>Step settings</button>
+                <button type="button" class="ui-button author-mobile-outline-toggle" data-variant="secondary" aria-controls="author-outline" aria-expanded={mobileOutlineOpen() ? "true" : "false"} onClick={() => { setMobileOutlineOpen(!mobileOutlineOpen()); setInspectorOpen(false); }}>Curriculum</button>
+                <button type="button" class="ui-button" data-variant="secondary" aria-controls="author-inspector" aria-expanded={inspectorOpen() ? "true" : "false"} onClick={() => { setInspectorOpen(!inspectorOpen()); setMobileOutlineOpen(false); }}>Step settings</button>
                 <a class="ui-button" data-variant="ghost" href={learningStructurePath(params.guideId, params.nodeId)}>Manage all steps</a>
               </div>
             </header>
@@ -328,10 +329,10 @@ export default function LearningNodeEditPage() {
             </aside>
             <section class="author-editor" aria-label="Content editor">
               <Show when={contentLoading()}>
-                <LoadingPlaceholder variant="block" />
+                <div class="author-document"><LoadingPlaceholder variant="block" /></div>
               </Show>
               <Show when={contentError()}>
-                {(message) => <div class="space-y-3" role="alert"><FormAlert variant="error">{message()}</FormAlert><Button variant="secondary" onClick={retrySelectedContent}>Retry step content</Button></div>}
+                {(message) => <div class="author-document space-y-3"><FormAlert variant="error">{message()}</FormAlert><Button variant="secondary" onClick={retrySelectedContent}>Retry step content</Button></div>}
               </Show>
               <Show when={!contentLoading() && !contentError() && selectedContent() && node()}>
                 <Show when={params.nodeId + ":" + editorSession()} keyed>
@@ -339,7 +340,7 @@ export default function LearningNodeEditPage() {
                 </Show>
               </Show>
               <Show when={saveState() === "error"}>
-                <div class="mt-3 flex flex-wrap items-center gap-2">
+                <div class="author-document flex flex-wrap items-center gap-2">
                   <Button variant="secondary" disabled={recoveryPending() || savePending() || structurePending()}
                     onClick={() => void discardDraftAndReload()}>
                     Reload server version (discard local edits)

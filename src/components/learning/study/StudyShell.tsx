@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { ApiClient } from "../../../lib/api/client";
 import { PrivateNodeNotes } from "./PrivateNodeNotes";
 import type { ContentBlock, NodeResponse, TreeResponse } from "../../../lib/api/modules/learning-guides.api";
@@ -42,6 +42,7 @@ function gatedBannerText(node: NodeResponse): string {
 export function StudyShell(props: StudyShellProps) {
   const [outlineOpen, setOutlineOpen] = createSignal(true);
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
+  createEffect(() => props.node.id, () => { setMobileOutlineOpen(false); });
   const neighbors = createMemo(() => studyNeighbors(props.nodes, props.node.id));
   const trail = createMemo(() => ancestors(props.nodes, props.node.id));
   const children = createMemo(() => props.nodes.filter((node) => node.parentId === props.node.id).sort((a, b) => a.position - b.position));
@@ -60,14 +61,14 @@ export function StudyShell(props: StudyShellProps) {
 
   return (
     <div class="study-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
-      <div class="study-context">
+      <header class="study-context">
         <a class="learning-context-title min-w-0 break-words text-sm font-semibold text-ink hover:text-brand" href={learningGuidePath(props.guideId)}>{props.guideTitle}</a>
         <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
           <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
           <button type="button" class="ui-button study-mobile-outline-toggle" data-variant="secondary" aria-expanded={mobileOutlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Curriculum</button>
           <a class="ui-button" data-variant="ghost" href={learningEditPath(props.guideId, props.node.id)}>Edit content</a>
         </div>
-      </div>
+      </header>
       <aside id="study-curriculum" class="study-curriculum" aria-label="Curriculum">
         <div class="study-curriculum-scroll">
         <div class="space-y-3 border-b border-line px-4 py-5">
