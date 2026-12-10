@@ -168,10 +168,11 @@ export default function PeoplePublicTopicPage() {
             <div class="mt-6 space-y-8">
               <PeopleListHeader handle={handle()} header={h()} />
               <PeopleCopyTopicButton
-                client={auth.productClient}
-                handle={handle()}
-                topicId={topicId()}
-                onCopied={(id) => setViewerTopicId(id)}
+                copyTopic={() => peopleApi.copyTopic(handle(), topicId())}
+                onCopied={(id) => {
+                  trackDiscoverEvent("discover_topic_copy", "public-topic");
+                  setViewerTopicId(id);
+                }}
               />
 
               <Show when={(h().moreLists ?? []).length > 0}>

@@ -1,15 +1,11 @@
 import { createSignal, Show } from "solid-js";
-import type { ApiClient } from "../../lib/api/client";
-import { createPeopleApi } from "../../lib/api/modules/people.api";
+import type { CopyTopicResponse } from "../../lib/api/modules/people.api";
 import { discoverCopy } from "../../lib/discover/copy";
 import { problemsBrowseHref } from "../../lib/problems/paths";
-import { trackDiscoverEvent } from "../../lib/discover/track";
 import { Button } from "../ui/Button";
 
 export type PeopleCopyTopicButtonProps = {
-  client: ApiClient;
-  handle: string;
-  topicId: string;
+  copyTopic: () => Promise<CopyTopicResponse | "unavailable">;
   onCopied?: (viewerTopicId: string) => void;
 };
 
@@ -19,17 +15,16 @@ export function PeopleCopyTopicButton(props: PeopleCopyTopicButtonProps) {
   const [viewerTopicId, setViewerTopicId] = createSignal<string | undefined>();
 
   async function copy() {
+    if (pending()) return;
     setPending(true);
     setMessage(undefined);
     try {
-      const api = createPeopleApi(props.client);
-      const result = await api.copyTopic(props.handle, props.topicId);
+      const result = await props.copyTopic();
       if (result === "unavailable") {
         setMessage("This topic is not available.");
         return;
       }
       setViewerTopicId(result.topicId);
-      trackDiscoverEvent("discover_topic_copy", "public-topic");
       props.onCopied?.(result.topicId);
       setMessage(
         discoverCopy("toast.copyTopicSuccess", {

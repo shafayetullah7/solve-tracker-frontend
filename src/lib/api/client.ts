@@ -18,6 +18,7 @@ export interface ApiRequest {
 export interface ApiClientOptions {
   fetch?: typeof fetch;
   timeoutMs?: number;
+  credentials?: RequestCredentials;
   recoverSession?: () => Promise<boolean>;
   /** Clears client session UI when product auth is terminal or recovery fails. */
   onSessionInvalidated?: () => void;
@@ -65,7 +66,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
         headers,
         body,
         signal: controller.signal,
-        credentials: "include",
+        credentials: options.credentials ?? "include",
         redirect: "error",
       });
       if (!response.ok) {

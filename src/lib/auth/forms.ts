@@ -24,6 +24,7 @@ export function isPublicAuthPath(pathname: string): boolean {
 
 function isAllowedAppPath(path: string): boolean {
   if (path === "/" || path === "/account" || path.startsWith("/account/")) return true;
+  if (/^\/discover(?:\/lists\/[a-z0-9]+(?:-[a-z0-9]+)*)?\/?$/.test(path)) return true;
   if (path === "/app" || path.startsWith("/app/")) return true;
   return false;
 }
