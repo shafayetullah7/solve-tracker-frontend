@@ -1,7 +1,7 @@
 import { useSearchParams } from "@solidjs/router";
 import { createEffect, createSignal, For, Match, Show, Switch } from "solid-js";
 import { DiscoverPersonRow } from "../../../components/discover/DiscoverPersonRow";
-import { FormAlert } from "../../../components/ui/FormAlert";
+import { WorkspaceContentState } from "../../../components/app/WorkspaceContentState";
 import { Button } from "../../../components/ui/Button";
 import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../lib/auth/context";
@@ -91,11 +91,20 @@ export default function DiscoverPeoplePage() {
           <LoadingPlaceholder lines={5} />
         </Match>
         <Match when={status() === "error" && !data()}>
-          <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => setRetry((v) => v + 1)}>Retry</Button></div>
+          <WorkspaceContentState
+            kind="error"
+            title="Could not load people"
+            description={error()}
+            actions={<Button variant="secondary" onClick={() => setRetry((v) => v + 1)}>Try again</Button>}
+          />
         </Match>
         <Match when={status() === "ready" || showingPreviousResults()}>
           <div inert={showingPreviousResults()} aria-busy={status() === "loading" ? "true" : "false"}>
-            <For each={data()?.items ?? []}>{(person) => <DiscoverPersonRow person={person} />}</For>
+            <For each={data()?.items ?? []} fallback={
+              <WorkspaceContentState title="No people found" description="Try another filter." />
+            }>
+              {(person) => <DiscoverPersonRow person={person} />}
+            </For>
           </div>
         </Match>
       </Switch>

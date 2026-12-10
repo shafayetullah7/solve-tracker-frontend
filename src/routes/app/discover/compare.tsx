@@ -4,7 +4,7 @@ import { createEffect, createSignal, For, Match, onCleanup, Switch } from "solid
 import { Button } from "../../../components/ui/Button";
 import { ComparePage } from "../../../components/compare/ComparePage";
 import type { CompareFocus } from "../../../components/compare/compare-section-order";
-import { FormAlert } from "../../../components/ui/FormAlert";
+import { WorkspaceContentState } from "../../../components/app/WorkspaceContentState";
 import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../lib/auth/context";
 import {
@@ -120,7 +120,12 @@ export default function DiscoverPeersCompareRoute() {
           <LoadingPlaceholder variant="block" />
         </Match>
         <Match when={status() === "error"}>
-          <div class="space-y-3"><FormAlert variant="error">{error()}</FormAlert><Button variant="secondary" onClick={() => void load()}>Try again</Button></div>
+          <WorkspaceContentState
+            kind="error"
+            title="Could not load the comparison"
+            description={error()}
+            actions={<Button variant="secondary" onClick={() => void load()}>Try again</Button>}
+          />
         </Match>
         <Match when={status() === "ready" && data()}>
           {(payload) => (

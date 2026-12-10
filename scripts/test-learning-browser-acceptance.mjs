@@ -722,6 +722,69 @@ async function run() {
     }
   });
 
+  await check("workspace headings and problem forms share a content edge", async () => {
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 850 });
+      let edge;
+      for (const [path, title] of [
+        ["/app", "Your practice"],
+        ["/app/problems", "Your problem library"],
+        ["/app/problems/new", "Add a problem"],
+        ["/app/topics", "Your topics"],
+        ["/app/profile", "Profile & settings"],
+        ["/app/discover", "Discover"],
+      ]) {
+        await page.goto(base + path);
+        const heading = page.getByRole("heading", { level: 1, name: title, exact: true });
+        await heading.waitFor();
+        const box = await heading.boundingBox();
+        assert.ok(box);
+        edge ??= box.x;
+        assert.ok(Math.abs(box.x - edge) <= 1, `${path} heading shifted at ${width}px`);
+        if (path.endsWith("/new")) {
+          const form = await page.locator(".workspace-form").boundingBox();
+          assert.ok(form && Math.abs(form.x - edge) <= 1, "Add form shifted away from its heading");
+        }
+        await noOverflow(page);
+      }
+    }
+  });
+
+  await check("problem details resolve from the library and on direct visits", async () => {
+    const marker = randomUUID().slice(0, 8);
+    const title = "Workspace route " + marker;
+    const created = await context.request.post(apiBase + "/problems", {
+      headers: { Origin: base, "X-Requested-With": "practice" },
+      data: { title, url: "https://leetcode.com/problems/workspace-route-" + marker + "/" },
+    });
+    assert.equal(created.status(), 201);
+    const { id } = await created.json();
+    const detailPath = "/app/problems/" + id;
+
+    await page.goto(base + "/app/problems?q=" + marker);
+    await page.getByRole("link", { name: title, exact: true }).click();
+    await page.waitForURL(base + detailPath);
+    await page.getByRole("heading", { level: 1, name: title, exact: true }).waitFor();
+
+    const response = await page.reload();
+    assert.equal(response?.status(), 200);
+    await page.getByRole("heading", { level: 1, name: title, exact: true }).waitFor();
+    await page.getByLabel("More actions", { exact: true }).click();
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await page.waitForURL(base + detailPath + "/edit");
+    assert.equal((await page.reload())?.status(), 200);
+    await page.getByRole("heading", { level: 1, name: "Edit problem" }).waitFor();
+    const editTitle = page.getByRole("textbox", { name: "Title (required)", exact: true });
+    await editTitle.fill(title + " updated");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.waitForURL(base + detailPath);
+    await page.getByRole("heading", { level: 1, name: title + " updated", exact: true }).waitFor();
+
+    await page.goto(base + "/app/problems/" + randomUUID());
+    await page.getByText("Could not load the problem", { exact: true }).waitFor();
+    await page.getByRole("link", { name: "Back to library", exact: true }).waitFor();
+  });
+
   await check("second account cannot access another user's guide", async () => {
     const stranger = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const other = await stranger.newPage();

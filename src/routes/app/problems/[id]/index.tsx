@@ -1,3 +1,5 @@
+import { WorkspaceContentState } from "../../../../components/app/WorkspaceContentState";
+import { WorkspacePageHeader } from "../../../../components/app/WorkspacePageHeader";
 import { Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import {
@@ -9,27 +11,27 @@ import {
   Switch,
   untrack,
 } from "solid-js";
-import { Badge } from "../../../components/ui/Badge";
-import { Button } from "../../../components/ui/Button";
-import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
-import { Panel } from "../../../components/ui/Panel";
-import { createProblemsApi, type ProblemResponse } from "../../../lib/api/modules/problems.api";
-import { useAuth } from "../../../lib/auth/context";
+import { Badge } from "../../../../components/ui/Badge";
+import { Button } from "../../../../components/ui/Button";
+import { LoadingPlaceholder } from "../../../../components/ui/LoadingPlaceholder";
+import { Panel } from "../../../../components/ui/Panel";
+import { createProblemsApi, type ProblemResponse } from "../../../../lib/api/modules/problems.api";
+import { useAuth } from "../../../../lib/auth/context";
 import {
   applyCompletionUpdate,
   completionButtonLabel,
   completionButtonVariant,
   nextCompletionStatus,
-} from "../../../lib/problems/completion-actions";
-import { problemFormMessage } from "../../../lib/problems/messages";
-import { problemEditPath } from "../../../lib/problems/paths";
-import { PlatformMark } from "../../../components/platforms/PlatformMark";
-import { paths } from "../../../router";
-import { DiscoverCommunityPanel } from "../../../components/discover/DiscoverCommunityPanel";
+} from "../../../../lib/problems/completion-actions";
+import { problemFormMessage } from "../../../../lib/problems/messages";
+import { problemEditPath } from "../../../../lib/problems/paths";
+import { PlatformMark } from "../../../../components/platforms/PlatformMark";
+import { paths } from "../../../../router";
+import { DiscoverCommunityPanel } from "../../../../components/discover/DiscoverCommunityPanel";
 import {
   ProblemLearningReferences,
-} from "../../../components/problems/ProblemLearningReferences";
-import type { ProblemLearningReference } from "../../../lib/api/modules/problems.api";
+} from "../../../../components/problems/ProblemLearningReferences";
+import type { ProblemLearningReference } from "../../../../lib/api/modules/problems.api";
 
 type LoadStatus = "idle" | "loading" | "ready" | "unavailable";
 
@@ -180,36 +182,31 @@ export default function ProblemDetail() {
   return (
     <>
       <Title>Problem — Practice</Title>
-      <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div class="max-w-2xl">
-          <p class="text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
-          <h1 class="text-3xl font-semibold tracking-tight">Problem details</h1>
-          <p class="mt-2 text-muted">Review your notes, practice the problem and track your progress.</p>
-        </div>
-        <a
-          class="text-sm text-brand underline-offset-4 hover:underline"
-          href={paths.app.problems()}
-        >
-          Back to library
-        </a>
-      </header>
+      <WorkspacePageHeader
+        class="mb-8"
+        eyebrow="Coding practice"
+        title={loadStatus() === "ready" ? problem()?.title ?? "Problem details" : "Problem details"}
+        description="Review your notes, practice the problem and track your progress."
+        actions={<a class="ui-button" data-variant="secondary" href={paths.app.problems()}>Back to library</a>}
+      />
 
       <Switch>
         <Match when={loadStatus() === "loading" || loadStatus() === "idle"}>
           <LoadingPlaceholder variant="block" />
         </Match>
         <Match when={loadStatus() === "unavailable"}>
-          <p class="text-muted">{loadMessage()}</p>
-          <Button class="mt-4" variant="secondary" onClick={() => void loadProblem()}>
-            Try again
-          </Button>
+          <WorkspaceContentState
+            kind="error"
+            title="Could not load the problem"
+            description={loadMessage()}
+            actions={<Button variant="secondary" onClick={() => void loadProblem()}>Try again</Button>}
+          />
         </Match>
         <Match when={loadStatus() === "ready" && problem()}>
           {(getProblem) => {
             const p = getProblem();
             return (
               <Panel
-                title={p.title}
                 actions={
                   <div class="flex flex-wrap items-center gap-2">
                     <a
