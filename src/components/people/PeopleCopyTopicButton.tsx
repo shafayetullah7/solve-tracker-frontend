@@ -1,4 +1,5 @@
 import { createSignal, Show } from "solid-js";
+import { ApiError } from "../../lib/api/errors";
 import type { CopyTopicResponse } from "../../lib/api/modules/people.api";
 import { discoverCopy } from "../../lib/discover/copy";
 import { problemsBrowseHref } from "../../lib/problems/paths";
@@ -33,8 +34,8 @@ export function PeopleCopyTopicButton(props: PeopleCopyTopicButtonProps) {
           topicName: result.topicName,
         }),
       );
-    } catch {
-      setMessage("Could not copy this topic.");
+    } catch (error) {
+      setMessage(error instanceof ApiError && error.status === 409 ? "This list changed. Refresh the page before copying." : "Could not copy this topic.");
     } finally {
       setPending(false);
     }

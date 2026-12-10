@@ -1,32 +1,39 @@
-import { useParams } from "@solidjs/router";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
-import { PublicDiscoverPage } from "../../../components/discover/PublicDiscoverPage";
-import { PeopleCopyTopicButton } from "../../../components/people/PeopleCopyTopicButton";
-import { PlatformMark } from "../../../components/platforms/PlatformMark";
-import { Button } from "../../../components/ui/Button";
-import { FormAlert } from "../../../components/ui/FormAlert";
-import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
-import { ApiError } from "../../../lib/api/errors";
-import { createStarterListActions, starterCatalogApi, type StarterList } from "../../../lib/api/modules/starter-catalog.api";
-import { useAuth } from "../../../lib/auth/context";
-import { loginPathWithReturn } from "../../../lib/auth/forms";
-import { publicStarterListPath } from "../../../lib/discover/paths";
-import { paths } from "../../../router";
+import { PublicDiscoverPage } from "./PublicDiscoverPage";
+import { PeopleCopyTopicButton } from "../people/PeopleCopyTopicButton";
+import { PlatformMark } from "../platforms/PlatformMark";
+import { Button } from "../ui/Button";
+import { FormAlert } from "../ui/FormAlert";
+import { LoadingPlaceholder } from "../ui/LoadingPlaceholder";
+import { ApiError } from "../../lib/api/errors";
+import type { StarterList } from "../../lib/api/modules/starter-catalog.api";
+import { useAuth } from "../../lib/auth/context";
+import { loginPathWithReturn } from "../../lib/auth/forms";
+import type { CopyTopicResponse } from "../../lib/api/modules/people.api";
+import { paths } from "../../router";
+
+type ListDetail = Omit<StarterList, "slug"> & { credit?: { label: string; href: string }; revision?: string };
 
 type LoadState =
-  | { slug: string; kind: "ready"; list: StarterList }
+  | { slug: string; kind: "ready"; list: ListDetail }
   | { slug: string; kind: "missing" | "error" };
 
-export default function PublicStarterList() {
-  const params = useParams();
+export function PublicListDetail(props: {
+  id: string;
+  section: string;
+  backHref: string;
+  href: (id: string) => string;
+  detail: (id: string, signal: AbortSignal) => Promise<ListDetail>;
+  library: (id: string, signal: AbortSignal) => Promise<{ urls: string[] }>;
+  copy: (id: string, list: ListDetail) => Promise<CopyTopicResponse | "unavailable">;
+}) {
   const auth = useAuth();
-  const actions = createStarterListActions(auth.productClient);
-  const slug = () => params.slug ?? "";
+  const slug = () => props.id;
   const viewerId = () => auth.status() === "authenticated" ? auth.user()?.id : undefined;
   const [attempt, setAttempt] = createSignal(0);
   const [state, setState] = createSignal<LoadState>();
   const [libraryRefresh, setLibraryRefresh] = createSignal(0);
-  const [library, setLibrary] = createSignal<{ list: StarterList; viewer: string; urls: Set<string> }>();
+  const [library, setLibrary] = createSignal<{ list: ListDetail; viewer: string; urls: Set<string> }>();
   const current = () => {
     const loaded = state();
     return loaded?.slug === slug() ? loaded : undefined;
@@ -46,7 +53,7 @@ export default function PublicStarterList() {
         setState({ slug: key, kind: "missing" });
         return;
       }
-      void starterCatalogApi.detail(key, controller.signal).then(
+      void props.detail(key, controller.signal).then(
         (detail) => {
           if (!controller.signal.aborted) setState({ slug: key, kind: "ready", list: detail });
         },
@@ -65,7 +72,7 @@ export default function PublicStarterList() {
       if (!currentList || !viewer) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      void actions.library(currentList.slug, controller.signal).then(
+      void props.library(slug(), controller.signal).then(
         ({ urls }) => {
           if (!controller.signal.aborted) setLibrary({ list: currentList, viewer, urls: new Set(urls) });
         },
@@ -80,19 +87,19 @@ export default function PublicStarterList() {
   };
 
   return (
-    <PublicDiscoverPage title={list()?.name ?? "Starter list"}>
-      <a class="text-sm font-medium text-brand underline-offset-4 hover:underline" href="/discover">
-        Back to Discover
+    <PublicDiscoverPage title={list()?.name ?? props.section}>
+      <a class="text-sm font-medium text-brand underline-offset-4 hover:underline" href={props.backHref}>
+        Back to {props.section}
       </a>
       <Show when={!current()}><LoadingPlaceholder variant="block" /></Show>
       <Show when={current()?.kind === "error"}>
         <div class="mt-6 space-y-3">
-          <FormAlert>We couldn’t load this starter list.</FormAlert>
+          <FormAlert>We couldn’t load this list.</FormAlert>
           <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>Try again</Button>
         </div>
       </Show>
       <Show when={current()?.kind === "missing"}>
-        <h1 class="mt-6 text-page font-semibold">This starter list is unavailable</h1>
+        <h1 class="mt-6 text-page font-semibold">This list is unavailable</h1>
       </Show>
       <Show when={list()} keyed>
         {(detail) => (
@@ -101,18 +108,20 @@ export default function PublicStarterList() {
               <div class="space-y-2">
                 <h1 class="text-page font-semibold tracking-tight">{detail.name}</h1>
                 <p class="text-muted">{detail.description}</p>
-                <p class="text-sm text-muted">{detail.total} problems · Curated by Practice</p>
+                <p class="text-sm text-muted">{detail.total} problems · <Show when={detail.credit} fallback="Curated by Practice">
+                  {(credit) => <a class="text-brand underline-offset-4 hover:underline" href={credit().href}>{credit().label}</a>}
+                </Show></p>
               </div>
               <Show when={viewerId()} keyed>
                 {(viewer) => (
                   <PeopleCopyTopicButton
-                    copyTopic={() => viewerId() === viewer ? actions.copy(detail.slug) : Promise.resolve("unavailable")}
+                    copyTopic={() => viewerId() === viewer ? props.copy(slug(), detail) : Promise.resolve("unavailable")}
                     onCopied={() => setLibraryRefresh((value) => value + 1)}
                   />
                 )}
               </Show>
               <Show when={auth.status() !== "checking" && !viewerId()}>
-                <a class="ui-button" data-variant="primary" href={loginPathWithReturn(publicStarterListPath(detail.slug), paths.login())}>
+                <a class="ui-button" data-variant="primary" href={loginPathWithReturn(props.href(slug()), paths.login())}>
                   Sign in to copy
                 </a>
               </Show>

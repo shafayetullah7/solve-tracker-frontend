@@ -18,5 +18,30 @@ export function discoverTopicsPath(): string {
   return `${DISCOVER_ROOT}/topics`;
 }
 export function publicStarterListPath(slug: string): string {
-  return `/discover/lists/${encodeURIComponent(slug)}`;
+  return `/starter-lists/${encodeURIComponent(slug)}`;
+}
+
+
+function publicationCatalogPath(path: string, filters?: { topic?: string; author?: string }): string {
+  const query = new URLSearchParams();
+  if (filters?.topic) query.set("topic", filters.topic);
+  if (filters?.author) query.set("author", filters.author);
+  return query.size ? `${path}?${query}` : path;
+}
+
+export function publicPracticeListPath(id: string): string {
+  return `/practice-lists/${encodeURIComponent(id)}`;
+}
+
+
+export function publicPracticeListsPath(filters?: { topic?: string; author?: string }): string {
+  return publicationCatalogPath("/practice-lists", filters);
+}
+
+export function publicLearningOutlinesPath(filters?: { topic?: string; author?: string }): string {
+  return publicationCatalogPath("/learning-outlines", filters);
+}
+
+export function publicLearningOutlinePath(id: string): string {
+  return `/learning-outlines/${encodeURIComponent(id)}`;
 }
