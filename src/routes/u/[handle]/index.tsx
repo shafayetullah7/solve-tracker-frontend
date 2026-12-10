@@ -1,6 +1,6 @@
 import { useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
-import { AppPageContainer } from "../../../components/app/AppPageContainer";
+import { PublicFrame } from "../../../components/public/PublicFrame";
 import { DashboardActivitySection } from "../../../components/dashboard/DashboardActivitySection";
 import { DashboardPlatformGrid } from "../../../components/dashboard/DashboardPlatformGrid";
 import { DashboardStatsStrip } from "../../../components/dashboard/DashboardStatsStrip";
@@ -92,7 +92,7 @@ export default function PublicPeopleProfilePage() {
   return (
     <main id="main-content" class="flex min-h-0 flex-1 flex-col bg-canvas">
       <PeoplePublicSeo profile={profile()} />
-      <AppPageContainer>
+      <PublicFrame class="py-8 sm:py-12">
         <Show when={profileStatus() === "loading" && !profile()}>
           <LoadingPlaceholder variant="block" />
         </Show>
@@ -139,7 +139,7 @@ export default function PublicPeopleProfilePage() {
             </div>
           )}
         </Show>
-      </AppPageContainer>
+      </PublicFrame>
     </main>
   );
 }

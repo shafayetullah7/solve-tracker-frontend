@@ -383,8 +383,9 @@ export default function TopicsIndex() {
   return (
     <>
       <Title>Topics — Practice</Title>
-      <Show when={deleteError()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
       <WorkspacePageHeader class="mb-8" eyebrow="Coding practice" title="Your topics" description="Build collections of problems and follow your progress in each subject." />
+
+      <Show when={deleteError()}>{(message) => <FormAlert class="mb-6" variant="error">{message()}</FormAlert>}</Show>
 
       <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:items-start">
         <div class="min-w-0 space-y-4">
@@ -492,7 +493,7 @@ export default function TopicsIndex() {
                 onRenameSave={(topicId, formEl) => void onRenameSave(topicId, formEl)}
                 onOpenDelete={openDelete}
                 shareControl={(topic) => (
-                  <div class="flex flex-wrap items-center gap-2">
+                  <>
                     <TopicShareControl
                       topicId={topic.id}
                       name={topic.name}
@@ -504,7 +505,7 @@ export default function TopicsIndex() {
                     <Button variant="secondary" onClick={() => setPublicationTopicId(topic.id)}>
                       Manage practice list
                     </Button>
-                  </div>
+                  </>
                 )}
                 rowFooter={(topic) => {
                   const hint = createMemo(() => topicHints().get(topic.id));

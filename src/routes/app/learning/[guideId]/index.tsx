@@ -1,6 +1,7 @@
 import { Meta, Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
+import { LearningPageHeader } from "../../../../components/learning/LearningPageHeader";
 import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { GuideOutline } from "../../../../components/learning/outline/GuideOutline";
 import { GuideSectionProgress } from "../../../../components/learning/outline/GuideSectionProgress";
@@ -172,15 +173,10 @@ export default function LearningGuideOverviewPage() {
       </Show>
       <Meta name="robots" content="noindex" />
       <AppPageContainer layout="wide">
-        <div class="mb-4">
-          <button
-            type="button"
-            class="text-sm font-medium text-brand hover:underline"
-            onClick={() => navigate(learningLibraryPath())}
-          >
-            ← All guides
-          </button>
-        </div>
+        <Show when={status() !== "ready"}>
+          <LearningPageHeader class="mb-8" title="Study guide" eyebrow="Private learning"
+            backHref={learningLibraryPath()} backLabel="All guides" />
+        </Show>
         <Switch>
           <Match when={status() === "loading" || status() === "idle"}>
             <LoadingPlaceholder variant="block" />
@@ -194,12 +190,13 @@ export default function LearningGuideOverviewPage() {
                 <Show when={tree()} keyed>
                   {(nodes) => (
                     <div class="space-y-7">
-                      <header class="space-y-4">
-                        <p class="text-xs font-semibold uppercase tracking-widest text-muted">Study guide · Private{row.archivedAt ? " · Archived" : ""}</p>
-                        <h1 class="max-w-4xl break-words text-3xl font-semibold tracking-tight sm:text-4xl">{row.title}</h1>
-                        <Show when={row.description}>
-                          <p class="max-w-3xl whitespace-pre-wrap break-words text-body leading-relaxed text-muted">{row.description}</p>
-                        </Show>
+                      <LearningPageHeader
+                        eyebrow={row.archivedAt ? "Study guide · Private · Archived" : "Study guide · Private"}
+                        title={row.title}
+                        backHref={learningLibraryPath()}
+                        backLabel="All guides"
+                        metadata={row.description && <p class="max-w-prose whitespace-pre-wrap wrap-anywhere text-muted">{row.description}</p>}
+                      >
                         <div class="flex flex-wrap items-center gap-2">
                           <Show when={nextStep()}>
                             {(step) => (
@@ -230,7 +227,7 @@ export default function LearningGuideOverviewPage() {
                           </details>
                         </div>
                         <Show when={error()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
-                      </header>
+                      </LearningPageHeader>
                       <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] xl:items-start">
                         <section aria-labelledby="guide-curriculum-heading" class="min-w-0 rounded-panel border border-line bg-surface p-5 sm:p-6">
                           <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">

@@ -1,3 +1,4 @@
+import { LearningPageHeader } from "../LearningPageHeader";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type {
   MoveNodeInput,
@@ -233,6 +234,10 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
   return (
     <div class={props.embedded ? "min-w-0 space-y-4" : "grid min-w-0 gap-6 lg:grid-cols-[minmax(15rem,22rem)_minmax(0,1fr)] lg:items-start"}>
       <Show when={!props.embedded}>
+        <LearningPageHeader class="lg:col-span-2" title={props.guideTitle} eyebrow="Curriculum management"
+          backHref={learningGuidePath(props.guideId)} backLabel="Guide overview" onBack={allowNavigation} />
+      </Show>
+      <Show when={!props.embedded}>
       <div onKeyDown={onTreeKeyDown} tabindex={0} class="min-w-0 rounded-panel border border-line bg-surface p-4">
         <h2 class="mb-2 font-semibold">Curriculum</h2>
         <p class="mb-4 text-xs text-muted">Alt+↑/↓ reorder. Select a step to edit.</p>
@@ -247,17 +252,6 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
       </div>
       </Show>
       <div class="space-y-4">
-        <Show when={!props.embedded}>
-        <header>
-          <a href={learningGuidePath(props.guideId)} onClick={allowNavigation} class="text-sm text-brand hover:underline">
-            ← Guide overview
-          </a>
-          <p class="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">Curriculum management</p>
-          <h1 class="mt-2 break-words text-3xl font-semibold tracking-tight text-ink">
-            {props.guideTitle}
-          </h1>
-        </header>
-        </Show>
         <Show when={props.error}>
           {(message) => <FormAlert variant="error">{message()}</FormAlert>}
         </Show>

@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from "../../../components/app/WorkspacePageHeader";
 import { Title } from "@solidjs/meta";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, Show, untrack } from "solid-js";
@@ -130,77 +131,79 @@ export default function ProblemNew() {
   });
 
   return (
-    <div class="workspace-form">
+    <>
       <Title>Add problem — Practice</Title>
-      <header class="mb-8 max-w-2xl">
-        <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
-        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Add a problem</h1>
-        <p class="mt-2 text-muted">Save a practice problem link and organize it with your topics.</p>
-      </header>
+      <WorkspacePageHeader
+        class="mb-8"
+        eyebrow="Coding practice"
+        title="Add a problem"
+        description="Save a practice problem link and organize it with your topics."
+      />
+      <div class="workspace-form ms-0">
+        <Panel title="Problem details" description="Required fields are title and URL.">
+          <form class="space-y-5" novalidate onSubmit={onSubmit}>
+            <ProblemFormFields
+              mode="create"
+              formId={FORM_ID}
+              title={title}
+              onTitleInput={(value) => {
+                setTitle(value);
+                form.clearField("title");
+              }}
+              url={url}
+              onUrlInput={(value) => {
+                setUrl(value);
+                form.clearField("url");
+              }}
+              platformProblemId={platformProblemId}
+              onPlatformProblemIdInput={setPlatformProblemId}
+              difficulty={difficulty}
+              onDifficultyInput={setDifficulty}
+              rating={rating}
+              onRatingInput={setRating}
+              notes={notes}
+              onNotesInput={setNotes}
+              alreadySolved={alreadySolved}
+              onAlreadySolvedChange={setAlreadySolved}
+              selectedTopicIds={selectedTopicIds}
+              onTopicToggle={(topicId, checked) =>
+                setSelectedTopicIds(toggleTopicId(selectedTopicIds(), topicId, checked))
+              }
+              topics={topics}
+              topicsLoading={topicsLoading}
+              topicsTruncated={topicsTruncated}
+              fieldErrors={form.fieldErrors}
+              formError={form.formBanner}
+              retryAfter={form.retryAfter}
+              existingProblemId={form.existingProblemId}
+              existingProblemHref={
+                form.existingProblemId()
+                  ? problemDetailPath(form.existingProblemId()!)
+                  : undefined
+              }
+            />
+            <div class="workspace-form-actions">
+              <Button type="submit" disabled={form.pending()}>
+                {form.pending() ? "Saving…" : "Save problem"}
+              </Button>
+              <a class="ui-button" data-variant="secondary" href={studyReturn() ?? paths.app.problems()}>
+                Cancel
+              </a>
+            </div>
+          </form>
+        </Panel>
 
-      <Panel title="Problem details" description="Required fields are title and URL.">
-        <form class="space-y-5" novalidate onSubmit={onSubmit}>
-          <ProblemFormFields
-            mode="create"
-            formId={FORM_ID}
-            title={title}
-            onTitleInput={(value) => {
-              setTitle(value);
-              form.clearField("title");
-            }}
-            url={url}
-            onUrlInput={(value) => {
-              setUrl(value);
-              form.clearField("url");
-            }}
-            platformProblemId={platformProblemId}
-            onPlatformProblemIdInput={setPlatformProblemId}
-            difficulty={difficulty}
-            onDifficultyInput={setDifficulty}
-            rating={rating}
-            onRatingInput={setRating}
-            notes={notes}
-            onNotesInput={setNotes}
-            alreadySolved={alreadySolved}
-            onAlreadySolvedChange={setAlreadySolved}
-            selectedTopicIds={selectedTopicIds}
-            onTopicToggle={(topicId, checked) =>
-              setSelectedTopicIds(toggleTopicId(selectedTopicIds(), topicId, checked))
-            }
-            topics={topics}
-            topicsLoading={topicsLoading}
-            topicsTruncated={topicsTruncated}
-            fieldErrors={form.fieldErrors}
-            formError={form.formBanner}
-            retryAfter={form.retryAfter}
-            existingProblemId={form.existingProblemId}
-            existingProblemHref={
-              form.existingProblemId()
-                ? problemDetailPath(form.existingProblemId()!)
-                : undefined
-            }
-          />
-          <div class="workspace-form-actions">
-            <Button type="submit" disabled={form.pending()}>
-              {form.pending() ? "Saving…" : "Save problem"}
-            </Button>
-            <a class="ui-button" data-variant="secondary" href={studyReturn() ?? paths.app.problems()}>
-              Cancel
-            </a>
-          </div>
-        </form>
-      </Panel>
-
-      <Show when={preselectTopic()}>
-        <p class="mt-4 text-sm text-muted">
-          Started from a topic filter — the matching topic is pre-selected when available.
-        </p>
-      </Show>
-      <Show when={studyReturn()}>
-        <p class="mt-4 text-sm text-muted">
-          You&apos;ll return to your guide step after saving.
-        </p>
-      </Show>
-    </div>
+        <Show when={preselectTopic()}>
+          <p class="mt-4 text-sm text-muted">
+            Started from a topic filter — the matching topic is pre-selected when available.
+          </p>
+        </Show>
+        <Show when={studyReturn()}>
+          <p class="mt-4 text-sm text-muted">
+            You&apos;ll return to your guide step after saving.
+          </p>
+        </Show>
+      </div>
+    </>
   );
 }

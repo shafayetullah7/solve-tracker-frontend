@@ -43,7 +43,7 @@ export function TopicShareControl(props: TopicShareControlProps) {
   }
 
   return (
-    <div class="relative">
+    <div>
       <Show
         when={!sharingOff()}
         fallback={
@@ -75,7 +75,7 @@ export function TopicShareControl(props: TopicShareControlProps) {
         <Show when={open()}>
           <div
             role="dialog"
-            class="absolute right-0 z-20 mt-2 w-[min(20rem,90vw)] rounded-panel border border-line bg-surface p-4 shadow-panel"
+            class="absolute top-full left-0 z-20 mt-2 w-80 max-w-full rounded-panel border border-line bg-surface p-4 shadow-panel"
           >
             <p class="mb-3 text-sm text-muted">{discoverCopy("topics.shareMenuHint")}</p>
             <label class="mb-2 flex items-center gap-2 text-sm">

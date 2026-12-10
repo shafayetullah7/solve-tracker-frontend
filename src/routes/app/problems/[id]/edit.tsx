@@ -1,3 +1,5 @@
+import { WorkspaceContentState } from "../../../../components/app/WorkspaceContentState";
+import { WorkspacePageHeader } from "../../../../components/app/WorkspacePageHeader";
 import { Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, Switch, untrack } from "solid-js";
@@ -128,97 +130,99 @@ export default function ProblemEdit() {
   }
 
   return (
-    <div class="workspace-form">
+    <>
       <Title>Edit problem — Practice</Title>
-      <header class="mb-8 flex flex-wrap items-start justify-between gap-4 max-w-2xl">
-        <div>
-          <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Coding practice</p>
-          <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Edit problem</h1>
-          <p class="mt-2 text-muted">Update fields or change which topics apply.</p>
-        </div>
-        <a
-          class="text-sm text-brand underline-offset-4 hover:underline"
-          href={params.id ? problemDetailPath(params.id) : paths.app.problems()}
-        >
-          Back to details
-        </a>
-      </header>
-
-      <Switch>
-        <Match when={loadStatus() === "loading" || loadStatus() === "idle"}>
-          <LoadingPlaceholder variant="block" />
-        </Match>
-        <Match when={loadStatus() === "unavailable"}>
-          <p class="text-muted">{loadMessage()}</p>
-          <Button class="mt-4" variant="secondary" onClick={() => void loadForm()}>
-            Try again
-          </Button>
+      <WorkspacePageHeader
+        class="mb-8"
+        eyebrow="Coding practice"
+        title="Edit problem"
+        description="Update fields or change which topics apply."
+        actions={
           <a
-            class="mt-4 ml-4 inline-block text-sm text-brand underline-offset-4 hover:underline"
-            href={paths.app.problems()}
+            class="ui-button"
+            data-variant="secondary"
+            href={params.id ? problemDetailPath(params.id) : paths.app.problems()}
           >
-            Back to library
+            Back to details
           </a>
-        </Match>
-        <Match when={loadStatus() === "ready"}>
-          <Panel title="Problem details">
-            <form class="space-y-5" novalidate onSubmit={onSubmit}>
-              <ProblemFormFields
-                mode="edit"
-                formId={FORM_ID}
-                title={title}
-                onTitleInput={(value) => {
-                  setTitle(value);
-                  problemForm.clearField("title");
-                }}
-                url={url}
-                onUrlInput={(value) => {
-                  setUrl(value);
-                  problemForm.clearField("url");
-                }}
-                platformProblemId={platformProblemId}
-                onPlatformProblemIdInput={setPlatformProblemId}
-                difficulty={difficulty}
-                onDifficultyInput={setDifficulty}
-                rating={rating}
-                onRatingInput={setRating}
-                notes={notes}
-                onNotesInput={setNotes}
-                alreadySolved={alreadySolved}
-                onAlreadySolvedChange={() => undefined}
-                selectedTopicIds={selectedTopicIds}
-                onTopicToggle={(topicId, checked) =>
-                  setSelectedTopicIds(toggleTopicId(selectedTopicIds(), topicId, checked))
-                }
-                topics={topics}
-                topicsLoading={topicsLoading}
-                topicsTruncated={topicsTruncated}
-                fieldErrors={problemForm.fieldErrors}
-                formError={problemForm.formBanner}
-                retryAfter={problemForm.retryAfter}
-                existingProblemId={problemForm.existingProblemId}
-                existingProblemHref={
-                  problemForm.existingProblemId()
-                    ? problemDetailPath(problemForm.existingProblemId()!)
-                    : undefined
-                }
-              />
-              <div class="workspace-form-actions">
-                <Button type="submit" disabled={problemForm.pending()}>
-                  {problemForm.pending() ? "Saving…" : "Save changes"}
-                </Button>
-                <a
-                  class="ui-button"
-                  data-variant="secondary"
-                  href={params.id ? problemDetailPath(params.id) : paths.app.problems()}
-                >
-                  Cancel
-                </a>
-              </div>
-            </form>
-          </Panel>
-        </Match>
-      </Switch>
-    </div>
+        }
+      />
+      <div class="workspace-form ms-0">
+        <Switch>
+          <Match when={loadStatus() === "loading" || loadStatus() === "idle"}>
+            <LoadingPlaceholder variant="block" />
+          </Match>
+          <Match when={loadStatus() === "unavailable"}>
+            <WorkspaceContentState
+              kind="error"
+              title="Could not load the problem"
+              description={loadMessage()}
+              actions={<>
+                <Button variant="secondary" onClick={() => void loadForm()}>Try again</Button>
+                <a class="ui-button" data-variant="ghost" href={paths.app.problems()}>Back to library</a>
+              </>}
+            />
+          </Match>
+          <Match when={loadStatus() === "ready"}>
+            <Panel title="Problem details">
+              <form class="space-y-5" novalidate onSubmit={onSubmit}>
+                <ProblemFormFields
+                  mode="edit"
+                  formId={FORM_ID}
+                  title={title}
+                  onTitleInput={(value) => {
+                    setTitle(value);
+                    problemForm.clearField("title");
+                  }}
+                  url={url}
+                  onUrlInput={(value) => {
+                    setUrl(value);
+                    problemForm.clearField("url");
+                  }}
+                  platformProblemId={platformProblemId}
+                  onPlatformProblemIdInput={setPlatformProblemId}
+                  difficulty={difficulty}
+                  onDifficultyInput={setDifficulty}
+                  rating={rating}
+                  onRatingInput={setRating}
+                  notes={notes}
+                  onNotesInput={setNotes}
+                  alreadySolved={alreadySolved}
+                  onAlreadySolvedChange={() => undefined}
+                  selectedTopicIds={selectedTopicIds}
+                  onTopicToggle={(topicId, checked) =>
+                    setSelectedTopicIds(toggleTopicId(selectedTopicIds(), topicId, checked))
+                  }
+                  topics={topics}
+                  topicsLoading={topicsLoading}
+                  topicsTruncated={topicsTruncated}
+                  fieldErrors={problemForm.fieldErrors}
+                  formError={problemForm.formBanner}
+                  retryAfter={problemForm.retryAfter}
+                  existingProblemId={problemForm.existingProblemId}
+                  existingProblemHref={
+                    problemForm.existingProblemId()
+                      ? problemDetailPath(problemForm.existingProblemId()!)
+                      : undefined
+                  }
+                />
+                <div class="workspace-form-actions">
+                  <Button type="submit" disabled={problemForm.pending()}>
+                    {problemForm.pending() ? "Saving…" : "Save changes"}
+                  </Button>
+                  <a
+                    class="ui-button"
+                    data-variant="secondary"
+                    href={params.id ? problemDetailPath(params.id) : paths.app.problems()}
+                  >
+                    Cancel
+                  </a>
+                </div>
+              </form>
+            </Panel>
+          </Match>
+        </Switch>
+      </div>
+    </>
   );
 }

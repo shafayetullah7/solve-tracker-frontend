@@ -1,6 +1,7 @@
 import { Meta, Title } from "@solidjs/meta";
 import { useNavigate } from "@solidjs/router";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { LearningPageHeader } from "../../../components/learning/LearningPageHeader";
 import { AppPageContainer } from "../../../components/app/AppPageContainer";
 import { LearningFeatureGate } from "../../../components/learning/LearningFeatureGate";
 import { Button } from "../../../components/ui/Button";
@@ -133,13 +134,10 @@ export default function LearningImportPage() {
       <Title>Import guide</Title>
       <Meta name="robots" content="noindex" />
       <AppPageContainer layout="wide">
-        <div class="mx-auto max-w-5xl space-y-6">
-          <header class="space-y-3">
-            <a href={learningLibraryPath()} class="text-sm font-medium text-brand hover:underline">← All guides</a>
-            <p class="text-xs font-semibold uppercase tracking-widest text-muted">Learning workspace</p>
-            <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Bring your curriculum into Practice</h1>
-            <p class="max-w-2xl text-muted">Upload or paste a portable JSON guide. Review its curriculum before creating your private guide.</p>
-          </header>
+        <LearningPageHeader class="mb-8" eyebrow="Learning workspace" title="Bring your curriculum into Practice"
+          description="Upload or paste a portable JSON guide. Review its curriculum before creating your private guide."
+          backHref={learningLibraryPath()} backLabel="All guides" />
+        <div class="space-y-6">
           <ol class="import-stages" aria-label="Import progress">
             <li data-active={stage() === "source"} aria-current={stage() === "source" ? "step" : undefined}><span>1</span><div>Source<small>Choose or paste</small></div></li>
             <li data-active={stage() === "review"} aria-current={stage() === "review" ? "step" : undefined}><span>2</span><div>Review<small>Validate structure</small></div></li>

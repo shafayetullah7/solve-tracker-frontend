@@ -161,15 +161,15 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/app/problems/:id";
-      page: true;
-      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems/[id]"), Extract<"default", keyof typeof import("./src/routes/app/problems/[id]")>>>;
-      $$route?: undefined;
-    },
-    {
       path: "/app/problems/:id/edit";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems/[id]/edit"), Extract<"default", keyof typeof import("./src/routes/app/problems/[id]/edit")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/problems/:id/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems/[id]/index"), Extract<"default", keyof typeof import("./src/routes/app/problems/[id]/index")>>>;
       $$route?: undefined;
     },
     {
@@ -422,27 +422,26 @@ declare module "virtual:file-routes" {
               children?: undefined;
             },
             {
-              path: "/:id";
-              id: "/:id";
-              page: true;
-              $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems/[id]"), Extract<"default", keyof typeof import("./src/routes/app/problems/[id]")>>>;
-              $$route?: undefined;
-              children: readonly [
-                {
-                  path: "/edit";
-                  id: "/edit";
-                  page: true;
-                  $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems/[id]/edit"), Extract<"default", keyof typeof import("./src/routes/app/problems/[id]/edit")>>>;
-                  $$route?: undefined;
-                  children?: undefined;
-                }
-              ];
-            },
-            {
               path: "/new";
               id: "/new";
               page: true;
               $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems/new"), Extract<"default", keyof typeof import("./src/routes/app/problems/new")>>>;
+              $$route?: undefined;
+              children?: undefined;
+            },
+            {
+              path: "/:id/";
+              id: "/:id/";
+              page: true;
+              $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems/[id]/index"), Extract<"default", keyof typeof import("./src/routes/app/problems/[id]/index")>>>;
+              $$route?: undefined;
+              children?: undefined;
+            },
+            {
+              path: "/:id/edit";
+              id: "/:id/edit";
+              page: true;
+              $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/problems/[id]/edit"), Extract<"default", keyof typeof import("./src/routes/app/problems/[id]/edit")>>>;
               $$route?: undefined;
               children?: undefined;
             }

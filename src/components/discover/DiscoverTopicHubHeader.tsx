@@ -9,7 +9,7 @@ export function DiscoverTopicHubHeader(props: { hub: DiscoverTopicHubResponse })
   const viewer = () => hub().viewerTopic;
   return (
     <header class="flex flex-col gap-3">
-      <h1 class="text-display text-ink">{hub().name}</h1>
+      <h2 class="text-title text-ink">{hub().name}</h2>
       <p class="text-body text-muted">
         {hub().header.practicerCount} practicers · {hub().header.publicListCount} public lists
       </p>

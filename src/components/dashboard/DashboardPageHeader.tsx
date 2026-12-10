@@ -11,7 +11,7 @@ type DashboardPageHeaderProps = {
 export function DashboardPageHeader(props: DashboardPageHeaderProps) {
 
   return (
-    <WorkspacePageHeader eyebrow="Personal workspace" title="Your practice" description="Continue your learning, pick up a problem, and see how far you have come." actions={
+    <WorkspacePageHeader class="mb-8" eyebrow="Personal workspace" title="Your practice" description="Continue your learning, pick up a problem, and see how far you have come." actions={
       <Show when={props.platforms}>
         {(platforms) => (
           <p

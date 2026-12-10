@@ -55,9 +55,9 @@ describe("TopicsManageList", () => {
         onOpenDelete={() => {}}
       />
     ));
-    expect(view.getByRole("button", { name: "Rename" })).toBeInTheDocument();
     const disclosure = view.getByText(/^More/, { selector: "summary" });
     fireEvent.click(disclosure);
+    expect(view.getByRole("button", { name: "Rename" })).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Delete Arrays" })).toBeInTheDocument();
   });
 
@@ -147,7 +147,7 @@ describe("TopicsManageList", () => {
     });
   });
 
-  test("calls onStartRename from row action", () => {
+  test("calls onStartRename from the More menu", () => {
     const onStartRename = vi.fn();
     const items = [topic(lowId, "Arrays")];
     const view = render(() => (
@@ -169,6 +169,7 @@ describe("TopicsManageList", () => {
         onOpenDelete={() => {}}
       />
     ));
+    fireEvent.click(view.getByText(/^More/, { selector: "summary" }));
     fireEvent.click(view.getByRole("button", { name: "Rename" }));
     expect(onStartRename).toHaveBeenCalledWith(items[0]);
   });

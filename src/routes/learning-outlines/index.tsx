@@ -7,8 +7,8 @@ export default function LearningOutlines() {
   return <PublicPublicationCatalog
     title="Learning Outlines"
     description="See what people are learning and find a goal or milestone to try yourself."
-    emptyTitle="No learning outlines found."
-    emptyHint="Try another topic or clear your filters."
+    emptyTitle="No learning outlines have been shared yet."
+    emptyHint="Published outlines will appear here."
     path={publicLearningOutlinesPath}
     detailPath={publicLearningOutlinePath}
     load={publicLearningOutlinesApi.catalog}

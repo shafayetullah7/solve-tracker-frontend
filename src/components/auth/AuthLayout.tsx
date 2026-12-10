@@ -10,15 +10,17 @@ export function AuthLayout(
   return (
     <main
       id="main-content"
-      class="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10 sm:px-8 sm:py-12"
+      class="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-10 sm:px-8 sm:py-12"
     >
       <Title>{props.pageTitle ?? props.title}</Title>
-      <div class="mb-6 flex justify-center">
-        <PracticeBrandLink href={paths()} size="auth" />
+      <div class="my-auto">
+        <div class="mb-6 flex justify-center">
+          <PracticeBrandLink href={paths()} size="auth" />
+        </div>
+        <Panel title={props.title} description={props.description}>
+          {props.children}
+        </Panel>
       </div>
-      <Panel title={props.title} description={props.description}>
-        {props.children}
-      </Panel>
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { LearningPageHeader } from "../../../../../components/learning/LearningPageHeader";
 import { Meta, Title } from '@solidjs/meta';
 import { useNavigate, useParams } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
@@ -65,12 +66,9 @@ export default function AssessmentAuthorLibraryPage() {
       <Meta name="robots" content="noindex" />
       <AppPageContainer layout="wide">
         <div class="space-y-6">
-          <a class="text-sm text-brand hover:underline" href={learningGuidePath(params.guideId)}>← Guide overview</a>
-          <header class="space-y-2">
-            <p class="text-xs font-semibold uppercase tracking-widest text-muted">Private learning · Authoring</p>
-            <h1 class="text-3xl font-semibold">Assessments</h1>
-            <p class="text-sm text-muted">Create objective questions and publish revisions. Draft grading keys stay private.</p>
-          </header>
+          <LearningPageHeader title="Assessments" eyebrow="Private learning · Authoring"
+            description="Create objective questions and publish revisions. Draft grading keys stay private."
+            backHref={learningGuidePath(params.guideId)} backLabel="Guide overview" />
           <Show when={error()}>{value => <FormAlert variant="error">{value()}</FormAlert>}</Show>
           <section class="space-y-3 rounded-panel border border-line bg-surface p-5">
             <h2 class="text-lg font-semibold">New assessment</h2>
