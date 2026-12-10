@@ -40,7 +40,7 @@ function AppRouterContent(props: ParentProps) {
       if (!mobileMenuOpen() || !(event.target instanceof Node)) return;
       if (!menuPanel?.contains(event.target) && !menuButton?.contains(event.target)) closeMenu();
     };
-    const breakpoint = window.matchMedia("(min-width: 640px)");
+    const breakpoint = window.matchMedia("(min-width: 768px)");
     const onBreakpointChange = () => {
       if (!breakpoint.matches || !mobileMenuOpen()) return;
       const hadMenuFocus = menuPanel?.contains(document.activeElement) ?? false;
@@ -60,7 +60,7 @@ function AppRouterContent(props: ParentProps) {
   });
   const showGuestNav = () =>
     location.pathname === "/" ||
-    /^\/(?:starter-lists|practice-lists)(?:\/|$)/.test(location.pathname) ||
+    /^\/(?:starter-lists|practice-lists|learning-outlines)(?:\/|$)/.test(location.pathname) ||
     ((auth.status() === "anonymous" || auth.status() === "unavailable") &&
       !isAuthSurfacePath(location.pathname));
   /** Full viewport lock is for auth surfaces and `/app` only — guest nav + `h-dvh` clips the landing. */
@@ -86,12 +86,13 @@ function AppRouterContent(props: ParentProps) {
         >
           <div class="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:h-14 sm:gap-3 sm:px-8">
             <PracticeBrandLink href={paths()} class="shrink-0" />
-            <div class="ml-auto hidden items-center gap-3 sm:flex">
+            <div class="ml-auto hidden items-center gap-3 md:flex">
               <a class="ui-button" data-variant="ghost" href="/practice-lists">Practice Lists</a>
+              <a class="ui-button" data-variant="ghost" href="/learning-outlines">Learning Outlines</a>
               <AppearanceSelector />
               <AuthNav />
             </div>
-            <div class="flex min-w-0 items-center gap-2 sm:hidden">
+            <div class="flex min-w-0 items-center gap-2 md:hidden">
               <AuthNav mode="primary" />
               <button
                 ref={menuButton}
@@ -121,12 +122,13 @@ function AppRouterContent(props: ParentProps) {
               <div
                 ref={menuPanel}
                 id="guest-mobile-navigation"
-                class="absolute right-4 top-full mt-2 flex w-[min(18rem,calc(100vw-2rem))] flex-col gap-3 rounded-panel border border-line-soft bg-surface p-4 shadow-panel sm:hidden"
+                class="absolute right-4 top-full mt-2 flex w-[min(18rem,calc(100vw-2rem))] flex-col gap-3 rounded-panel border border-line-soft bg-surface p-4 shadow-panel md:hidden"
                 onClick={(event) => {
                   if ((event.target as HTMLElement).closest("a")) closeMenu();
                 }}
               >
                 <a class="ui-button" data-variant="ghost" href="/practice-lists">Practice Lists</a>
+                <a class="ui-button" data-variant="ghost" href="/learning-outlines">Learning Outlines</a>
                 <AuthNav mode="secondary" />
                 <div class="flex items-center justify-between gap-3">
                   <span class="text-sm font-medium text-muted">Appearance</span>

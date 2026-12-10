@@ -233,6 +233,18 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/learning-outlines/:id";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/learning-outlines/[id]"), Extract<"default", keyof typeof import("./src/routes/learning-outlines/[id]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/learning-outlines/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/learning-outlines/index"), Extract<"default", keyof typeof import("./src/routes/learning-outlines/index")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/login";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/login"), Extract<"default", keyof typeof import("./src/routes/login")>>>;
@@ -623,6 +635,14 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/learning-outlines/";
+      id: "/learning-outlines/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/learning-outlines/index"), Extract<"default", keyof typeof import("./src/routes/learning-outlines/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/practice-lists/:id";
       id: "/practice-lists/:id";
       page: true;
@@ -635,6 +655,14 @@ declare module "virtual:file-routes" {
       id: "/starter-lists/:slug";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/starter-lists/[slug]"), Extract<"default", keyof typeof import("./src/routes/starter-lists/[slug]")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/learning-outlines/:id";
+      id: "/learning-outlines/:id";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/learning-outlines/[id]"), Extract<"default", keyof typeof import("./src/routes/learning-outlines/[id]")>>>;
       $$route?: undefined;
       children?: undefined;
     },
