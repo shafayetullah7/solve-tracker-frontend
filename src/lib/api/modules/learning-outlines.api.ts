@@ -3,7 +3,7 @@ import type { operations } from "../generated/backend";
 
 type Catalog = operations["PublicLearningOutlinesController_catalog"]["responses"][200]["content"]["application/json"];
 export type PublicLearningOutline = operations["PublicLearningOutlinesController_detail"]["responses"][200]["content"]["application/json"];
-type Editor = operations["LearningOutlinePublicationController_editor"]["responses"][200]["content"]["application/json"];
+export type OutlineEditor = operations["LearningOutlinePublicationController_editor"]["responses"][200]["content"]["application/json"];
 export type OutlinePublicationInput = operations["LearningOutlinePublicationController_publish"]["requestBody"]["content"]["application/json"];
 type Publication = operations["LearningOutlinePublicationController_publish"]["responses"][200]["content"]["application/json"];
 
@@ -24,7 +24,7 @@ export const publicLearningOutlinesApi = {
 export function createLearningOutlineActions(client: ApiClient) {
   return {
     async editor(guideId: string, signal: AbortSignal) {
-      return await client.request({ path: editorPath(guideId), recoverAuth: true, signal }) as Editor;
+      return await client.request({ path: editorPath(guideId), recoverAuth: true, signal }) as OutlineEditor;
     },
     async publish(guideId: string, body: OutlinePublicationInput) {
       return await client.request({

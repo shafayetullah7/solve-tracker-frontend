@@ -5,7 +5,6 @@ import { LearningPageHeader } from "../../../../components/learning/LearningPage
 import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { GuideOutline } from "../../../../components/learning/outline/GuideOutline";
 import { GuideSectionProgress } from "../../../../components/learning/outline/GuideSectionProgress";
-import { PublishLearningOutlineDialog } from "../../../../components/learning/publication/PublishLearningOutlineDialog";
 import { LearningFeatureGate } from "../../../../components/learning/LearningFeatureGate";
 import { Button } from "../../../../components/ui/Button";
 import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
@@ -24,6 +23,7 @@ import { chooseGuideNextStep } from "../../../../lib/learning/guide-next-step";
 import {
   learningGuidePath,
   learningLibraryPath,
+  learningOutlinePath,
   learningEditPath,
   learningStructurePath,
   learningStudyPath,
@@ -49,7 +49,6 @@ export default function LearningGuideOverviewPage() {
   const [exportPending, setExportPending] = createSignal<"json" | "markdown">();
   const [copyPending, setCopyPending] = createSignal(false);
   const [copyOpen, setCopyOpen] = createSignal(false);
-  const [publicationOpen, setPublicationOpen] = createSignal(false);
   let copyOperation: { guideId: string; id: string } | undefined;
   let alive = true;
   onCleanup(() => { alive = false; });
@@ -76,7 +75,6 @@ export default function LearningGuideOverviewPage() {
     ([status, guideId]) => {
       if (status !== "authenticated" || !guideId) return;
       const controller = new AbortController();
-      setPublicationOpen(false);
       setStatus("loading");
       setError(undefined);
       void loadGuide(controller.signal).catch((cause: unknown) => {
@@ -207,15 +205,7 @@ export default function LearningGuideOverviewPage() {
                           </Show>
                           <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}>Edit guide</a>
                           <a class="ui-button" data-variant="secondary" href={learningAssessmentLibraryPath(row.id)}>Author assessments</a>
-                          <Button variant="secondary" onClick={() => setPublicationOpen(true)}>Manage public outline</Button>
-                          <PublishLearningOutlineDialog
-                            open={publicationOpen()}
-                            guideId={row.id}
-                            guideTitle={row.title}
-                            structureRevision={nodes.structureRevision}
-                            steps={nodes.nodes}
-                            onClose={() => setPublicationOpen(false)}
-                          />
+                          <a class="ui-button" data-variant="secondary" href={learningOutlinePath(row.id)}>Manage public outline</a>
                           <details class="guide-portability-disclosure relative max-w-full">
                             <summary class="ui-button list-none cursor-pointer" data-variant="ghost">{exportPending() ? "Exporting…" : "Export & copy"}</summary>
                             <div class="guide-portability-links mt-2 w-64 max-w-full space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">

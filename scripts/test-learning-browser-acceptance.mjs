@@ -632,6 +632,47 @@ async function run() {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
+  await check("a public outline has separate view and edit pages", async () => {
+    const outlinePath = `/app/learning/${guideId}/public-outline`;
+    const title = "Public outline browser fixture " + randomUUID().slice(0, 8);
+    const topic = page.getByRole("textbox", { name: "Topic (required)", exact: true });
+    const goal = page.getByRole("textbox", { name: "Learning goal (required)", exact: true });
+    await page.setViewportSize({ width: 390, height: 820 });
+    await page.goto(base + `/app/learning/${guideId}`);
+    await page.getByRole("link", { name: "Manage public outline" }).click();
+    await page.waitForURL(base + outlinePath);
+    await page.getByText("No public outline yet").waitFor();
+    await page.getByRole("link", { name: "Create outline" }).click();
+    await page.waitForURL(base + outlinePath + "/edit");
+    await page.getByRole("textbox", { name: "Public title (required)", exact: true }).fill(title);
+    await page.getByRole("button", { name: "Review outline" }).click();
+    await page.getByText("Choose at least one guide step.", { exact: true }).waitFor();
+    assert.equal(await topic.getAttribute("aria-invalid"), "true");
+    await topic.fill("Rust");
+    await goal.fill("Learn to build a small embedded project.");
+    await page.getByRole("group", { name: "Milestones (required)" }).getByRole("button", { name: /^Add / }).first().click();
+    await page.getByRole("button", { name: "Review outline" }).click();
+    await page.getByRole("heading", { name: "Public preview" }).waitFor();
+    await page.getByRole("button", { name: "Publish outline", exact: true }).click();
+    await page.waitForURL(base + outlinePath);
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    const publicPage = await page.getByRole("link", { name: "Open public page" }).getAttribute("href");
+    assert.ok(publicPage && publicPage.startsWith("/learning-outlines/"));
+    await page.getByRole("link", { name: "Edit outline" }).click();
+    await goal.fill("Updated goal for the public catalog.");
+    await page.getByRole("button", { name: "Review outline" }).click();
+    await page.getByRole("button", { name: "Update published outline" }).click();
+    await page.waitForURL(base + outlinePath);
+    await page.getByText("Updated goal for the public catalog.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Unpublish outline", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm unpublish" }).click();
+    await page.getByText("Unpublished", { exact: true }).waitFor();
+    const response = await context.request.get(apiBase + "/public" + publicPage);
+    assert.equal(response.status(), 404);
+    await noOverflow(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
   await check("portable JSON browser download, preview and import", async () => {
     await page.goto(base + `/app/learning/${guideId}`);
     await page.locator("summary").filter({ hasText: "Export & copy" }).click();
