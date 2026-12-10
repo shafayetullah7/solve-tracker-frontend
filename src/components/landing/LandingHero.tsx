@@ -6,7 +6,7 @@ import { LandingLibraryPreview } from "./LandingLibraryPreview";
 export function LandingHero() {
   return (
     <section
-      class="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16"
+      class="grid gap-10 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:items-center lg:gap-12"
       aria-labelledby="landing-hero-heading"
     >
       <div class="space-y-6 sm:space-y-7">
@@ -20,9 +20,7 @@ export function LandingHero() {
         <p class="max-w-xl text-pretty text-body leading-7 text-muted sm:text-lg sm:leading-8">{LANDING_HERO.subtitle}</p>
         <div class="pt-1"><LandingAuthActions placement="hero" /></div>
       </div>
-      <div class="lg:pl-2">
-        <LandingLibraryPreview />
-      </div>
+      <LandingLibraryPreview />
     </section>
   );
 }

@@ -17,6 +17,16 @@ describe("AuthNav", () => {
     expect(screen.queryByRole("link", { name: "Register" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
+  test("keeps sign in in the compact header and registration in the menu", () => {
+    const compact = render(() => <LandingTestAuth><AuthNav mode="compact" /></LandingTestAuth>);
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+    expect(screen.queryByRole("link", { name: "Register" })).toBeNull();
+    compact.unmount();
+
+    render(() => <LandingTestAuth><AuthNav mode="menu" /></LandingTestAuth>);
+    expect(screen.getByRole("link", { name: "Register" })).toHaveAttribute("href", "/register");
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  });
   test("keeps pending or unavailable sessions distinct from anonymous", () => {
 
     const checking = render(() => <LandingTestAuth value={landingAuthStub({ status: () => "checking" })}><AuthNav /></LandingTestAuth>);

@@ -53,7 +53,7 @@ export default function LearningOutlinePage() {
 
   return (
     <PublicDiscoverPage title={outline()?.title ?? "Learning outline"}>
-      <a class="text-sm font-medium text-brand hover:underline" href={`/learning-outlines${location.search}`}>Back to Learning Outlines</a>
+      <a class="text-sm font-medium text-brand underline-offset-4 hover:underline" href={`/learning-outlines${location.search}`}>Back to Learning Outlines</a>
       <Show when={!current()}><LoadingPlaceholder variant="block" /></Show>
       <Show when={current() && !outline()}>
         <div class="mt-6 space-y-3">
@@ -68,7 +68,7 @@ export default function LearningOutlinePage() {
       <Show when={outline()}>
         {(item) => (
           <article class="my-6 max-w-3xl space-y-6">
-            <header class="space-y-2 border-b border-line pb-5">
+            <header class="space-y-2 border-b border-line pb-6 wrap-anywhere">
               <h1 class="break-words text-page font-semibold tracking-tight">{item().title}</h1>
               <p class="flex flex-wrap gap-3 text-sm text-muted">
                 <a class="text-brand hover:underline" href={publicLearningOutlinesPath({ author: item().author.handle })}>{item().author.name} (@{item().author.handle})</a>

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Real Chromium acceptance of the production landing page, using mocked
- * same-origin API responses. Does not require a backend or test credentials.
+ * API responses. Does not require a backend or test credentials.
  *
  * Install browser tools separately (keeps them out of the app lockfile):
  *   npm install --prefix /tmp/practice-browser-qa --no-save playwright@1.65.1
@@ -19,7 +19,9 @@ const baseURL = process.env.LANDING_BROWSER_URL ?? "http://127.0.0.1:3001";
 const captures = "artifacts/landing-browser";
 await mkdir(captures, { recursive: true });
 
-const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+const browser = await chromium.launch({
+  headless: true, args: ["--no-sandbox"], executablePath: process.env.CHROME_EXECUTABLE_PATH,
+});
 const failures = [];
 let passed = 0;
 
@@ -89,15 +91,14 @@ async function noBrowserErrors(errors, label) {
 
 try {
   // Responsive, authenticated and anonymous behavior in real browser layouts.
-  for (const width of [320, 375, 390, 430, 640, 768, 1024, 1440]) {
+  for (const width of [320, 375, 390, 430, 640, 767, 768, 1024, 1440]) {
     for (const scheme of ["light", "dark"]) {
       await scenario("anonymous " + width + "px " + scheme, async () => {
         const { context, page, errors } = await openPage({ width, scheme });
         try {
-          await page.getByRole("link", { name: "Register" }).waitFor();
           const guestNav = page.getByRole("navigation", { name: "Main navigation" });
-          check(await guestNav.getByRole("link", { name: "Register" }).count() === 1, "register action missing");
-          if (width < 640) {
+          await guestNav.getByRole("link", { name: "Sign in", exact: true }).waitFor();
+          if (width < 768) {
             const toggle = guestNav.getByRole("button", { name: "Open navigation menu" });
             check(await toggle.count() === 1, "mobile toggle missing");
             const headerRows = await guestNav.evaluate((nav) => {
@@ -110,11 +111,15 @@ try {
             });
             check(headerRows, "mobile header controls are not aligned on one row");
 
-            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 0, "closed mobile menu exposes Sign in");
+            check(await guestNav.getByRole("link", { name: "Register" }).count() === 0, "closed mobile menu exposes Register");
             await toggle.click();
             const panel = page.locator("#guest-mobile-navigation");
             await panel.waitFor();
-            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 1, "mobile sign-in missing");
+            await panel.getByRole("link", { name: "Register" }).waitFor();
+            check(await panel.getByRole("link", { name: "Sign in" }).count() === 0, "Sign in repeated inside the menu");
+            assert.deepEqual(await panel.getByRole("link").allTextContents(), ["Problems", "Learning", "Register"]);
+            const rows = await Promise.all(["Problems", "Learning"].map(name => panel.getByRole("link", { name }).boundingBox()));
+            check(rows.every(row => row?.height >= 44) && rows[0]?.width === rows[1]?.width, "mobile navigation rows must be full-width tap targets");
             check(await guestNav.getByRole("button", { name: /^Appearance:/ }).count() === 1, "mobile appearance missing");
             check(await guestNav.getByRole("button", { name: "Close navigation menu" }).getAttribute("aria-expanded") === "true", "menu expanded state incorrect");
             await page.waitForFunction(() => { const panel = document.getElementById("guest-mobile-navigation"); return Boolean(panel?.contains(document.activeElement)); });
@@ -124,7 +129,10 @@ try {
             check(await toggle.evaluate((element) => element === document.activeElement), "Escape did not restore focus");
           } else {
             check(await guestNav.getByRole("button", { name: "Open navigation menu" }).count() === 0, "unexpected desktop menu toggle");
-            check(await guestNav.getByRole("link", { name: "Sign in" }).count() === 1, "desktop sign-in missing");
+            assert.deepEqual(await guestNav.getByRole("link").allTextContents(), ["practice.", "Problems", "Learning", "Sign in", "Register"]);
+            const problems = guestNav.getByRole("link", { name: "Problems", exact: true });
+            const learning = guestNav.getByRole("link", { name: "Learning", exact: true });
+            check(await problems.getAttribute("data-variant") === null && await learning.getAttribute("data-variant") === null, "navigation links look like account buttons");
           }
           check(await page.getByRole("link", { name: "Sign in" }).count() >= 1, "guest sign-in link missing");
           check(await page.getByRole("heading", { name: "Your learning, your choice" }).count() === 1, "privacy heading missing");
@@ -145,13 +153,13 @@ try {
     const { context, page, errors } = await openPage({ width: 390 });
     try {
       const nav = page.getByRole("navigation", { name: "Main navigation" });
-      await nav.getByRole("link", { name: "Register" }).waitFor();
+      await nav.getByRole("link", { name: "Sign in", exact: true }).waitFor();
       await nav.getByRole("button", { name: "Open navigation menu" }).click();
       const mobileAppearance = page.locator("#guest-mobile-navigation").getByRole("button", { name: /^Appearance:/ });
       await mobileAppearance.click(); // System -> Light
       await mobileAppearance.click(); // Light -> Dark
       await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
-      await page.getByRole("heading", { level: 1 }).click();
+      await page.mouse.click(4, 95);
       check(await page.locator("#guest-mobile-navigation").count() === 0, "outside click did not dismiss the menu");
       await nav.getByRole("button", { name: "Open navigation menu" }).click();
       await page.setViewportSize({ width: 768, height: 900 });
@@ -159,6 +167,41 @@ try {
       check(await nav.getByRole("button", { name: "Appearance: Dark. Switch to System." }).count() === 1, "theme choice lost on resize");
       await noHorizontalOverflow(page, "mobile to tablet resize");
       await noBrowserErrors(errors, "mobile navigation");
+    } finally { await context.close(); }
+  });
+
+  await scenario("public page alignment, active links, and catalog empty states", async () => {
+    const { context, page, errors } = await openPage({ width: 1440 });
+    try {
+      const nav = page.getByRole("navigation", { name: "Main navigation" });
+      await nav.getByRole("link", { name: "Sign in", exact: true }).waitFor();
+      await page.route(/\/public\/(?:practice-lists|learning-outlines)(?:\?|$)/, route =>
+        route.fulfill({ json: { items: [], topics: [], next: null } }));
+      for (const path of ["/", "/practice-lists", "/learning-outlines", "/starter-lists"]) {
+        await page.goto(baseURL + path);
+        const brand = await nav.getByRole("link", { name: "practice.", exact: true }).boundingBox();
+        const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
+        check(brand && heading && Math.abs(brand.x - heading.x) <= 1, path + " heading and brand do not align");
+      }
+      assert.equal(await nav.getByRole("link", { name: "Problems", exact: true }).getAttribute("aria-current"), "location");
+      await nav.getByRole("link", { name: "Problems", exact: true }).click();
+      await page.getByRole("link", { name: "Browse Starter Lists" }).waitFor();
+      assert.equal(await nav.getByRole("link", { name: "Problems", exact: true }).getAttribute("aria-current"), "page");
+      check(await nav.getByRole("link", { name: "Problems", exact: true }).evaluate(link =>
+        getComputedStyle(link).textDecorationLine.includes("underline")), "desktop active link has no underline");
+      await page.getByLabel("Topic", { exact: true }).fill("graphs");
+      await page.getByRole("button", { name: "Filter", exact: true }).click();
+      await page.getByText("No results match these filters.").waitFor();
+      await page.getByRole("link", { name: "Clear all filters" }).click();
+      await page.getByText("No practice lists have been shared yet.").waitFor();
+      await page.setViewportSize({ width: 320, height: 700 });
+      await nav.getByRole("button", { name: "Open navigation menu" }).click();
+      await nav.getByRole("link", { name: "Learning", exact: true }).click();
+      await page.getByRole("heading", { name: "Learning Outlines" }).waitFor();
+      await nav.getByRole("button", { name: "Open navigation menu" }).click();
+      assert.equal(await nav.getByRole("link", { name: "Learning", exact: true }).getAttribute("aria-current"), "page");
+      await noHorizontalOverflow(page, "mobile public catalog");
+      await noBrowserErrors(errors, "public navigation");
     } finally { await context.close(); }
   });
 
@@ -178,6 +221,9 @@ try {
       await noHorizontalOverflow(page, "authenticated mobile");
       await noBrowserErrors(errors, "authenticated");
       await page.screenshot({ path: captures + "/authenticated-mobile.png", fullPage: true });
+      await page.goto(baseURL + "/u/layout-test");
+      await guestNav.getByRole("link", { name: "Workspace", exact: true }).waitFor();
+      check(await guestNav.getByRole("link", { name: "Sign in", exact: true }).count() === 0, "public profile shows guest auth after sign-in");
     } finally { await context.close(); }
   });
 

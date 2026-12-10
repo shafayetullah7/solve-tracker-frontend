@@ -8,12 +8,12 @@ export default function PublicPracticeLists() {
   return <PublicPublicationCatalog
     title="Practice Lists"
     description="Explore problem lists shared by the Practice community."
-    emptyTitle="No practice lists found."
-    emptyHint="Try another topic or browse the starter lists curated by Practice."
+    emptyTitle="No practice lists have been shared yet."
+    emptyHint="Browse problem lists curated by Practice to get started."
     path={publicPracticeListsPath}
     detailPath={publicPracticeListPath}
     load={publicPracticeListsApi.catalog}
-    headerAction={<a class="ui-button" data-variant="secondary" href="/starter-lists">Starter Lists by Practice</a>}
+    starterLists
     summary={(item) => <Show when={item.description}><p class="text-muted">{item.description}</p></Show>}
     metadata={(item) => <>
       <span>{item.problemCount} {item.problemCount === 1 ? "problem" : "problems"}</span>
