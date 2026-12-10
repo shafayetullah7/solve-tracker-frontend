@@ -1,0 +1,24 @@
+import { For } from "solid-js";
+import { PublicPublicationCatalog } from "../../components/discover/PublicPublicationCatalog";
+import { publicLearningOutlinesApi } from "../../lib/api/modules/learning-outlines.api";
+import { publicLearningOutlinePath, publicLearningOutlinesPath } from "../../lib/discover/paths";
+
+export default function LearningOutlines() {
+  return <PublicPublicationCatalog
+    title="Learning Outlines"
+    description="See what people are learning and find a goal or milestone to try yourself."
+    emptyTitle="No learning outlines found."
+    emptyHint="Try another topic or clear your filters."
+    path={publicLearningOutlinesPath}
+    detailPath={publicLearningOutlinePath}
+    load={publicLearningOutlinesApi.catalog}
+    summary={(item) => (
+      <div class="space-y-2">
+        <p class="break-words text-muted">{item.goal}</p>
+        <ol class="list-decimal space-y-1 pl-5 text-sm text-muted" aria-label="Milestone preview">
+          <For each={item.milestonePreview}>{(milestone) => <li class="break-words">{milestone}</li>}</For>
+        </ol>
+      </div>
+    )}
+  />;
+}

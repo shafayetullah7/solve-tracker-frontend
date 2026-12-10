@@ -106,6 +106,9 @@ jobs:
           repository: shafayetullah7/solve-tracker-backend
           ref: >-
             ${{ inputs.backend_ref ||
+            (github.base_ref == 'dev' && github.head_ref == 'feat/public-learning-outlines' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            '2f8f6d8e5c2402ae74fb704a7c2a1e51f80e3ff4') ||
             (github.base_ref == 'dev' && github.head_ref == 'feat/public-practice-lists' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
             'e969aaedae62c89324031c06145d486b00edfdee') ||
@@ -207,6 +210,9 @@ jobs:
           repository: shafayetullah7/solve-tracker-backend
           ref: >-
             ${{ inputs.backend_ref ||
+            (github.base_ref == 'dev' && github.head_ref == 'feat/public-learning-outlines' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            '2f8f6d8e5c2402ae74fb704a7c2a1e51f80e3ff4') ||
             (github.base_ref == 'dev' && github.head_ref == 'feat/public-practice-lists' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
             'e969aaedae62c89324031c06145d486b00edfdee') ||
