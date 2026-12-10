@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, Match, Switch } from "solid-js";
-import { FormAlert } from "../../../../components/ui/FormAlert";
+import { WorkspaceContentState } from "../../../../components/app/WorkspaceContentState";
+import { Button } from "../../../../components/ui/Button";
 import { LoadingPlaceholder } from "../../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../../lib/auth/context";
 import { createDiscoverApi } from "../../../../lib/api/modules/discover.api";
@@ -14,10 +15,11 @@ export default function DiscoverTopicsDirectoryPage() {
     Awaited<ReturnType<ReturnType<typeof createDiscoverApi>["topicsDirectory"]>> | undefined
   >();
   const [error, setError] = createSignal<string | undefined>();
+  const [retry, setRetry] = createSignal(0);
 
   createEffect(
-    () => auth.status(),
-    (s) => {
+    () => [auth.status(), retry()] as const,
+    ([s]) => {
       if (s !== "authenticated") return;
       setStatus("loading");
       void api
@@ -40,7 +42,12 @@ export default function DiscoverTopicsDirectoryPage() {
         <LoadingPlaceholder lines={8} />
       </Match>
       <Match when={status() === "error"}>
-        <FormAlert variant="error">{error()}</FormAlert>
+        <WorkspaceContentState
+          kind="error"
+          title="Could not load topics"
+          description={error()}
+          actions={<Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>Try again</Button>}
+        />
       </Match>
       <Match when={status() === "ready"}>
         <div class="flex flex-col gap-8">
@@ -49,7 +56,9 @@ export default function DiscoverTopicsDirectoryPage() {
               Your topics
             </h2>
             <ul class="flex flex-col gap-2">
-              <For each={data()?.yourTopics ?? []}>
+              <For each={data()?.yourTopics ?? []} fallback={
+                <li><WorkspaceContentState title="No topics in your library yet" /></li>
+              }>
                 {(row) => (
                   <li>
                     <a
@@ -71,7 +80,9 @@ export default function DiscoverTopicsDirectoryPage() {
               Popular topics
             </h2>
             <ul class="flex flex-col gap-2">
-              <For each={data()?.popularTopics ?? []}>
+              <For each={data()?.popularTopics ?? []} fallback={
+                <li><WorkspaceContentState title="No popular topics yet" /></li>
+              }>
                 {(row) => (
                   <li>
                     <a

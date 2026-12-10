@@ -65,7 +65,15 @@ await check("login and register render Google sign-in", async () => {
 });
 
 await check("protected HTML is a session-neutral loading shell", async () => {
-  for (const path of ["/app", "/app/discover", "/account"]) {
+  for (const path of [
+    "/app",
+    "/app/discover",
+    "/account",
+    "/app/problems",
+    "/app/problems/new",
+    "/app/problems/00000000-0000-4000-8000-000000000001",
+    "/app/problems/00000000-0000-4000-8000-000000000001/edit",
+  ]) {
     const res = await fetch(`${base}${path}`, { redirect: "manual" });
     const html = await res.text();
     if (res.status !== 200 || res.headers.get("location")) {

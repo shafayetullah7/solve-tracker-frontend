@@ -5,7 +5,8 @@ import { DiscoverPatternCard } from "../../../../components/discover/DiscoverPat
 import { DiscoverPersonCard } from "../../../../components/discover/DiscoverPersonCard";
 import { DiscoverTopicHubHeader } from "../../../../components/discover/DiscoverTopicHubHeader";
 import { DiscoverCommonProblemRow } from "../../../../components/discover/DiscoverCommonProblemRow";
-import { FormAlert } from "../../../../components/ui/FormAlert";
+import { WorkspaceContentState } from "../../../../components/app/WorkspaceContentState";
+import { discoverTopicsPath } from "../../../../lib/discover/paths";
 import { LoadingPlaceholder } from "../../../../components/ui/LoadingPlaceholder";
 import { useAuth } from "../../../../lib/auth/context";
 import {
@@ -49,7 +50,12 @@ export default function DiscoverTopicHubPage() {
         <LoadingPlaceholder lines={10} />
       </Match>
       <Match when={hubStatus() === "error"}>
-        <FormAlert variant="error">{error()}</FormAlert>
+        <WorkspaceContentState
+          kind="error"
+          title="Could not load this topic"
+          description={error()}
+          actions={<a class="ui-button" data-variant="secondary" href={discoverTopicsPath()}>Back to topics</a>}
+        />
       </Match>
       <Match when={hubStatus() === "ready" && hub()}>
         {(payload) => (

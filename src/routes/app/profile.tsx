@@ -14,6 +14,7 @@ import { ProfileAccountPanel } from "../../components/profile/ProfileAccountPane
 import { ProfileDeleteAccountDialog } from "../../components/profile/ProfileDeleteAccountDialog";
 import { ProfileEducationSection } from "../../components/profile/ProfileEducationSection";
 import { ProfileEntryEditorDialog } from "../../components/profile/ProfileEntryEditorDialog";
+import { WorkspaceContentState } from "../../components/app/WorkspaceContentState";
 import { ProfilePageHeader } from "../../components/profile/ProfilePageHeader";
 import { ProfileConnectedAccountsPanel } from "../../components/profile/ProfileConnectedAccountsPanel";
 import { ProfilePasswordEditorDialog } from "../../components/profile/ProfilePasswordEditorDialog";
@@ -76,10 +77,6 @@ function ProfileSectionSkeleton() {
 function ProfilePageSkeleton() {
   return (
     <div class="space-y-8" role="status" aria-label="Loading">
-      <div class="space-y-2">
-        <div class={`h-9 w-44 ${pulse}`} />
-        <div class={`h-5 w-full max-w-xl ${pulse}`} />
-      </div>
       <section class={panel}>
         <div class="mb-5 space-y-2">
           <div class={`h-5 w-32 ${pulse}`} />
@@ -445,20 +442,20 @@ export default function ProfilePage() {
   return (
     <AppPageContainer layout="wide">
       <Title>Profile — Practice</Title>
+      <ProfilePageHeader />
       <Show when={loadPending()}>
         <ProfilePageSkeleton />
       </Show>
-      <Show when={!loadPending()}>
-        <ProfilePageHeader />
-      </Show>
-      <Show when={loadError()}>
-        <FormAlert class="mt-6" variant="error">
-          {loadError()}
-        </FormAlert>
-        <Button class="mt-3" variant="secondary" onClick={() => void refreshProfile()}>Try again</Button>
+      <Show when={!loadPending() && loadError()}>
+        <WorkspaceContentState
+          kind="error"
+          title="Could not load your profile"
+          description={loadError()}
+          actions={<Button variant="secondary" onClick={() => void refreshProfile()}>Try again</Button>}
+        />
       </Show>
       <Show when={!loadPending() && !loadError()}>
-        <div class="mt-8 grid min-w-0 gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start">
+        <div class="grid min-w-0 gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start">
           <nav aria-label="Profile sections" class="settings-nav">
             <a href="#profile-identity">Identity</a>
             <a href="#profile-privacy">Privacy &amp; sharing</a>

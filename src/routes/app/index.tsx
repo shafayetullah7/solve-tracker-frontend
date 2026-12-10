@@ -4,6 +4,7 @@ import { DashboardActivitySection } from "../../components/dashboard/DashboardAc
 import { DashboardContinueLearningSection } from "../../components/dashboard/DashboardContinueLearningSection";
 import { DashboardContinuePracticeSection } from "../../components/dashboard/DashboardContinuePracticeSection";
 import { LearningWelcomeBanner } from "../../components/dashboard/LearningWelcomeBanner";
+import { WorkspaceContentState } from "../../components/app/WorkspaceContentState";
 import { DashboardPageHeader } from "../../components/dashboard/DashboardPageHeader";
 import { DashboardPlatformGrid } from "../../components/dashboard/DashboardPlatformGrid";
 import { DashboardQueueGrid } from "../../components/dashboard/DashboardQueueGrid";
@@ -192,20 +193,13 @@ export default function DashboardPage() {
   return (
     <AppPageContainer layout="wide">
       <Title>Dashboard — Practice</Title>
+      <DashboardPageHeader platforms={summaryStatus() === "ready" ? platforms() : undefined} />
 
       <Show
         when={auth.status() === "authenticated"}
-        fallback={
-          <div class="mt-8">
-            <LoadingPlaceholder variant="block" />
-          </div>
-        }
+        fallback={<LoadingPlaceholder variant="block" />}
       >
         <div class="space-y-8 lg:space-y-10">
-          <DashboardPageHeader
-            platforms={summaryStatus() === "ready" ? platforms() : undefined}
-          />
-
           <LearningWelcomeBanner authStatus={() => auth.status()} />
 
           <section aria-labelledby="dashboard-continue-work" class="space-y-4">
@@ -260,12 +254,12 @@ export default function DashboardPage() {
               <LoadingPlaceholder variant="block" />
             </Match>
             <Match when={summaryStatus() === "error"}>
-              <div class="space-y-4" role="status">
-                <p class="text-muted">{summaryError()}</p>
-                <Button variant="secondary" onClick={() => void loadSummaries()}>
-                  Try again
-                </Button>
-              </div>
+              <WorkspaceContentState
+                kind="error"
+                title="Could not load problem progress"
+                description={summaryError()}
+                actions={<Button variant="secondary" onClick={() => void loadSummaries()}>Try again</Button>}
+              />
             </Match>
           </Switch>
           </section>
@@ -321,10 +315,11 @@ export default function DashboardPage() {
                 </div>
               </Match>
               <Match when={summaryStatus() === "error"}>
-                <div role="alert" class="space-y-3 rounded-panel border border-line bg-surface p-5">
-                  <p class="text-sm text-muted">{summaryError() ?? "Could not load practice insights."}</p>
-                  <Button variant="secondary" onClick={() => void loadSummaries()}>Try again</Button>
-                </div>
+                <WorkspaceContentState
+                  kind="error"
+                  title="Could not load practice insights"
+                  actions={<Button variant="secondary" onClick={() => void loadSummaries()}>Try again</Button>}
+                />
               </Match>
               <Match when={summaryStatus() === "ready"}>
                 <div class="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
