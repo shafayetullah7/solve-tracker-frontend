@@ -1,29 +1,29 @@
 import { Title, Meta } from "@solidjs/meta";
 import { useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
-import { AppPageContainer } from "../../../components/app/AppPageContainer";
-import { DashboardActivitySection } from "../../../components/dashboard/DashboardActivitySection";
-import { DashboardPlatformGrid } from "../../../components/dashboard/DashboardPlatformGrid";
-import { DashboardStatsStrip } from "../../../components/dashboard/DashboardStatsStrip";
-import { PeopleProfileHeader } from "../../../components/people/PeopleProfileHeader";
-import { PeoplePublicListCards } from "../../../components/people/PeoplePublicListCards";
-import { PeopleTopicBoard } from "../../../components/people/PeopleTopicBoard";
-import { PeopleUnavailable } from "../../../components/people/PeopleUnavailable";
-import { PeopleViewAsBanner } from "../../../components/people/PeopleViewAsBanner";
-import { FormAlert } from "../../../components/ui/FormAlert";
-import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
-import { useAuth } from "../../../lib/auth/context";
-import { formatHandleLabel } from "../../../lib/auth/user-handle";
+import { AppPageContainer } from "../../../../components/app/AppPageContainer";
+import { DashboardActivitySection } from "../../../../components/dashboard/DashboardActivitySection";
+import { DashboardPlatformGrid } from "../../../../components/dashboard/DashboardPlatformGrid";
+import { DashboardStatsStrip } from "../../../../components/dashboard/DashboardStatsStrip";
+import { PeopleProfileHeader } from "../../../../components/people/PeopleProfileHeader";
+import { PeoplePublicListCards } from "../../../../components/people/PeoplePublicListCards";
+import { PeopleTopicBoard } from "../../../../components/people/PeopleTopicBoard";
+import { PeopleUnavailable } from "../../../../components/people/PeopleUnavailable";
+import { PeopleViewAsBanner } from "../../../../components/people/PeopleViewAsBanner";
+import { FormAlert } from "../../../../components/ui/FormAlert";
+import { LoadingPlaceholder } from "../../../../components/ui/LoadingPlaceholder";
+import { useAuth } from "../../../../lib/auth/context";
+import { formatHandleLabel } from "../../../../lib/auth/user-handle";
 import {
   createPeopleApi,
   type PeopleTopicBoardRow,
   type PersonHeader,
   type PeopleActivityResponse,
-} from "../../../lib/api/modules/people.api";
-import { DiscoverSimilarRail } from "../../../components/discover/DiscoverSimilarRail";
-import { PeopleSafetyMenu } from "../../../components/people/PeopleSafetyMenu";
-import { createDiscoverApi } from "../../../lib/api/modules/discover.api";
-import { trackDiscoverEvent } from "../../../lib/discover/track";
+} from "../../../../lib/api/modules/people.api";
+import { DiscoverSimilarRail } from "../../../../components/discover/DiscoverSimilarRail";
+import { PeopleSafetyMenu } from "../../../../components/people/PeopleSafetyMenu";
+import { createDiscoverApi } from "../../../../lib/api/modules/discover.api";
+import { trackDiscoverEvent } from "../../../../lib/discover/track";
 
 const ACTIVITY_WEEKS = 12;
 
