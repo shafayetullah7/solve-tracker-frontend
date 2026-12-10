@@ -3,6 +3,8 @@ name: Learning experience frontend QA
 on:
   push:
     branches: [main, design/phase-5-final-polish]
+  pull_request:
+    branches: [dev]
   workflow_dispatch:
     inputs:
       backend_ref:
@@ -130,7 +132,7 @@ jobs:
         env:
           API_TYPES_OUTPUT: ${{ github.workspace }}/src/lib/api/generated/backend.d.ts
         run: pnpm --dir backend api:types:check
-      - name: Exercise live learning workflows through same-origin frontend
+      - name: Exercise live Learning workflows with the direct backend API
         run: node scripts/test-learning-live-acceptance.mjs
 
   browser-acceptance:

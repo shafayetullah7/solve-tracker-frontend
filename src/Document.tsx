@@ -14,8 +14,8 @@ export default function Document(props: ParentProps) {
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/favicon.ico?v=practice" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
         <meta name="theme-color" content="#11665a" />
         <title>Practice</title>
         <script src="/appearance-init.js" nonce={scriptNonce} />

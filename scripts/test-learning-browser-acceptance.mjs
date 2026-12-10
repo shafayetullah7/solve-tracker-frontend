@@ -161,7 +161,11 @@ async function run() {
   await register(ownerEmail);
   await register(strangerEmail);
 
-  browser = await chromium.launch({ channel: "chrome", headless: true });
+  const executablePath = process.env.CHROME_EXECUTABLE_PATH;
+  browser = await chromium.launch({
+    headless: true,
+    ...(executablePath ? { executablePath } : { channel: "chrome" }),
+  });
   context = await browser.newContext({ viewport: { width: 1440, height: 900 },
     acceptDownloads: true, reducedMotion: "reduce" });
   await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
@@ -175,7 +179,27 @@ async function run() {
     if (message.type() === "error")
       browserConsoleErrors.push(message.text().slice(0, 1500));
   });
-  await check("verification page requires explicit user confirmation", async () => {
+  await check("anonymous learning route redirects to login in the browser", async () => {
+    const learningPath = "/app/learning";
+    await page.goto(base + learningPath);
+    await page.waitForURL(url => url.pathname === "/login" &&
+      url.searchParams.get("next") === learningPath);
+    await page.getByRole("button", { name: "Sign in" }).waitFor();
+  }, true);
+  await check("sign-in shows inline validation and preserves credential errors", async () => {
+    const submit = page.getByRole("button", { name: "Sign in", exact: true });
+    await submit.click();
+    await page.getByText("Invalid email", { exact: true }).waitFor();
+    await page.getByText("Password is required.", { exact: true }).waitFor();
+    assert.equal(await page.getByText("Please fix the highlighted fields.", { exact: true }).count(), 0);
+
+    await page.locator("#login-email").fill(ownerEmail);
+    await page.locator("#login-password").fill("Incorrect password");
+    await submit.click();
+    await page.getByText("Invalid email or password.", { exact: true }).waitFor();
+  }, true);
+
+  await check("new registration verifies automatically without signing in", async () => {
     const pending = await register(`browser-proof-${randomUUID()}@example.test`, false);
     const [, cookieValue] = pending.cookie.split("=");
     assert.ok(cookieValue);
@@ -183,17 +207,49 @@ async function run() {
       name: "practice_pending_registration", value: cookieValue,
       url: apiBase, httpOnly: true, sameSite: "Lax",
     }]);
-    await page.goto(base + "/verify-email?registrationId=" + pending.registrationId +
-      "#token=" + pending.token + "&purpose=registration");
-    await page.getByRole("button", { name: "Confirm email" }).waitFor();
-    // Merely opening the email URL must not activate the account.
-    const before = await page.context().request.post(apiBase + "/auth/login", {
-      headers: { Origin: base, "X-Requested-With": "practice" },
-      data: { email: pending.email, password },
+    const verifyUrl = base + "/verify-email?registrationId=" + pending.registrationId;
+    await page.goto(verifyUrl);
+    await page.getByRole("heading", { name: "Check your inbox" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Confirm email" }).count(), 0);
+
+    const trySignIn = () => fetch(apiBase + "/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: base, "X-Requested-With": "practice" },
+      body: JSON.stringify({ email: pending.email, password }),
     });
-    assert.equal(before.status(), 401);
-    await page.getByRole("button", { name: "Confirm email" }).click();
-    await page.getByText(/Email verified successfully/).waitFor();
+    assert.equal((await trySignIn()).status, 401);
+    await page.goto(verifyUrl + "#token=" + pending.token + "&purpose=registration");
+    await page.getByRole("heading", { name: "Email verified" }).waitFor();
+    assert.equal(new URL(page.url()).hash, "");
+    const session = await context.request.get(apiBase + "/auth/session", { headers: { Origin: base } });
+    assert.equal(session.status(), 401, "verify-email must not create a login session");
+    await page.reload();
+    await page.getByRole("link", { name: "Continue to sign in" }).waitFor();
+    assert.equal((await trySignIn()).status, 200);
+  }, true);
+
+  await check("existing accounts still require manual confirmation", async () => {
+    const verifyPath = "/auth/verify-existing-email";
+    let requests = 0;
+    function observe(request) {
+      if (request.method() === "POST" && new URL(request.url()).pathname === verifyPath) requests++;
+    }
+    page.on("request", observe);
+    try {
+      const url = base + "/verify-email?registrationId=" + randomUUID() +
+        "#token=" + "A".repeat(43) + "&purpose=legacy";
+      await page.goto(url);
+      const confirm = page.getByRole("button", { name: "Confirm email" });
+      await confirm.waitFor();
+      assert.equal(requests, 0);
+      const verification = page.waitForResponse(response => response.request().method() === "POST" &&
+        new URL(response.url()).pathname === verifyPath);
+      await confirm.click();
+      assert.equal((await verification).status(), 401, "legacy verification requires a session");
+      assert.equal(requests, 1);
+    } finally {
+      page.off("request", observe);
+    }
   }, true);
 
   let guideId;
@@ -239,7 +295,8 @@ async function run() {
 
   await check("lesson authoring autosaves and survives browser reload", async () => {
     await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
-    await page.getByRole("button", { name: "+ text" }).click();
+    await page.locator("summary").filter({ hasText: "Add block" }).click();
+    await page.getByRole("button", { name: "+ text", exact: true }).click();
     await page.getByRole("textbox", { name: "Reading text", exact: true }).fill("Borrowing is checked at compile time.");
     await eventually(async () => {
       const row = await jsonApi(page, `/learning/guides/${guideId}/nodes/${nodeId}/content`);
@@ -252,7 +309,8 @@ async function run() {
 
   await check("coding problem reference saves through the lesson editor", async () => {
     await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
-    await page.getByRole("button", { name: "+ problem" }).click();
+    await page.locator("summary").filter({ hasText: "Add block" }).click();
+    await page.getByRole("button", { name: "+ problem", exact: true }).click();
     await page.getByLabel("Problem URL", { exact: true })
       .fill("https://codeforces.com/problemset/problem/4/A");
     await eventually(async () => {
@@ -433,7 +491,8 @@ async function run() {
     await page.getByLabel("Assessment title").fill("Rust basics");
     await page.getByRole("button", { name: "Create assessment" }).click();
     await page.waitForURL(/\/assessments\/[0-9a-f-]{36}\/author$/);
-    await page.getByRole("button", { name: "+ True / false" }).click();
+    await page.locator("summary").filter({ hasText: "Add question" }).click();
+    await page.getByRole("button", { name: "+ True / false", exact: true }).click();
     await page.getByLabel("Question prompt").fill("Rust borrowing is checked at compile time.");
     await page.getByRole("button", { name: "Save draft questions" }).click();
     await eventually(async () => await page.getByRole("button", { name: "Publish assessment" }).isEnabled(),
@@ -566,8 +625,22 @@ async function run() {
       "dark", "keyboard appearance change was not persisted");
   });
 
-  await check("mobile viewport has usable guide and authoring pages", async () => {
+  await check("mobile viewport has usable navigation, guides, and authoring pages", async () => {
+    const drawerToggle = page.getByRole("button", { name: "Open navigation menu" });
+    const sidebarToggle = page.locator('button[aria-controls="workspace-desktop-sidebar"]');
+    await page.setViewportSize({ width: 768, height: 844 });
+    await page.goto(base + "/app");
+    await sidebarToggle.waitFor();
+    assert.equal(await drawerToggle.isVisible(), false, "mobile drawer toggle is hidden on desktop");
+
     await page.setViewportSize({ width: 390, height: 844 });
+    await drawerToggle.waitFor();
+    assert.equal(await sidebarToggle.isVisible(), false, "desktop sidebar toggle is hidden on mobile");
+    await drawerToggle.click();
+    const drawer = page.getByRole("dialog", { name: "Navigation menu" });
+    await drawer.waitFor();
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "hidden" });
     await page.goto(base + `/app/learning/${guideId}`);
     await page.getByRole("heading", { name: "Browser acceptance Rust foundations" }).waitFor();
     await noOverflow(page);
