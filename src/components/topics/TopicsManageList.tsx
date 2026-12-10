@@ -53,42 +53,43 @@ export function TopicsManageList(props: TopicsManageListProps) {
               when={props.editingId === catalog.id}
               fallback={
                 <div class="flex flex-col gap-2">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                  <TopicProgressRow
-                    row={row}
-                    progressUnavailable={props.progressUnavailable}
-                  />
-                  <div class="flex shrink-0 flex-wrap items-center gap-2">
-                    <Show when={props.shareControl}>
-                      {props.shareControl!(catalog)}
-                    </Show>
-                    <Button variant="ghost" onClick={() => props.onStartRename(catalog)}>
-                      Rename
-                    </Button>
-                    <details class="relative" onKeyDown={(event) => {
-                      if (event.key !== "Escape" || !event.currentTarget.open) return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      event.currentTarget.open = false;
-                      event.currentTarget.querySelector("summary")?.focus();
-                    }}>
-                      <summary class="ui-button inline-flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden" data-variant="ghost" aria-label={`More actions for ${catalog.name}`}>
-                        More <span aria-hidden="true">▾</span>
-                      </summary>
-                      <div class="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-control border border-line bg-surface p-1 shadow-panel">
-                        <button type="button" class="min-h-11 w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-label={`Delete ${catalog.name}`} onClick={(event) => {
-                          const disclosure = event.currentTarget.closest("details");
-                  disclosure?.removeAttribute("open");
-                  disclosure?.querySelector("summary")?.focus();
-                          props.onOpenDelete(catalog);
-                        }}>
-                          Delete
-                        </button>
-                      </div>
-                    </details>
+                  <div class="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start">
+                    <TopicProgressRow
+                      row={row}
+                      progressUnavailable={props.progressUnavailable}
+                      class="lg:min-w-36"
+                    />
+                    <div class="relative flex max-w-full flex-wrap items-center gap-2">
+                      <Show when={props.shareControl}>
+                        {props.shareControl!(catalog)}
+                      </Show>
+                      <details onKeyDown={(event) => {
+                        if (event.key !== "Escape" || !event.currentTarget.open) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        event.currentTarget.open = false;
+                        event.currentTarget.querySelector("summary")?.focus();
+                      }}>
+                        <summary class="ui-button inline-flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden" data-variant="ghost" aria-label={`More actions for ${catalog.name}`}>
+                          More <span aria-hidden="true">▾</span>
+                        </summary>
+                        <div class="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-control border border-line bg-surface p-1 shadow-panel">
+                          <button type="button" class="min-h-11 w-full rounded-control px-3 py-2 text-left text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => props.onStartRename(catalog)}>
+                            Rename
+                          </button>
+                          <button type="button" class="min-h-11 w-full rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-label={`Delete ${catalog.name}`} onClick={(event) => {
+                            const disclosure = event.currentTarget.closest("details");
+                            disclosure?.removeAttribute("open");
+                            disclosure?.querySelector("summary")?.focus();
+                            props.onOpenDelete(catalog);
+                          }}>
+                            Delete
+                          </button>
+                        </div>
+                      </details>
+                    </div>
                   </div>
-                </div>
-                <Show when={props.rowFooter}>{props.rowFooter!(catalog)}</Show>
+                  <Show when={props.rowFooter}>{props.rowFooter!(catalog)}</Show>
                 </div>
               }
             >

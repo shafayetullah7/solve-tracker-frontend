@@ -63,8 +63,8 @@ function AppRouterContent(props: ParentProps) {
     /^\/(?:starter-lists|practice-lists|learning-outlines)(?:\/|$)/.test(location.pathname) ||
     ((auth.status() === "anonymous" || auth.status() === "unavailable") &&
       !isAuthSurfacePath(location.pathname));
-  /** Full viewport lock is for auth surfaces and `/app` only — guest nav + `h-dvh` clips the landing. */
-  const lockViewportHeight = () => !showGuestNav();
+  const lockViewportHeight = () =>
+    !showGuestNav() && /^\/app(?:\/|$)/.test(location.pathname);
   return (
     <div class="flex min-h-0 flex-1 flex-col">
       <Title>Practice</Title>

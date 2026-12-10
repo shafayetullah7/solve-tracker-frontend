@@ -492,7 +492,7 @@ export default function TopicsIndex() {
                 onRenameSave={(topicId, formEl) => void onRenameSave(topicId, formEl)}
                 onOpenDelete={openDelete}
                 shareControl={(topic) => (
-                  <div class="flex flex-wrap items-center gap-2">
+                  <>
                     <TopicShareControl
                       topicId={topic.id}
                       name={topic.name}
@@ -504,7 +504,7 @@ export default function TopicsIndex() {
                     <Button variant="secondary" onClick={() => setPublicationTopicId(topic.id)}>
                       Manage practice list
                     </Button>
-                  </div>
+                  </>
                 )}
                 rowFooter={(topic) => {
                   const hint = createMemo(() => topicHints().get(topic.id));
