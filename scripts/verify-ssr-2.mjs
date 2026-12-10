@@ -95,6 +95,18 @@ await check("public and workspace people pages resolve on direct visits", async 
   }
 });
 
+await check("public Discover pages load without a session and stay noindex", async () => {
+  for (const path of ["/discover", "/discover/lists/binary-search"]) {
+    const res = await fetch(`${base}${path}`, { redirect: "manual" });
+    const html = await res.text();
+    if (res.status !== 200 || res.headers.get("x-robots-tag") !== "noindex") {
+      throw new Error(`expected public non-indexable HTML for ${path}, got HTTP ${res.status}`);
+    }
+    if (html.includes(BOOTSTRAP_ID)) throw new Error(`auth bootstrap leaked in ${path}`);
+    assertNoSecretsInHtml(html);
+  }
+});
+
 await check("anonymous GET / includes landing meta description", async () => {
   const res = await fetch(`${base}/`, { redirect: "manual" });
   const html = await res.text();

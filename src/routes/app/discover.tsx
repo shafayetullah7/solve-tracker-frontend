@@ -49,7 +49,10 @@ export default function DiscoverLayout(props: ParentProps) {
       <Title>{discoverCopy("discover.pageTitle")}</Title>
       <div class="mb-8 flex flex-col gap-5">
         <WorkspacePageHeader eyebrow="Explore" title={discoverCopy("discover.pageTitle")} description={discoverCopy("discover.pageSubtitle")} actions={<DiscoverSearch />} />
-        <div class="border-b border-line pb-3"><DiscoverSubNav /></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+          <DiscoverSubNav />
+          <a class="ui-button" data-variant="secondary" href="/discover">Browse starter lists</a>
+        </div>
       </div>
       <Show when={privateViewer()}>
         <div class="mb-6">

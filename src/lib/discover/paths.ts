@@ -17,3 +17,6 @@ export function discoverPeoplePath(query?: string): string {
 export function discoverTopicsPath(): string {
   return `${DISCOVER_ROOT}/topics`;
 }
+export function publicStarterListPath(slug: string): string {
+  return `/discover/lists/${encodeURIComponent(slug)}`;
+}

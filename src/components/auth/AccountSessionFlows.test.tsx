@@ -1,3 +1,4 @@
+import { rememberRegistrationReturn } from "../../lib/auth/registration-return";
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, expect, test, vi } from "vitest";
 import type { AuthStatus } from "../../lib/auth/context";
@@ -37,6 +38,7 @@ vi.mock("@solidjs/router", async (importOriginal) => ({
 afterEach(() => {
   cleanup();
   window.history.replaceState({}, "", "/");
+  localStorage.clear();
   vi.clearAllMocks();
 });
 
@@ -134,6 +136,20 @@ test("new registration verification stays automatic and leads signed-out users t
   expect(await screen.findByRole("link", { name: "Continue to sign in" })).toHaveAttribute("href", "/login");
   expect(mocks.auth.authApi.verifyEmail).toHaveBeenCalledWith("new", "proof");
   expect(mocks.auth.authApi.verifyExistingEmail).not.toHaveBeenCalled();
+});
+
+test("registration verified in a new tab keeps the public starter list destination", async () => {
+  const next = "/discover/lists/binary-search";
+  rememberRegistrationReturn("pending-discover", next);
+  window.history.replaceState(
+    {}, "", "/verify-email?registrationId=pending-discover#token=proof&purpose=registration",
+  );
+  mocks.auth.status.mockReturnValue("anonymous");
+  mocks.auth.authApi.verifyEmail.mockResolvedValue(undefined);
+  render(() => <VerifyEmail />);
+
+  const href = (await screen.findByRole("link", { name: "Continue to sign in" })).getAttribute("href")!;
+  expect(new URL(href, window.location.origin).searchParams.get("next")).toBe(next);
 });
 
 test.each(["/app/u/ada", "/app/u/ada/topics/topic-1"])(
