@@ -197,24 +197,27 @@ function PublicationEditorView(props: ViewProps) {
           <h2 class="text-lg font-semibold">Public guide details</h2>
           <p class="text-sm text-muted">Readers can open every lesson, including published assessment questions. Your notes, progress, submissions, and answer keys stay private.</p>
           <fieldset class="min-w-0 space-y-4" disabled={busy()}>
-            <label class="block space-y-1">
-              <span class="block font-medium">Title (required)</span>
-              <input class="ui-field w-full" required maxlength={200} value={title()}
+            <div class="space-y-1">
+              <label for="publication-title" class="block font-medium">Title (required)</label>
+              <input id="publication-title" aria-describedby="publication-title-hint" class="ui-field w-full"
+                required maxlength={200} value={title()}
                 onInput={(event) => { setTitle(event.currentTarget.value); setPreview(undefined); }} />
-              <span class="block text-sm text-muted">The name readers see when they open the guide.</span>
-            </label>
-            <label class="block space-y-1">
-              <span class="block font-medium">Topic (required)</span>
-              <input class="ui-field w-full" required maxlength={80} value={topic()}
+              <p id="publication-title-hint" class="text-sm text-muted">The name readers see when they open the guide.</p>
+            </div>
+            <div class="space-y-1">
+              <label for="publication-topic" class="block font-medium">Topic (required)</label>
+              <input id="publication-topic" aria-describedby="publication-topic-hint" class="ui-field w-full"
+                required maxlength={80} value={topic()}
                 onInput={(event) => { setTopic(event.currentTarget.value); setPreview(undefined); }} placeholder="For example, Embedded Rust" />
-              <span class="block text-sm text-muted">The subject readers can use to find the guide.</span>
-            </label>
-            <label class="block space-y-1">
-              <span class="block font-medium">Description (optional)</span>
-              <textarea class="ui-field min-h-24 w-full" maxlength={2000} value={description()}
+              <p id="publication-topic-hint" class="text-sm text-muted">The subject readers can use to find the guide.</p>
+            </div>
+            <div class="space-y-1">
+              <label for="publication-description" class="block font-medium">Description (optional)</label>
+              <textarea id="publication-description" aria-describedby="publication-description-hint" class="ui-field min-h-24 w-full"
+                maxlength={2000} value={description()}
                 onInput={(event) => { setDescription(event.currentTarget.value); setPreview(undefined); }} />
-              <span class="block text-sm text-muted">Describe what readers will learn and any prerequisites.</span>
-            </label>
+              <p id="publication-description-hint" class="text-sm text-muted">Describe what readers will learn and any prerequisites.</p>
+            </div>
             <Button type="submit" disabled={!title().trim() || !topic().trim()}>Preview full guide</Button>
           </fieldset>
         </form>

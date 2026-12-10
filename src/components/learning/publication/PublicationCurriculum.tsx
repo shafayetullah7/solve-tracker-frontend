@@ -20,7 +20,7 @@ export function PublicationCurriculum(props: Props) {
     return grouped;
   });
 
-  function Branch(propsBranch: { parent: string | null }) {
+  function Branch(propsBranch: { parent: string | null; depth: number }) {
     return (
       <ul class="space-y-2">
         <For each={children().get(propsBranch.parent)}>{(node) => {
@@ -36,12 +36,12 @@ export function PublicationCurriculum(props: Props) {
               <Show when={children().has(node.id)} fallback={select()}>
                 <details>
                   <summary class="cursor-pointer break-words rounded-control px-2 py-1.5 text-sm font-medium hover:bg-surface-muted">{node.title}</summary>
-                  <div class="ml-2 border-l border-line pl-2">
+                  <div class={propsBranch.depth < 5 ? "ml-2 border-l border-line pl-2" : "border-l border-line"}>
                     <button type="button" aria-current={props.selected === node.id ? "true" : undefined}
                       disabled={props.busy} onClick={() => props.onSelect(node.id)}
                       class="rounded-control px-2 py-1.5 text-sm text-brand hover:underline"
                       aria-label={`Read section: ${node.title}`}>Read section</button>
-                    <Branch parent={node.id} />
+                    <Branch parent={node.id} depth={propsBranch.depth + 1} />
                   </div>
                 </details>
               </Show>
@@ -55,7 +55,7 @@ export function PublicationCurriculum(props: Props) {
   return (
     <nav class="min-w-0 rounded-panel border border-line bg-surface p-4" aria-label="Preview curriculum">
       <h2 class="mb-3 font-semibold">Curriculum</h2>
-      <Branch parent={null} />
+      <Branch parent={null} depth={0} />
     </nav>
   );
 }
