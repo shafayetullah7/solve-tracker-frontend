@@ -4,6 +4,7 @@ import { createLearningAssessmentsApi, type AttemptResponse } from "../../../lib
 import type { ApiClient } from "../../../lib/api/client";
 import { learningGuidePath, learningStudyPath } from "../../../lib/learning/paths";
 import { Button } from "../../ui/Button";
+import { LearningPageHeader } from "../LearningPageHeader";
 import { FormAlert } from "../../ui/FormAlert";
 import { ProgressBar } from "../../ui/ProgressBar";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
@@ -62,6 +63,8 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   const [confirmOpen, setConfirmOpen] = createSignal(false);
   const [review, setReview] = createSignal(false);
   const [mobileNavigator, setMobileNavigator] = createSignal(false);
+  let navigatorToggle: HTMLButtonElement | undefined;
+  let questionHeading: HTMLHeadingElement | undefined;
   let alive = true;
   let controller: AbortController | undefined;
   let answerOperation: { key: string; id: string } | undefined;
@@ -172,6 +175,7 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     setActiveIndex(index);
     loadDraft(attempt()!, index);
     setMobileNavigator(false);
+    queueMicrotask(() => questionHeading?.focus());
   }
 
   async function reviewSubmission() {
@@ -217,10 +221,8 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
 
   return (
     <div class="assessment-workspace">
-      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
-        <div><p class="text-xs font-semibold uppercase tracking-widest text-muted">Learning · Knowledge check</p><h1 class="mt-2 text-3xl font-semibold tracking-tight">{finalized() ? "Assessment results" : "Assessment"}</h1></div>
-        <a class="ui-button" data-variant="ghost" href={backHref()}>Return to guide</a>
-      </header>
+      <LearningPageHeader eyebrow="Learning · Knowledge check" title={finalized() ? "Assessment results" : "Assessment"}
+        backHref={backHref()} backLabel={props.returnNodeId ? "Return to step" : "Guide overview"} />
       <Show when={error()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
       <Show when={!attempt() && pending() === "start"}><LoadingPlaceholder variant="block" /></Show>
       <Show when={!attempt() && !pending()}><Button variant="secondary" onClick={() => void bootstrap()}>Try again</Button></Show>
@@ -229,7 +231,16 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
           <>
             <Show when={finalized()} fallback={
               <div class="assessment-grid">
-                <aside id="assessment-questions" class="assessment-navigator" data-open={mobileNavigator() ? "true" : "false"}>
+                <button ref={navigatorToggle} type="button" class="ui-button assessment-mobile-toggle justify-self-start"
+                  data-variant="secondary" aria-controls="assessment-questions" aria-expanded={mobileNavigator() ? "true" : "false"}
+                  onClick={() => setMobileNavigator(!mobileNavigator())}>Questions · {savedCount()}/{questions().length}</button>
+                <aside id="assessment-questions" class="assessment-navigator" aria-label="Question navigator"
+                  data-open={mobileNavigator() ? "true" : "false"} onKeyDown={(event) => {
+                    if (event.key !== "Escape" || !navigatorToggle?.getClientRects().length) return;
+                    event.stopPropagation();
+                    setMobileNavigator(false);
+                    navigatorToggle.focus();
+                  }}>
                   <h2 class="font-semibold">Questions</h2>
                   <p class="mt-2 text-sm text-muted">{savedCount()} of {questions().length} answers saved</p>
                   <ProgressBar class="mt-3" value={percent()} label="Answered questions" />
@@ -239,12 +250,11 @@ export function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
                   <p class="mt-4 text-xs text-muted">Answered questions are marked with a check. Changing questions saves your current answer.</p>
                 </aside>
                 <div class="min-w-0 space-y-5">
-                  <button type="button" class="ui-button assessment-mobile-toggle" data-variant="secondary" aria-controls="assessment-questions" aria-expanded={mobileNavigator() ? "true" : "false"} onClick={() => setMobileNavigator(!mobileNavigator())}>Questions · {savedCount()}/{questions().length}</button>
                   <Show when={active()} fallback={<p class="text-muted">No questions are available.</p>}>
                     {(question) => (
                       <section class="assessment-question" aria-label="Current question">
                         <div class="flex flex-wrap justify-between gap-2 text-xs font-medium text-muted"><span>Question {activeIndex() + 1} of {questions().length}</span><span>{question().points} point{question().points === 1 ? "" : "s"}</span></div>
-                        <h2 class="mt-4 whitespace-pre-wrap break-words text-2xl font-semibold leading-snug tracking-tight">{questionStem(question())}</h2>
+                        <h2 ref={questionHeading} tabindex="-1" class="mt-4 whitespace-pre-wrap wrap-anywhere text-2xl font-semibold leading-snug tracking-tight">{questionStem(question())}</h2>
                         <p class="mt-2 text-sm text-muted">{kindLabels[question().kind]}</p>
                         <fieldset class="mt-6 min-w-0 space-y-3 border-0 p-0" disabled={Boolean(pending())}>
                           <legend class="sr-only">Answer</legend>

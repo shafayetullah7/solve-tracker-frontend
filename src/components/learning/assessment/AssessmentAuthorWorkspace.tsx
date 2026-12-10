@@ -7,6 +7,8 @@ import {
 } from '../../../lib/api/modules/learning-assessment-author.api';
 import { learningAssessmentPath, learningGuidePath } from '../../../lib/learning/paths';
 import { Button } from '../../ui/Button';
+import { LearningPageHeader } from "../LearningPageHeader";
+import { LoadingPlaceholder } from "../../ui/LoadingPlaceholder";
 import { FormAlert } from '../../ui/FormAlert';
 
 type Editable = { key: string; question: QuestionInput };
@@ -88,6 +90,9 @@ export function AssessmentAuthorWorkspace(props: {
   const [rows, setRows] = createSignal<Editable[]>([]);
   const [baseline, setBaseline] = createSignal('[]');
   const [selected, setSelected] = createSignal(0);
+  const [questionListOpen, setQuestionListOpen] = createSignal(false);
+  let questionListToggle: HTMLButtonElement | undefined;
+  let editorHeading: HTMLHeadingElement | undefined;
   const [state, setState] = createSignal<'loading' | 'ready' | 'error'>('loading');
   const [pending, setPending] = createSignal<'save' | 'publish' | 'rename'>();
   const [error, setError] = createSignal('');
@@ -189,6 +194,7 @@ export function AssessmentAuthorWorkspace(props: {
     const index = rows().length;
     setRows(previous => [...previous, { key: crypto.randomUUID(), question: fresh(kind) }]);
     setSelected(index);
+    setQuestionListOpen(false);
   }
   function remove(index: number) {
     if (pending() || !window.confirm('Remove this draft question? Published attempts will not change.')) return;
@@ -376,16 +382,15 @@ export function AssessmentAuthorWorkspace(props: {
 
   return (
     <div class="space-y-6">
-      <a class="text-sm text-brand hover:underline" href={learningGuidePath(props.guideId)}>← Guide overview</a>
-      <Show when={state() === 'loading'}><p role="status" class="text-sm text-muted">Loading assessment draft…</p></Show>
+      <LearningPageHeader title={assessment()?.title ?? "Edit assessment"} eyebrow="Private learning · Assessment authoring"
+        backHref={learningGuidePath(props.guideId)} backLabel="Guide overview" />
+      <Show when={state() === 'loading'}><LoadingPlaceholder variant="block" /></Show>
       <Show when={error()}>{text => <FormAlert variant="error">{text()}</FormAlert>}</Show>
       <Show when={state() === 'error'}>
         <Button variant="secondary" onClick={() => setReload(value => value + 1)}>Retry loading</Button>
       </Show>
       <Show when={state() === 'ready' && assessment()}>
         <header class="space-y-3">
-          <p class="text-xs font-semibold uppercase tracking-widest text-muted">Assessment authoring · Private guide</p>
-          <h1 class="text-3xl font-semibold tracking-tight">{assessment()?.title}</h1>
           <p class="text-sm text-muted">{assessment()?.activeRevisionId
             ? 'A published revision is active. Your edits remain draft-only until republished.'
             : 'This assessment has not yet been published.'}</p>
@@ -403,8 +408,37 @@ export function AssessmentAuthorWorkspace(props: {
           </div>
         </header>
         <Show when={message()}>{text => <p role="status" class="text-sm text-success">{text()}</p>}</Show>
-        <div class="grid gap-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-          <aside class="min-w-0 space-y-3 rounded-panel border border-line bg-surface p-4" aria-label="Draft questions">
+        <div class="space-y-3">
+          <div class="relative flex flex-wrap items-start gap-2">
+            <Show when={rows().length > 0}>
+              <button ref={questionListToggle} type="button" class="ui-button assessment-mobile-toggle"
+                data-variant="secondary" aria-controls="assessment-draft-questions"
+                aria-expanded={questionListOpen() ? "true" : "false"}
+                onClick={() => setQuestionListOpen(!questionListOpen())}>
+                Questions ({rows().length})
+              </button>
+            </Show>
+            <details onKeyDown={(event) => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
+              <summary class="ui-button flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden" data-variant="secondary">
+                <span>+ Add question</span><span aria-hidden="true">▾</span>
+              </summary>
+              <div class="absolute top-full left-0 z-10 mt-2 grid w-44 gap-1 rounded-control border border-line-soft bg-surface p-2" aria-label="Question types">
+                <For each={kindOptions}>{kind =>
+                  <button type="button" class="ui-button !justify-start !text-left" data-variant="ghost"
+                    disabled={Boolean(pending()) || rows().length >= 100}
+                    onClick={(event) => { add(kind.value); const disclosure = event.currentTarget.closest("details"); disclosure?.removeAttribute("open"); disclosure?.querySelector("summary")?.focus(); }}>+ {kind.label}</button>
+                }</For>
+              </div>
+            </details>
+          </div>
+          <div class="assessment-grid">
+          <aside id="assessment-draft-questions" class="assessment-navigator space-y-3" aria-label="Draft questions"
+            data-open={questionListOpen() ? "true" : "false"} onKeyDown={(event) => {
+              if (event.key !== "Escape" || !questionListToggle?.getClientRects().length) return;
+              event.stopPropagation();
+              setQuestionListOpen(false);
+              questionListToggle.focus();
+            }}>
             <div class="flex items-center justify-between gap-2">
               <h2 class="font-semibold">Questions ({rows().length})</h2>
               <span class="text-xs text-muted">{dirty() ? 'Unsaved changes' : 'Saved draft'}</span>
@@ -416,32 +450,25 @@ export function AssessmentAuthorWorkspace(props: {
                     class={["w-full rounded-control border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                       selected() === index() ? "border-brand bg-brand-soft text-brand" : "border-line-soft hover:border-brand hover:bg-surface-muted"]}
                     aria-pressed={selected() === index() ? "true" : "false"}
-                    onClick={() => setSelected(index())}>
+                    onClick={() => {
+                      setSelected(index());
+                      setQuestionListOpen(false);
+                      queueMicrotask(() => editorHeading?.focus());
+                    }}>
                     <span class="font-semibold">{index() + 1}. {entry.question.kind.replaceAll('_', ' ')}</span>
                     <span class="mt-1 block truncate text-muted">{entry.question.prompt.stem || 'New question'}</span>
                   </button>
                 </li>
               }</For>
             </ol>
-            <details class="group" onKeyDown={(event) => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
-              <summary class="ui-button flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden" data-variant="secondary">
-                <span>+ Add question</span><span aria-hidden="true">▾</span>
-              </summary>
-              <div class="mt-2 grid gap-1 rounded-control border border-line-soft bg-surface p-2" aria-label="Question types">
-                <For each={kindOptions}>{kind =>
-                  <button type="button" class="ui-button !justify-start !text-left" data-variant="ghost"
-                    disabled={Boolean(pending()) || rows().length >= 100}
-                    onClick={(event) => { add(kind.value); const disclosure = event.currentTarget.closest("details"); disclosure?.removeAttribute("open"); disclosure?.querySelector("summary")?.focus(); }}>+ {kind.label}</button>
-                }</For>
-              </div>
-            </details>
+
           </aside>
           <section class="min-w-0 rounded-panel border border-line bg-surface p-5" aria-label="Question editor">
             <fieldset class="min-w-0 border-0 p-0" disabled={Boolean(pending())}>
             <Show when={current()} fallback={<p class="text-sm text-muted">Add a question to begin authoring.</p>}>
               {(question) => <>
                 <div class="mb-4 flex flex-wrap justify-between gap-2">
-                  <h2 class="text-lg font-semibold">Question {selected() + 1}</h2>
+                  <h2 ref={editorHeading} tabindex="-1" class="text-lg font-semibold">Question {selected() + 1}</h2>
                   <div class="flex flex-wrap items-center gap-3">
                     <div role="group" aria-label="Reorder question" class="inline-flex flex-wrap items-center gap-1 rounded-control border border-line-soft bg-surface-muted/30 p-1">
                       <Button variant="ghost" disabled={selected() === 0 || Boolean(pending())}
@@ -550,6 +577,7 @@ export function AssessmentAuthorWorkspace(props: {
             </Show>
             </fieldset>
           </section>
+          </div>
         </div>
         <footer class="space-y-4 border-t border-line pt-5">
           <section class="space-y-2" aria-label="Draft actions">

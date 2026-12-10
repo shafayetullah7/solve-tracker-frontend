@@ -174,7 +174,7 @@ describe('AssessmentAuthorWorkspace draft safety', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove question' }));
     await flush();
     expect(screen.getByLabelText('Question prompt')).toHaveValue('Second question');
-    expect(screen.getByText('Questions (1)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Questions (1)' })).toBeInTheDocument();
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
   });
   test('question selection has a persistent selected state', async () => {
