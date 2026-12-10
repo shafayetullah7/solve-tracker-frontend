@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "@solidjs/router";
 import { createEffect, createSignal, createUniqueId, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import { PublicCatalogHeader } from "./PublicCatalogHeader";
 import { PublicDiscoverPage } from "./PublicDiscoverPage";
 import { Button } from "../ui/Button";
 import { FormAlert } from "../ui/FormAlert";
@@ -14,7 +15,7 @@ export function PublicPublicationCatalog<Item extends CatalogItem>(props: {
   description: string;
   emptyTitle: string;
   emptyHint: string;
-  headerAction?: JSX.Element;
+  starterLists?: boolean;
   path: (filters?: Filters) => string;
   detailPath: (id: string) => string;
   load: (filters: Filters & { after?: string }, signal: AbortSignal) => Promise<Catalog<Item>>;
@@ -54,16 +55,13 @@ export function PublicPublicationCatalog<Item extends CatalogItem>(props: {
     },
   );
 
-
   return (
     <PublicDiscoverPage title={props.title}>
-      <header class="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
-        <div class="space-y-2">
-          <h1 class="text-page font-semibold tracking-tight">{props.title}</h1>
-          <p class="max-w-xl text-muted">{props.description}</p>
-        </div>
-        {props.headerAction}
-      </header>
+      <PublicCatalogHeader title={props.title} description={props.description} action={
+        <Show when={props.starterLists && current()?.catalog?.items.length}>
+          <a class="ui-button" data-variant="secondary" href="/starter-lists">Starter Lists by Practice</a>
+        </Show>
+      } />
 
       <div class="my-6 flex flex-wrap items-end gap-4">
         <form class="flex flex-wrap items-end gap-2" onSubmit={(event) => {
@@ -105,8 +103,20 @@ export function PublicPublicationCatalog<Item extends CatalogItem>(props: {
           <>
             <Show when={catalog().items.length} fallback={
               <div class="space-y-2 rounded-panel border border-line bg-surface p-5">
-                <p class="font-medium">{props.emptyTitle}</p>
-                <p class="text-muted">{props.emptyHint}</p>
+                <Show when={filters().topic || filters().author} fallback={
+                  <>
+                    <p class="font-medium">{props.emptyTitle}</p>
+                    <p class="text-muted">{props.emptyHint}</p>
+                  </>
+                }>
+                  <p class="font-medium">No results match these filters.</p>
+                  <a class="inline-block text-sm font-medium text-brand underline underline-offset-4" href={props.path()}>
+                    Clear all filters
+                  </a>
+                </Show>
+                <Show when={props.starterLists}>
+                  <a class="ui-button mt-2" data-variant="secondary" href="/starter-lists">Browse Starter Lists</a>
+                </Show>
               </div>
             }>
               <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={props.title}>

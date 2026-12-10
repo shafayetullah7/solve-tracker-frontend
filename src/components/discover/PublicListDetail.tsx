@@ -104,10 +104,10 @@ export function PublicListDetail(props: {
       <Show when={list()} keyed>
         {(detail) => (
           <>
-            <header class="my-6 flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
-              <div class="space-y-2">
+            <header class="my-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+              <div class="min-w-0 space-y-2 wrap-anywhere">
                 <h1 class="text-page font-semibold tracking-tight">{detail.name}</h1>
-                <p class="text-muted">{detail.description}</p>
+                <p class="max-w-prose text-muted">{detail.description}</p>
                 <p class="text-sm text-muted">{detail.total} problems · <Show when={detail.credit} fallback="Curated by Practice">
                   {(credit) => <a class="text-brand underline-offset-4 hover:underline" href={credit().href}>{credit().label}</a>}
                 </Show></p>
@@ -129,8 +129,8 @@ export function PublicListDetail(props: {
             <ul class="divide-y divide-line overflow-hidden rounded-panel border border-line bg-surface" aria-label="Problems">
               <For each={detail.problems}>
                 {(problem) => (
-                  <li class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 p-4">
-                    <a class="inline-flex min-h-9 items-center font-medium text-brand underline-offset-4 hover:underline" href={problem.url} target="_blank" rel="noopener noreferrer">
+                  <li class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 p-4 wrap-anywhere">
+                    <a class="inline-flex min-h-9 min-w-0 items-center font-medium text-brand underline-offset-4 hover:underline" href={problem.url} target="_blank" rel="noopener noreferrer">
                       {problem.title}<span class="sr-only"> (opens in a new tab)</span>
                     </a>
                     <div class="flex flex-wrap items-center gap-3 text-sm text-muted">

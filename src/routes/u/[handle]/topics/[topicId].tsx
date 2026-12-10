@@ -1,7 +1,7 @@
 import { Meta, Title } from "@solidjs/meta";
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
-import { AppPageContainer } from "../../../../components/app/AppPageContainer";
+import { PublicFrame } from "../../../../components/public/PublicFrame";
 import { PeopleListHeader } from "../../../../components/people/PeopleListHeader";
 import { PeopleUnavailable } from "../../../../components/people/PeopleUnavailable";
 import { PublicPeopleActions } from "../../../../components/people/PublicPeopleActions";
@@ -154,7 +154,7 @@ export default function PublicPeopleTopicPage() {
       </Title>
       <Meta name="robots" content="noindex, nofollow" />
 
-      <AppPageContainer>
+      <PublicFrame class="py-8 sm:py-12">
         <Show when={unavailable()}>
           <PeopleUnavailable />
         </Show>
@@ -280,7 +280,7 @@ export default function PublicPeopleTopicPage() {
             )}
           </Show>
         </Show>
-      </AppPageContainer>
+      </PublicFrame>
     </main>
   );
 }
