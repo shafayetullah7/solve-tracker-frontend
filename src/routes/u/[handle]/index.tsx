@@ -1,21 +1,19 @@
 import { useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
-import { AppPageContainer } from "../../components/app/AppPageContainer";
-import { DashboardActivitySection } from "../../components/dashboard/DashboardActivitySection";
-import { DashboardPlatformGrid } from "../../components/dashboard/DashboardPlatformGrid";
-import { DashboardStatsStrip } from "../../components/dashboard/DashboardStatsStrip";
-import { PeopleProfileHeader } from "../../components/people/PeopleProfileHeader";
-import { PeoplePublicListCards } from "../../components/people/PeoplePublicListCards";
-import { PeoplePublicSeo } from "../../components/people/PeoplePublicSeo";
-import { PeopleTopicBoard } from "../../components/people/PeopleTopicBoard";
-import { PeopleUnavailable } from "../../components/people/PeopleUnavailable";
-import { Button } from "../../components/ui/Button";
-import { LoadingPlaceholder } from "../../components/ui/LoadingPlaceholder";
-import { createPublicPeopleApi } from "../../lib/api/modules/public-people.api";
-import type { PeopleActivityResponse, PeopleTopicBoardRow, PersonHeader } from "../../lib/api/modules/people.api";
-import { discoverCopy } from "../../lib/discover/copy";
-import { publicPeopleTopicPath } from "../../lib/people/paths";
-import { paths } from "../../router";
+import { AppPageContainer } from "../../../components/app/AppPageContainer";
+import { DashboardActivitySection } from "../../../components/dashboard/DashboardActivitySection";
+import { DashboardPlatformGrid } from "../../../components/dashboard/DashboardPlatformGrid";
+import { DashboardStatsStrip } from "../../../components/dashboard/DashboardStatsStrip";
+import { PeopleProfileHeader } from "../../../components/people/PeopleProfileHeader";
+import { PeoplePublicListCards } from "../../../components/people/PeoplePublicListCards";
+import { PeoplePublicSeo } from "../../../components/people/PeoplePublicSeo";
+import { PeopleTopicBoard } from "../../../components/people/PeopleTopicBoard";
+import { PeopleUnavailable } from "../../../components/people/PeopleUnavailable";
+import { PublicPeopleActions } from "../../../components/people/PublicPeopleActions";
+import { LoadingPlaceholder } from "../../../components/ui/LoadingPlaceholder";
+import { createPublicPeopleApi } from "../../../lib/api/modules/public-people.api";
+import type { PeopleActivityResponse, PeopleTopicBoardRow, PersonHeader } from "../../../lib/api/modules/people.api";
+import { peopleProfilePath, publicPeopleTopicPath } from "../../../lib/people/paths";
 
 const ACTIVITY_WEEKS = 12;
 const publicApi = createPublicPeopleApi();
@@ -91,9 +89,6 @@ export default function PublicPeopleProfilePage() {
     return { solved: last?.solved ?? 0, added: last?.added ?? 0 };
   };
 
-  const registerNext = () =>
-    `/register?next=${encodeURIComponent(`/app/u/${encodeURIComponent(handle())}`)}`;
-
   return (
     <main id="main-content" class="flex min-h-0 flex-1 flex-col bg-canvas">
       <PeoplePublicSeo profile={profile()} />
@@ -108,16 +103,7 @@ export default function PublicPeopleProfilePage() {
           {(p) => (
             <div class="space-y-8">
               <PeopleProfileHeader profile={p()} />
-              <div class="flex flex-wrap gap-2">
-                <a href={registerNext()}>
-                  <Button type="button">{discoverCopy("public.signUpToCompare")}</Button>
-                </a>
-                <a href={paths.login()}>
-                  <Button type="button" variant="secondary">
-                    Sign in
-                  </Button>
-                </a>
-              </div>
+              <PublicPeopleActions workspaceHref={peopleProfilePath(handle())} />
               <DashboardStatsStrip
                 readOnly
                 counts={p().overall}
