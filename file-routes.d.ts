@@ -125,6 +125,18 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/app/learning/:guideId/public-outline/edit";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/public-outline/edit"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/public-outline/edit")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/app/learning/:guideId/public-outline/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/public-outline/index"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/public-outline/index")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/app/learning/:guideId/structure";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/structure"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/structure")>>>;
@@ -532,6 +544,22 @@ declare module "virtual:file-routes" {
           id: "/learning/:guideId/study/:nodeId";
           page: true;
           $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/study/[nodeId]"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/study/[nodeId]")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/learning/:guideId/public-outline/";
+          id: "/learning/:guideId/public-outline/";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/public-outline/index"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/public-outline/index")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/learning/:guideId/public-outline/edit";
+          id: "/learning/:guideId/public-outline/edit";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/app/learning/[guideId]/public-outline/edit"), Extract<"default", keyof typeof import("./src/routes/app/learning/[guideId]/public-outline/edit")>>>;
           $$route?: undefined;
           children?: undefined;
         },
