@@ -60,6 +60,7 @@ function AppRouterContent(props: ParentProps) {
   });
   const showGuestNav = () =>
     location.pathname === "/" ||
+    /^\/discover(?:\/|$)/.test(location.pathname) ||
     ((auth.status() === "anonymous" || auth.status() === "unavailable") &&
       !isAuthSurfacePath(location.pathname));
   /** Full viewport lock is for auth surfaces and `/app` only — guest nav + `h-dvh` clips the landing. */
@@ -86,6 +87,7 @@ function AppRouterContent(props: ParentProps) {
           <div class="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:h-14 sm:gap-3 sm:px-8">
             <PracticeBrandLink href={paths()} class="shrink-0" />
             <div class="ml-auto hidden items-center gap-3 sm:flex">
+              <a class="ui-button" data-variant="ghost" href="/discover">Discover</a>
               <AppearanceSelector />
               <AuthNav />
             </div>
@@ -124,6 +126,7 @@ function AppRouterContent(props: ParentProps) {
                   if ((event.target as HTMLElement).closest("a")) closeMenu();
                 }}
               >
+                <a class="ui-button" data-variant="ghost" href="/discover">Discover</a>
                 <AuthNav mode="secondary" />
                 <div class="flex items-center justify-between gap-3">
                   <span class="text-sm font-medium text-muted">Appearance</span>

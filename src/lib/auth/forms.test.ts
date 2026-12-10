@@ -29,6 +29,10 @@ describe("auth forms", () => {
     expect(safeReturnPath("/app/profile")).toBe("/app/profile");
     expect(safeReturnPath("/app")).toBe("/app");
     expect(safeReturnPath("/dashboard")).toBeUndefined();
+    expect(safeReturnPath("/discover")).toBe("/discover");
+    expect(safeReturnPath("/discover/lists/binary-search")).toBe("/discover/lists/binary-search");
+    expect(safeReturnPath("/discover/lists/../../login")).toBeUndefined();
+    expect(safeReturnPath("/discover/people")).toBeUndefined();
     expect(safeReturnPath("/problems")).toBeUndefined();
     const topicQuery = "?topicId=550e8400-e29b-41d4-a716-446655440000";
     expect(safeReturnPath(`/app/problems${topicQuery}`)).toBe(

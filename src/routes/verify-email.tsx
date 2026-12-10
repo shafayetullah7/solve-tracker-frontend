@@ -3,6 +3,8 @@ import { createEffect, createSignal, onSettled, Show } from "solid-js";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { Button } from "../components/ui/Button";
 import { FormAlert } from "../components/ui/FormAlert";
+import { loginPathWithReturn, safeReturnPath } from "../lib/auth/forms";
+import { readRegistrationReturn } from "../lib/auth/registration-return";
 import { useAuth } from "../lib/auth/context";
 import { paths } from "../router";
 
@@ -17,16 +19,27 @@ export default function VerifyEmail() {
   const [done, setDone] = createSignal(false);
   const [sent, setSent] = createSignal(false);
   const [error, setError] = createSignal<string>();
+  const [storedReturn, setStoredReturn] = createSignal<{ id: string; path: string }>();
   const registrationId = () => new URLSearchParams(location.search).get("registrationId") ?? "";
   const isLegacy = () => link()?.purpose === "legacy";
   const signedIn = () => auth.status() === "authenticated";
-  const accountHref = () => signedIn() ? `${paths.app.profile()}#profile-security` : paths.login();
+  const returnPath = () => {
+    if (isLegacy() || !registrationId()) return undefined;
+    const stored = storedReturn();
+    return safeReturnPath(new URLSearchParams(location.search).get("next")) ??
+      (stored?.id === registrationId() ? stored.path : undefined);
+  };
+  const accountHref = () => signedIn()
+    ? `${paths.app.profile()}#profile-security`
+    : loginPathWithReturn(returnPath(), paths.login());
 
   function readVerificationLink() {
     const id = registrationId();
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const token = fragment.get("token");
     const purpose = fragment.get("purpose");
+    const next = purpose !== "legacy" && id ? readRegistrationReturn(id) : undefined;
+    setStoredReturn(next ? { id, path: next } : undefined);
     setLoaded(true);
     if (id && token && (purpose === "registration" || purpose === "legacy")) {
       if (link()?.token === token && link()?.purpose === purpose && !done()) return;
@@ -141,7 +154,7 @@ export default function VerifyEmail() {
                   Resend email
                 </Button>
                 <Show when={auth.status() === "anonymous"}>
-                  <a class="text-sm text-brand underline" href={paths.register()}>Change email address</a>
+                  <a class="text-sm text-brand underline" href={loginPathWithReturn(returnPath(), paths.register())}>Change email address</a>
                 </Show>
               </Show>
               <Show when={auth.status() !== "checking"}>

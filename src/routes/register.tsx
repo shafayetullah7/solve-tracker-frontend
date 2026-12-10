@@ -16,11 +16,12 @@ import { AUTH_NAME_HINT, AUTH_PASSWORD_HINT } from "../lib/forms/auth-field-copy
 import { validateRegister } from "../lib/forms/validate-auth";
 import { useAuth } from "../lib/auth/context";
 import { useRedirectIfAuthenticated } from "../lib/auth/guest-auth-page";
-import { safeReturnPath } from "../lib/auth/forms";
+import { loginPathWithReturn, safeReturnPath } from "../lib/auth/forms";
 import { GOOGLE_PRACTICE_LOGOUT_NOTE } from "../lib/auth/oauth-error-copy";
 import { AuthOAuthDivider } from "../components/auth/AuthOAuthDivider";
 import { ContinueWithGoogle } from "../components/auth/ContinueWithGoogle";
 import { paths } from "../router";
+import { rememberRegistrationReturn } from "../lib/auth/registration-return";
 
 const REGISTER_PASSWORD_ID = "register-password";
 
@@ -30,7 +31,7 @@ export default function Register() {
   const location = useLocation();
   useRedirectIfAuthenticated();
   const returnPath = () =>
-    safeReturnPath(new URLSearchParams(location.search).get("next")) ?? "/app";
+    safeReturnPath(new URLSearchParams(location.search).get("next"));
   const form = createFormState("auth");
   const [name, setName] = createSignal("");
   const [email, setEmail] = createSignal("");
@@ -74,7 +75,12 @@ export default function Register() {
         ...(trimmedHandle ? { handle: trimmedHandle } : {}),
       });
       setPassword("");
-      navigate(`/verify-email?registrationId=${encodeURIComponent(pendingRegistration.registrationId)}`);
+      const id = pendingRegistration.registrationId;
+      const next = returnPath();
+      rememberRegistrationReturn(id, next);
+      const query = new URLSearchParams({ registrationId: id });
+      if (next) query.set("next", next);
+      navigate(`/verify-email?${query}`);
     } catch (error) {
       form.applyApiError(error);
       focusFirstInvalid(formEl);
@@ -192,13 +198,13 @@ export default function Register() {
           submitLabel="Create account"
           pendingLabel="Creating…"
         >
-          <a class={authFormLinkClass("accent")} href={paths.login()}>
+          <a class={authFormLinkClass("accent")} href={loginPathWithReturn(returnPath(), paths.login())}>
             Sign in instead
           </a>
         </AuthFormActions>
       </form>
       <AuthOAuthDivider />
-      <ContinueWithGoogle returnTo={returnPath()} />
+      <ContinueWithGoogle returnTo={returnPath() ?? "/app"} />
       <p class="mt-3 text-center text-xs text-muted">{GOOGLE_PRACTICE_LOGOUT_NOTE}</p>
     </AuthLayout>
   );

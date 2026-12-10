@@ -8,7 +8,7 @@ import { PasswordInput } from "../components/ui/PasswordInput";
 import { createFormState } from "../lib/forms/create-form-state";
 import { focusFirstInvalid } from "../lib/forms/focus-first-invalid";
 import { validateLogin } from "../lib/forms/validate-auth";
-import { safeReturnPath } from "../lib/auth/forms";
+import { loginPathWithReturn, safeReturnPath } from "../lib/auth/forms";
 import {
   GOOGLE_PRACTICE_LOGOUT_NOTE,
   oauthErrorMessage,
@@ -118,7 +118,7 @@ export default function Login() {
           submitLabel="Sign in"
           pendingLabel="Signing in…"
         >
-          <a class={authFormLinkClass("accent")} href={paths.register()}>
+          <a class={authFormLinkClass("accent")} href={loginPathWithReturn(returnPath(), paths.register())}>
             Create account
           </a>
           <a class={authFormLinkClass("muted")} href={paths["forgot-password"]()}>

@@ -221,6 +221,18 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/discover/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/discover/index"), Extract<"default", keyof typeof import("./src/routes/discover/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/discover/lists/:slug";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/discover/lists/[slug]"), Extract<"default", keyof typeof import("./src/routes/discover/lists/[slug]")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/forgot-password";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/forgot-password"), Extract<"default", keyof typeof import("./src/routes/forgot-password")>>>;
@@ -551,6 +563,14 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/discover/";
+      id: "/discover/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/discover/index"), Extract<"default", keyof typeof import("./src/routes/discover/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/u/:handle/";
       id: "/u/:handle/";
       page: true;
@@ -579,6 +599,14 @@ declare module "virtual:file-routes" {
       id: "/forgot-password";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/forgot-password"), Extract<"default", keyof typeof import("./src/routes/forgot-password")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/discover/lists/:slug";
+      id: "/discover/lists/:slug";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/discover/lists/[slug]"), Extract<"default", keyof typeof import("./src/routes/discover/lists/[slug]")>>>;
       $$route?: undefined;
       children?: undefined;
     },
