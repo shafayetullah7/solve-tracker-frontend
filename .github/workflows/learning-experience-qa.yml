@@ -108,7 +108,7 @@ jobs:
             ${{ inputs.backend_ref ||
             (github.base_ref == 'dev' && github.head_ref == 'feat/public-study-guide-publication' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            'b560e7547fde7de9e89b70f1d66f456d0c07c269') ||
+            'ee21bebdb1cc1e57261677083b24b1ec312cebb1') ||
             (github.base_ref == 'dev' && github.head_ref == 'feat/public-learning-outlines' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
             '2f8f6d8e5c2402ae74fb704a7c2a1e51f80e3ff4') ||
@@ -215,7 +215,7 @@ jobs:
             ${{ inputs.backend_ref ||
             (github.base_ref == 'dev' && github.head_ref == 'feat/public-study-guide-publication' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            'b560e7547fde7de9e89b70f1d66f456d0c07c269') ||
+            'ee21bebdb1cc1e57261677083b24b1ec312cebb1') ||
             (github.base_ref == 'dev' && github.head_ref == 'feat/public-learning-outlines' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
             '2f8f6d8e5c2402ae74fb704a7c2a1e51f80e3ff4') ||
