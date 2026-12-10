@@ -79,6 +79,22 @@ await check("protected HTML is a session-neutral loading shell", async () => {
   }
 });
 
+await check("public and workspace people pages resolve on direct visits", async () => {
+  for (const path of [
+    "/u/example-user",
+    "/u/example-user/topics/example-topic",
+    "/app/u/example-user",
+    "/app/u/example-user/topics/example-topic",
+  ]) {
+    const res = await fetch(`${base}${path}`, { redirect: "manual" });
+    const html = await res.text();
+    if (res.status !== 200 || res.headers.get("x-robots-tag") !== "noindex") {
+      throw new Error(`expected a non-indexable page shell for ${path}, got HTTP ${res.status}`);
+    }
+    assertNoSecretsInHtml(html);
+  }
+});
+
 await check("anonymous GET / includes landing meta description", async () => {
   const res = await fetch(`${base}/`, { redirect: "manual" });
   const html = await res.text();

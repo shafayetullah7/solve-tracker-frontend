@@ -172,7 +172,7 @@ export default function ResetPassword() {
         </form>
       </Show>
       <p class="mt-6 text-sm">
-        <a class="text-brand underline-offset-4 hover:underline" href={paths["forgot-password"]()}>
+        <a class="text-brand underline-offset-4 hover:underline" href={auth.status() === "authenticated" ? `${paths.app.profile()}#profile-security` : paths["forgot-password"]()}>
           Request a new reset link
         </a>
       </p>

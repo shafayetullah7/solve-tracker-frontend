@@ -140,6 +140,7 @@ export default function ProfilePage() {
     return oauthErrorMessage(params.get("oauth_error"));
   };
   const [loadPending, setLoadPending] = createSignal(true);
+  const [securitySection, setSecuritySection] = createSignal<HTMLElement>();
   const [loadError, setLoadError] = createSignal<string | undefined>();
 
   const [about, setAbout] = createSignal({ displayName: "", bio: "", handle: "" });
@@ -235,6 +236,13 @@ export default function ProfilePage() {
         pathWithoutSearchKeys(pathname, search, ["focus"]),
         { replace: true },
       );
+    },
+  );
+
+  createEffect(
+    () => [location.hash, securitySection()] as const,
+    ([hash, section]) => {
+      if (hash === "#profile-security") section?.scrollIntoView();
     },
   );
 
@@ -361,6 +369,12 @@ export default function ProfilePage() {
     } finally {
       setEntryRemovePending(false);
     }
+  }
+
+  async function requestPasswordReset() {
+    const user = auth.user();
+    if (!user) throw new Error("Your session ended. Sign in again to continue.");
+    return auth.authApi.forgotPassword({ email: user.email });
   }
 
   async function persistPassword(input: {
@@ -509,7 +523,7 @@ export default function ProfilePage() {
             />
           </div>
           </section>
-          <section id="profile-security" class="settings-group space-y-4" aria-labelledby="account-security-heading">
+          <section ref={setSecuritySection} id="profile-security" class="settings-group space-y-4" aria-labelledby="account-security-heading">
           <h2 id="account-security-heading" class="text-xl font-semibold tracking-tight">Account &amp; security</h2>
           <ProfileConnectedAccountsPanel
             account={auth.account}
@@ -531,6 +545,7 @@ export default function ProfilePage() {
             revocationUnconfirmed={auth.revocationUnconfirmed()}
             onLogout={() => void onLogout()}
             onRetryLogout={() => void auth.retryLogout()}
+            onRequestPasswordReset={requestPasswordReset}
             onChangePassword={
               auth.account()?.hasPassword ? () => setPasswordOpen(true) : undefined
             }

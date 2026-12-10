@@ -19,6 +19,8 @@ export default function VerifyEmail() {
   const [error, setError] = createSignal<string>();
   const registrationId = () => new URLSearchParams(location.search).get("registrationId") ?? "";
   const isLegacy = () => link()?.purpose === "legacy";
+  const signedIn = () => auth.status() === "authenticated";
+  const accountHref = () => signedIn() ? `${paths.app.profile()}#profile-security` : paths.login();
 
   function readVerificationLink() {
     const id = registrationId();
@@ -138,14 +140,24 @@ export default function VerifyEmail() {
                 <Button variant="secondary" disabled={pending()} onClick={() => void resend()}>
                   Resend email
                 </Button>
-                <a class="text-sm text-brand underline" href={paths.register()}>Change email address</a>
+                <Show when={auth.status() === "anonymous"}>
+                  <a class="text-sm text-brand underline" href={paths.register()}>Change email address</a>
+                </Show>
               </Show>
-              <a class="text-sm text-brand underline" href={paths.login()}>Back to sign in</a>
+              <Show when={auth.status() !== "checking"}>
+                <a class="text-sm text-brand underline" href={accountHref()}>
+                  {signedIn() ? "Back to account security" : "Back to sign in"}
+                </a>
+              </Show>
             </div>
           </>
         }>
           <FormAlert variant="success" prominent>Your email has been verified.</FormAlert>
-          <a class="ui-button" data-variant="primary" href={paths.login()}>Continue to sign in</a>
+          <Show when={auth.status() !== "checking"}>
+            <a class="ui-button" data-variant="primary" href={accountHref()}>
+              {signedIn() ? "Back to account security" : "Continue to sign in"}
+            </a>
+          </Show>
         </Show>
       </div>
     </AuthLayout>

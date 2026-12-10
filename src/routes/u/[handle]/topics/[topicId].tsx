@@ -4,6 +4,7 @@ import { createEffect, createSignal, For, Match, onCleanup, Show, Switch } from 
 import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { PeopleListHeader } from "../../../../components/people/PeopleListHeader";
 import { PeopleUnavailable } from "../../../../components/people/PeopleUnavailable";
+import { PublicPeopleActions } from "../../../../components/people/PublicPeopleActions";
 import { Button } from "../../../../components/ui/Button";
 import { FormAlert } from "../../../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../../../components/ui/LoadingPlaceholder";
@@ -12,12 +13,11 @@ import { formatHandleLabel } from "../../../../lib/auth/user-handle";
 import type { PublicProblemRow, PublicTopicHeader } from "../../../../lib/api/modules/people.api";
 import { createPublicPeopleApi } from "../../../../lib/api/modules/public-people.api";
 import { discoverCopy } from "../../../../lib/discover/copy";
-import { publicPeopleProfilePath } from "../../../../lib/people/paths";
+import { peopleTopicPath, publicPeopleProfilePath } from "../../../../lib/people/paths";
 import {
   parsePublicTopicSearch,
   stringifyPublicTopicQuery,
 } from "../../../../lib/people/public-topic-query";
-import { paths } from "../../../../router";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
 
@@ -145,9 +145,6 @@ export default function PublicPeopleTopicPage() {
   const pageSize = () => query().pageSize ?? 50;
   const pageCount = () => Math.max(1, Math.ceil(total() / pageSize()));
 
-  const registerNext = () =>
-    `/register?next=${encodeURIComponent(`/app/u/${encodeURIComponent(handle())}/topics/${encodeURIComponent(topicId())}`)}`;
-
   return (
     <main id="main-content" class="flex min-h-0 flex-1 flex-col bg-canvas">
       <Title>
@@ -182,16 +179,7 @@ export default function PublicPeopleTopicPage() {
                   header={h()}
                   profilePath={publicPeopleProfilePath}
                 />
-                <div class="flex flex-wrap gap-2">
-                  <a href={registerNext()}>
-                    <Button type="button">{discoverCopy("public.signUpToCompare")}</Button>
-                  </a>
-                  <a href={paths.login()}>
-                    <Button type="button" variant="secondary">
-                      Sign in
-                    </Button>
-                  </a>
-                </div>
+                <PublicPeopleActions workspaceHref={peopleTopicPath(handle(), topicId())} />
 
                 <section aria-labelledby="public-topic-filters">
                   <h2 id="public-topic-filters" class="sr-only">

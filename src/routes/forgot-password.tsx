@@ -1,6 +1,9 @@
-import { createSignal, Show } from "solid-js";
+import { useNavigate } from "@solidjs/router";
+import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
 import { AuthFormActions, authFormLinkClass } from "../components/auth/AuthFormActions";
 import { AuthLayout } from "../components/auth/AuthLayout";
+import { Button } from "../components/ui/Button";
+import { RouteLoadingScreen } from "../components/ui/RouteLoadingScreen";
 import { FormAlert } from "../components/ui/FormAlert";
 import { FormField, formFieldControlAttrs } from "../components/ui/FormField";
 import { createFormState } from "../lib/forms/create-form-state";
@@ -10,6 +13,33 @@ import { useAuth } from "../lib/auth/context";
 import { paths } from "../router";
 
 export default function ForgotPassword() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+
+  createEffect(auth.status, (status) => {
+    if (status === "authenticated") {
+      navigate(`${paths.app.profile()}#profile-security`, { replace: true });
+    }
+  });
+
+  return (
+    <Switch fallback={<RouteLoadingScreen />}>
+      <Match when={auth.status() === "anonymous"}>
+        <ForgotPasswordForm />
+      </Match>
+      <Match when={auth.status() === "unavailable"}>
+        <AuthLayout title="Forgot password" pageTitle="Forgot password — Practice">
+          <FormAlert>We could not check your session.</FormAlert>
+          <Button class="mt-4" variant="secondary" onClick={() => void auth.retryBootstrap()}>
+            Try again
+          </Button>
+        </AuthLayout>
+      </Match>
+    </Switch>
+  );
+}
+
+function ForgotPasswordForm() {
   const auth = useAuth();
   const form = createFormState("auth");
   const [email, setEmail] = createSignal("");
