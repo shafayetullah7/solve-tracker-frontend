@@ -56,6 +56,29 @@ const nodeId = "22222222-2222-4222-8222-222222222222";
 const problemId = "33333333-3333-4333-8333-333333333333";
 
 describe("BlockList", () => {
+  test("renders published lessons without private workspace actions", () => {
+    const { getByRole, getByText, queryByText } = renderWithCatalog(() => (
+      <BlockList publishedImageUrl={(id) => `https://practice-api.aponika.com/public/images/${id}`}
+        blocks={[
+          { id: "image", type: "image", payload: { altText: "Wiring diagram" } },
+          { id: "assessment", type: "assessment", payload: {
+            title: "Knowledge check",
+            questions: [{ kind: "single_choice", prompt: {
+              stem: "Which language is this guide about?",
+              options: [{ label: "Rust" }, { label: "Go" }],
+            } }],
+          } },
+          { id: "problem", type: "problem", payload: { url: "https://leetcode.com/problems/two-sum/" } },
+        ]} />
+    ));
+    expect(getByRole("img", { name: "Wiring diagram" })).toHaveAttribute("src", "https://practice-api.aponika.com/public/images/image");
+    expect(getByText("Which language is this guide about?")).toBeVisible();
+    expect(getByText("Rust")).toBeVisible();
+    expect(getByRole("link", { name: "Open on judge" })).toBeVisible();
+    expect(queryByText("Add to library")).not.toBeInTheDocument();
+    expect(queryByText("Assessment unavailable.")).not.toBeInTheDocument();
+  });
+
   test("renders text as plain text without executing markup", () => {
     const { container } = renderWithCatalog(() => (
       <BlockList

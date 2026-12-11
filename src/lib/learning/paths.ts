@@ -56,3 +56,7 @@ export function learningOutlinePath(guideId: string): string {
 export function learningOutlineEditPath(guideId: string): string {
   return `${learningOutlinePath(guideId)}/edit`;
 }
+
+export function learningPublicationPath(guideId: string): string {
+  return `${learningGuidePath(guideId)}/publication`;
+}

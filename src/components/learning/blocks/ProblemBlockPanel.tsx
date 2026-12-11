@@ -18,7 +18,8 @@ function problemLabel(payload: Record<string, unknown>): string {
 }
 
 export function ProblemBlockPanel(props: {
-  block: ContentBlock;
+  block: Pick<ContentBlock, "payload" | "problemResolution" | "problemId">;
+  readOnly?: boolean;
   guideId?: string;
   returnNodeId?: string;
 }) {
@@ -39,9 +40,11 @@ export function ProblemBlockPanel(props: {
     <div class="space-y-3">
       <div class="flex flex-wrap items-center gap-2">
         <PlatformMark url={url()} class="text-ink" />
-        <span class="rounded-control bg-surface-muted px-2 py-0.5 text-xs text-ink">
-          Status: {problemResolutionBadgeText(resolution())}
-        </span>
+        <Show when={!props.readOnly}>
+          <span class="rounded-control bg-surface-muted px-2 py-0.5 text-xs text-ink">
+            Status: {problemResolutionBadgeText(resolution())}
+          </span>
+        </Show>
       </div>
       <p class="text-label font-medium text-ink">{label()}</p>
       <div class="flex flex-wrap gap-2">
@@ -89,7 +92,7 @@ export function ProblemBlockPanel(props: {
           )}
         </Show>
       </div>
-      <p class="text-sm text-muted">{STUDY_LINKED_PROBLEMS_HINT}</p>
+      <Show when={!props.readOnly}><p class="text-sm text-muted">{STUDY_LINKED_PROBLEMS_HINT}</p></Show>
     </div>
   );
 }
