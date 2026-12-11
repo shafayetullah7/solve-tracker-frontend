@@ -54,12 +54,12 @@ const firstId = "11111111-1111-4111-8111-111111111111";
 const secondId = "22222222-2222-4222-8222-222222222222";
 const nodes: NodeResponse[] = [firstId, secondId].map((id, i) => ({
   id, title: `Step ${i + 1}`, parentId: null, position: i,
-  required: true, completed: false, completionMode: "manual",
+  required: true, completed: false, draft: false, completionMode: "manual",
   contentRevision: "1", requirementRevision: "1",
 }));
 const guide: GuideResponse = {
   id: guideId, title: "Guide", description: "", structureRevision: "1",
-  metadataRevision: "1", archivedAt: null, deletedAt: null,
+  metadataRevision: "1", publishedAt: null, archivedAt: null, deletedAt: null,
   createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
 };
 const tree: TreeResponse = {

@@ -54,11 +54,11 @@ const firstId = "11111111-1111-4111-8111-111111111111";
 const nextId = "22222222-2222-4222-8222-222222222222";
 const guide: GuideResponse = {
   id: guideId, title: "Guide", description: "", structureRevision: "1", metadataRevision: "1",
-  archivedAt: null, deletedAt: null, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
+  publishedAt: null, archivedAt: null, deletedAt: null, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
 };
 const nodes: NodeResponse[] = [firstId, nextId].map((id, position) => ({
   id, parentId: null, title: id, position, completed: false, required: true,
-  completionMode: "manual", contentRevision: "1", requirementRevision: "1",
+  draft: false, completionMode: "manual", contentRevision: "1", requirementRevision: "1",
 }));
 const tree: TreeResponse = { structureRevision: "1", nodes, progress: { completedRequired: 0, totalRequired: 2, percent: 0 } };
 

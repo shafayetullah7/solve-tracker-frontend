@@ -5,6 +5,7 @@ import { LearningPageHeader } from "../../../../components/learning/LearningPage
 import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { GuideOutline } from "../../../../components/learning/outline/GuideOutline";
 import { GuideSectionProgress } from "../../../../components/learning/outline/GuideSectionProgress";
+import { GuideVisibilityPanel } from "../../../../components/learning/guides/GuideVisibilityPanel";
 import { LearningFeatureGate } from "../../../../components/learning/LearningFeatureGate";
 import { Button } from "../../../../components/ui/Button";
 import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
@@ -23,7 +24,6 @@ import { chooseGuideNextStep } from "../../../../lib/learning/guide-next-step";
 import {
   learningGuidePath,
   learningLibraryPath,
-  learningPublicationPath,
   learningEditPath,
   learningStructurePath,
   learningStudyPath,
@@ -43,6 +43,8 @@ export default function LearningGuideOverviewPage() {
 
   const [status, setStatus] = createSignal<LoadStatus>("idle");
   const [guide, setGuide] = createSignal<GuideResponse | undefined>();
+  // Kept apart from the keyed guide row so publishing does not remount the page.
+  const [publishedAt, setPublishedAt] = createSignal<string | null>(null);
   const [tree, setTree] = createSignal<TreeResponse | undefined>();
   const [error, setError] = createSignal<string | undefined>();
   const [enrollment, setEnrollment] = createSignal<EnrollmentResponse | undefined>();
@@ -65,6 +67,7 @@ export default function LearningGuideOverviewPage() {
     ]);
     if (signal.aborted || id !== params.guideId) return;
     setEnrollment(enrollmentRow);
+    setPublishedAt(guideRow.publishedAt);
     setGuide(guideRow);
     setTree(treeRow);
     setStatus("ready");
@@ -112,6 +115,13 @@ export default function LearningGuideOverviewPage() {
     } finally {
       setAddPending(false);
     }
+  }
+
+  async function setPublished(published: boolean) {
+    const id = params.guideId;
+    await api.setPublication(id, { published, operationId: crypto.randomUUID() });
+    const updated = await api.get(id);
+    if (alive && params.guideId === id) setPublishedAt(updated.publishedAt);
   }
 
   const nextSelection = () => chooseGuideNextStep(tree()?.nodes ?? [], enrollment()?.resumeNodeId);
@@ -189,7 +199,7 @@ export default function LearningGuideOverviewPage() {
                   {(nodes) => (
                     <div class="space-y-7">
                       <LearningPageHeader
-                        eyebrow={row.archivedAt ? "Study guide · Private · Archived" : "Study guide · Private"}
+                        eyebrow={`Study guide · ${publishedAt() ? "Public" : "Private"}${row.archivedAt ? " · Archived" : ""}`}
                         title={row.title}
                         backHref={learningLibraryPath()}
                         backLabel="All guides"
@@ -205,7 +215,6 @@ export default function LearningGuideOverviewPage() {
                           </Show>
                           <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}>Edit guide</a>
                           <a class="ui-button" data-variant="secondary" href={learningAssessmentLibraryPath(row.id)}>Author assessments</a>
-                          <a class="ui-button" data-variant="secondary" href={learningPublicationPath(row.id)}>Manage publication</a>
                           <details class="guide-portability-disclosure relative max-w-full">
                             <summary class="ui-button list-none cursor-pointer" data-variant="ghost">{exportPending() ? "Exporting…" : "Export & copy"}</summary>
                             <div class="guide-portability-links mt-2 w-64 max-w-full space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
@@ -234,6 +243,8 @@ export default function LearningGuideOverviewPage() {
                           </details>
                         </section>
                         <aside class="min-w-0 space-y-4">
+                          <GuideVisibilityPanel guideId={row.id} publishedAt={publishedAt()} archived={Boolean(row.archivedAt)}
+                            draftCount={nodes.nodes.filter((node) => node.draft).length} onSetPublished={setPublished} />
                           <section aria-labelledby="guide-progress-heading" class="rounded-panel border border-line bg-surface p-5">
                             <h2 id="guide-progress-heading" class="text-base font-semibold">Your progress</h2>
                             <Show when={nodes.progress.percent !== null} fallback={<p class="mt-3 text-sm text-muted">No required steps yet.</p>}>

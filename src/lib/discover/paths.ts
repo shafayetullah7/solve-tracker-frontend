@@ -37,11 +37,3 @@ export function publicPracticeListPath(id: string): string {
 export function publicPracticeListsPath(filters?: { topic?: string; author?: string }): string {
   return publicationCatalogPath("/practice-lists", filters);
 }
-
-export function publicLearningOutlinesPath(filters?: { topic?: string; author?: string }): string {
-  return publicationCatalogPath("/learning-outlines", filters);
-}
-
-export function publicLearningOutlinePath(id: string): string {
-  return `/learning-outlines/${encodeURIComponent(id)}`;
-}

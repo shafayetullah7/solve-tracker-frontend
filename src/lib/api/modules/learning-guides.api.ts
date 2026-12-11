@@ -46,6 +46,8 @@ export type NodeCompletionInput =
   JsonInput<operations["LearningGuidesController_nodeCompletion"]>;
 export type GuideLifecycleInput =
   JsonInput<operations["LearningGuidesController_lifecycle"]>;
+export type GuidePublicationInput =
+  JsonInput<operations["LearningGuidesController_publication"]>;
 export type ContentBlock = NodeContentResponse["blocks"][number];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -72,6 +74,7 @@ function decodeGuide(value: unknown): GuideResponse {
     typeof value.description !== "string" ||
     typeof value.structureRevision !== "string" ||
     typeof value.metadataRevision !== "string" ||
+    (value.publishedAt !== null && typeof value.publishedAt !== "string") ||
     (value.archivedAt !== null && typeof value.archivedAt !== "string") ||
     (value.deletedAt !== null && typeof value.deletedAt !== "string") ||
     typeof value.createdAt !== "string" ||
@@ -84,6 +87,7 @@ function decodeGuide(value: unknown): GuideResponse {
     description: value.description,
     structureRevision: value.structureRevision,
     metadataRevision: value.metadataRevision,
+    publishedAt: value.publishedAt,
     archivedAt: value.archivedAt,
     deletedAt: value.deletedAt,
     createdAt: value.createdAt,
@@ -99,6 +103,7 @@ function decodeNode(value: unknown): NodeResponse {
     typeof value.title !== "string" ||
     typeof value.position !== "number" ||
     typeof value.required !== "boolean" ||
+    typeof value.draft !== "boolean" ||
     typeof value.completionMode !== "string" ||
     typeof value.contentRevision !== "string" ||
     typeof value.requirementRevision !== "string" ||
@@ -111,6 +116,7 @@ function decodeNode(value: unknown): NodeResponse {
     title: value.title,
     position: value.position,
     required: value.required,
+    draft: value.draft,
     completionMode: value.completionMode as NodeResponse["completionMode"],
     contentRevision: value.contentRevision,
     requirementRevision: value.requirementRevision,
@@ -489,6 +495,23 @@ export function createLearningGuidesApi(client: ApiClient) {
         await client.request({
           path: `/learning/guides/${id}/lifecycle`,
           method: "PATCH",
+          body: input,
+          signal,
+          recoverAuth: true,
+        }),
+      );
+    },
+    /** Publishing makes the live guide readable by anyone; it is idempotent. */
+    async setPublication(
+      guideIdValue: string,
+      input: GuidePublicationInput,
+      signal?: AbortSignal,
+    ): Promise<MutationReceipt> {
+      const id = guideId(guideIdValue);
+      return decodeReceipt(
+        await client.request({
+          path: `/learning/guides/${id}/publication`,
+          method: "PUT",
           body: input,
           signal,
           recoverAuth: true,

@@ -28,7 +28,7 @@ function node(
     title,
     position,
     required: true,
-    completionMode: "structural",
+    draft: false, completionMode: "structural",
     contentRevision: "1",
     requirementRevision: "1",
     completed: false,

@@ -15,7 +15,7 @@ function AppRouterContent(props: ParentProps) {
   const isRouting = useIsRouting();
   const showGuestNav = () =>
     location.pathname === "/" ||
-    /^\/(?:starter-lists|practice-lists|learning-outlines|u)(?:\/|$)/.test(location.pathname) ||
+    /^\/(?:starter-lists|practice-lists|learning|u)(?:\/|$)/.test(location.pathname) ||
     ((auth.status() === "anonymous" || auth.status() === "unavailable") &&
       !isAuthSurfacePath(location.pathname));
   const lockViewportHeight = () =>

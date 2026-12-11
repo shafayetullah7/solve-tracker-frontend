@@ -1,7 +1,8 @@
 import { useLocation } from "@solidjs/router";
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { IconClose, IconMenu } from "../../icons";
-import { publicLearningOutlinesPath, publicPracticeListsPath } from "../../lib/discover/paths";
+import { publicPracticeListsPath } from "../../lib/discover/paths";
+import { publicLearningPath } from "../../lib/learning/paths";
 import { paths } from "../../router";
 import { AuthNav } from "../auth/AuthNav";
 import { PracticeBrandLink } from "../brand/PracticeBrandLink";
@@ -10,7 +11,7 @@ import { PublicFrame } from "./PublicFrame";
 
 const links = [
   { label: "Problems", href: publicPracticeListsPath(), section: /^\/(?:practice-lists|starter-lists)(?:\/|$)/ },
-  { label: "Learning", href: publicLearningOutlinesPath(), section: /^\/learning-outlines(?:\/|$)/ },
+  { label: "Learning", href: publicLearningPath(), section: /^\/learning(?:\/|$)/ },
 ];
 
 function PublicNavigationLinks(props: { mobile?: boolean }) {

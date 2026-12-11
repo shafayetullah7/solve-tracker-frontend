@@ -15,7 +15,7 @@ const root: NodeResponse = {
   title: "Interrupts",
   position: 0,
   required: true,
-  completionMode: completionMode.Manual,
+  draft: false, completionMode: completionMode.Manual,
   contentRevision: "1",
   requirementRevision: "1",
   completed: false,
@@ -77,7 +77,7 @@ describe("StudyShell", () => {
   });
 
   test("does not offer manual completion for a gated step", () => {
-    renderStudy({ node: { ...root, completionMode: completionMode.Gated } });
+    renderStudy({ node: { ...root, draft: false, completionMode: completionMode.Gated } });
     expect(screen.queryByRole("button", { name: "Mark complete" })).not.toBeInTheDocument();
     expect(screen.getByText(/Pass the required assessments/)).toBeInTheDocument();
   });

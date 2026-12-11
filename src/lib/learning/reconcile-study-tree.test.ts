@@ -4,7 +4,7 @@ import { reconcileStudyTree } from "./reconcile-study-tree";
 
 const node = (id: string, completed: boolean): NodeResponse => ({
   id, parentId: null, title: id, position: 0, required: true, completed,
-  completionMode: "manual", contentRevision: "1", requirementRevision: "1",
+  draft: false, completionMode: "manual", contentRevision: "1", requirementRevision: "1",
 });
 const tree = (nodes: NodeResponse[], completed: number): TreeResponse => ({
   structureRevision: "1", nodes,

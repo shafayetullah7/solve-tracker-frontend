@@ -3,7 +3,7 @@ import type { NodeResponse } from "../api/modules/learning-guides.api";
 import { ancestorIds, sectionProgress } from "./outline-progress";
 
 function node(id: string, parentId: string | null, required = true, completed = false): NodeResponse {
-  return { id, parentId, title: id, position: 0, required, completed, completionMode: "manual", contentRevision: "1", requirementRevision: "1" };
+  return { id, parentId, title: id, position: 0, required, completed, draft: false, completionMode: "manual", contentRevision: "1", requirementRevision: "1" };
 }
 
 describe("curriculum subtree progress", () => {
