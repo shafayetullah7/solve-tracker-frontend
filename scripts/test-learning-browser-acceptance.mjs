@@ -199,13 +199,13 @@ async function run() {
 
   await check("public catalogs wrap long content on phones", async () => {
     const title = "T".repeat(160);
-    for (const slug of ["practice-lists", "learning-outlines"]) {
-      const endpoint = apiBase + "/public/" + slug;
+    for (const slug of ["practice-lists", "learning", "learning-outlines"]) {
+      const endpoint = apiBase + "/public/" + (slug === "learning" ? "study-guides" : slug);
       const item = {
         id: randomUUID(), title, topicKey: "t".repeat(95),
         author: { name: "A".repeat(95), handle: "catalog-author" },
         publishedAt: new Date().toISOString(),
-        description: "D".repeat(250), problemCount: 1, platforms: ["leetcode"],
+        description: "D".repeat(250), problemCount: 1, lessonCount: 1, platforms: ["leetcode"],
         goal: "G".repeat(250), milestonePreview: ["M".repeat(160)],
       };
       await page.route(endpoint, route => route.fulfill({
@@ -674,7 +674,7 @@ async function run() {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await check("a full guide can be previewed, published, and withdrawn on mobile", async () => {
+  await check("guests can browse and read a published guide on mobile", async () => {
     const title = "Full guide browser fixture";
     await page.setViewportSize({ width: 390, height: 820 });
     try {
@@ -692,10 +692,53 @@ async function run() {
       const { id } = await published.json();
       await page.getByRole("button", { name: "View published edition" }).click();
       await page.getByRole("heading", { name: title, exact: true }).waitFor();
-      await page.getByRole("button", { name: "Unpublish", exact: true }).click();
-      await page.getByRole("button", { name: "Confirm unpublish", exact: true }).click();
-      await page.getByText("The full guide is unpublished.", { exact: true }).waitFor();
-      assert.equal((await context.request.get(apiBase + `/public/study-guides/${id}`)).status(), 404);
+      const publicPath = await page.getByRole("link", { name: "Open public guide" }).getAttribute("href");
+      assert.equal(publicPath, `/learning/${id}`);
+      const guest = await browser.newContext({ viewport: { width: 390, height: 820 } });
+      try {
+        const reader = await guest.newPage();
+        const reads = [];
+        reader.on("request", (request) => {
+          const url = new URL(request.url());
+          if (url.origin === new URL(apiBase).origin && url.pathname.startsWith("/public/study-guides")) {
+            reads.push(url.pathname);
+          }
+        });
+        await reader.goto(base + "/learning");
+        const card = reader.getByRole("link", { name: title, exact: true });
+        await card.waitFor();
+        const author = card.locator("xpath=ancestor::li").getByRole("link", { name: /Browser Acceptance.*@/ });
+        await author.waitFor();
+        await reader.getByLabel("Topic", { exact: true }).fill("rust");
+        await reader.getByRole("button", { name: "Filter", exact: true }).click();
+        await reader.waitForURL(/learning\?topic=rust$/);
+        await card.click();
+        await reader.getByRole("heading", { name: title, exact: true }).waitFor();
+        assert.equal(reads.filter((path) => path.includes("/lessons/")).length, 0);
+        await reader.getByRole("link", { name: "Start reading" }).click();
+        await reader.getByRole("heading", { name: "Borrowing and ownership", exact: true }).waitFor();
+        await reader.getByText("Borrowing is checked at compile time.", { exact: true }).waitFor();
+        assert.equal(await reader.getByRole("link", { name: "Add to library" }).count(), 0);
+        const deepLink = reader.url();
+        assert.equal(new URL(deepLink).searchParams.get("lesson"), nodeId);
+        await reader.getByRole("link", { name: "Next step" }).click();
+        await reader.getByRole("heading", { name: "New step", exact: true }).waitFor();
+        assert.equal(reads.filter((path) => path === `/public/study-guides/${id}`).length, 1);
+        await reader.goto(deepLink);
+        await reader.getByText("Borrowing is checked at compile time.", { exact: true }).waitFor();
+        await noOverflow(reader);
+
+        await page.getByRole("button", { name: "Unpublish", exact: true }).click();
+        await page.getByRole("button", { name: "Confirm unpublish", exact: true }).click();
+        await page.getByText("The full guide is unpublished.", { exact: true }).waitFor();
+        assert.equal((await guest.request.get(apiBase + `/public/study-guides/${id}`)).status(), 404);
+        await reader.reload();
+        await reader.getByRole("heading", { name: "This study guide is unavailable" }).waitFor();
+        await reader.getByRole("link", { name: "Back to Learning" }).click();
+        await reader.getByText("No results match these filters.").waitFor();
+      } finally {
+        await guest.close();
+      }
       await noOverflow(page);
     } finally {
       await page.setViewportSize({ width: 1440, height: 900 });

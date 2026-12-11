@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, design/phase-5-final-polish]
   pull_request:
-    branches: [dev]
+    branches: [dev, feat/public-study-guide-publication]
   workflow_dispatch:
     inputs:
       backend_ref:
@@ -106,6 +106,10 @@ jobs:
           repository: shafayetullah7/solve-tracker-backend
           ref: >-
             ${{ inputs.backend_ref ||
+            ((github.base_ref == 'dev' || github.base_ref == 'feat/public-study-guide-publication') &&
+            github.head_ref == 'feat/public-learning-reader' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            '3f67df163da4d09f42e91ee4d192e1a9da393c15') ||
             (github.base_ref == 'dev' && github.head_ref == 'feat/public-study-guide-publication' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
             'ee21bebdb1cc1e57261677083b24b1ec312cebb1') ||
@@ -213,6 +217,10 @@ jobs:
           repository: shafayetullah7/solve-tracker-backend
           ref: >-
             ${{ inputs.backend_ref ||
+            ((github.base_ref == 'dev' || github.base_ref == 'feat/public-study-guide-publication') &&
+            github.head_ref == 'feat/public-learning-reader' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            '3f67df163da4d09f42e91ee4d192e1a9da393c15') ||
             (github.base_ref == 'dev' && github.head_ref == 'feat/public-study-guide-publication' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
             'ee21bebdb1cc1e57261677083b24b1ec312cebb1') ||

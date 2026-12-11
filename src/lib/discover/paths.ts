@@ -45,3 +45,14 @@ export function publicLearningOutlinesPath(filters?: { topic?: string; author?: 
 export function publicLearningOutlinePath(id: string): string {
   return `/learning-outlines/${encodeURIComponent(id)}`;
 }
+
+export function publicStudyGuidesPath(filters?: { topic?: string; author?: string }): string {
+  return publicationCatalogPath("/learning", filters);
+}
+
+export function publicStudyGuidePath(id: string, lessonId?: string, search = ""): string {
+  const query = new URLSearchParams(search);
+  if (lessonId) query.set("lesson", lessonId);
+  else query.delete("lesson");
+  return `/learning/${encodeURIComponent(id)}${query.size ? `?${query}` : ""}`;
+}

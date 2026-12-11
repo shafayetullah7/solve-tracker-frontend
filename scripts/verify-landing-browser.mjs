@@ -175,9 +175,9 @@ try {
     try {
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       await nav.getByRole("link", { name: "Sign in", exact: true }).waitFor();
-      await page.route(/\/public\/(?:practice-lists|learning-outlines)(?:\?|$)/, route =>
+      await page.route(/\/public\/(?:practice-lists|learning-outlines|study-guides)(?:\?|$)/, route =>
         route.fulfill({ json: { items: [], topics: [], next: null } }));
-      for (const path of ["/", "/practice-lists", "/learning-outlines", "/starter-lists"]) {
+      for (const path of ["/", "/practice-lists", "/learning", "/learning-outlines", "/starter-lists"]) {
         await page.goto(baseURL + path);
         const brand = await nav.getByRole("link", { name: "practice.", exact: true }).boundingBox();
         const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
@@ -197,7 +197,7 @@ try {
       await page.setViewportSize({ width: 320, height: 700 });
       await nav.getByRole("button", { name: "Open navigation menu" }).click();
       await nav.getByRole("link", { name: "Learning", exact: true }).click();
-      await page.getByRole("heading", { name: "Learning Outlines" }).waitFor();
+      await page.getByRole("heading", { name: "Learning", exact: true }).waitFor();
       await nav.getByRole("button", { name: "Open navigation menu" }).click();
       assert.equal(await nav.getByRole("link", { name: "Learning", exact: true }).getAttribute("aria-current"), "page");
       await noHorizontalOverflow(page, "mobile public catalog");

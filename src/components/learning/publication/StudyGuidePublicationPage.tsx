@@ -5,6 +5,7 @@ import {
   createStudyGuidePublicationApi, publishedStudyGuideImageUrl, publishedStudyGuidesApi,
   type PublicationEditor, type PublicationLesson, type PublicationPreview, type PublishedStudyGuide,
 } from "../../../lib/api/modules/study-guide-publications.api";
+import { publicStudyGuidePath } from "../../../lib/discover/paths";
 import { useAuth } from "../../../lib/auth/context";
 import { learningGuidePath, learningOutlinePath } from "../../../lib/learning/paths";
 import { AppPageContainer } from "../../app/AppPageContainer";
@@ -173,6 +174,7 @@ function PublicationEditorView(props: ViewProps) {
         <p class="font-semibold">{publication()?.publishedAt ? `Published · Edition ${publication()?.edition}` : "Private"}</p>
         <Show when={publication()?.publishedAt}>
           <Button variant="secondary" disabled={busy()} onClick={viewPublished}>View published edition</Button>
+          <a class="ui-button" data-variant="secondary" href={publicStudyGuidePath(publication()!.id)}>Open public guide</a>
           <Show when={!editing()}>
             <Button variant="primary" disabled={busy()} onClick={() => { setEditing(true); setConfirm(false); }}>Prepare update</Button>
           </Show>

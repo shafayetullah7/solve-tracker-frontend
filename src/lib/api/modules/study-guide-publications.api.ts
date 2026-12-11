@@ -3,6 +3,7 @@ import { createApiClient, type ApiClient } from "../client";
 import type { operations } from "../generated/backend";
 
 type Ops = operations;
+type Catalog = Ops["PublicStudyGuidesController_catalog"]["responses"][200]["content"]["application/json"];
 export type PublicationEditor = Ops["StudyGuidePublicationController_editor"]["responses"][200]["content"]["application/json"];
 export type PublicationPreview = Ops["StudyGuidePublicationController_preview"]["responses"][200]["content"]["application/json"];
 export type PublicationLesson = Ops["PublicStudyGuidesController_lesson"]["responses"][200]["content"]["application/json"];
@@ -18,6 +19,9 @@ export function publishedStudyGuideImageUrl(id: string, blockId: string) {
 }
 
 export const publishedStudyGuidesApi = {
+  async catalog(query: { author?: string; topic?: string; after?: string }, signal: AbortSignal) {
+    return await publicClient.request({ path: "/public/study-guides", query, signal }) as Catalog;
+  },
   async detail(id: string, signal?: AbortSignal) {
     return await publicClient.request({ path: publicPath(id), signal }) as PublishedStudyGuide;
   },

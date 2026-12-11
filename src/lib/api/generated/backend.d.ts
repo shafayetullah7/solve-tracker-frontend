@@ -1220,6 +1220,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/study-guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicStudyGuidesController_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/study-guides/{id}": {
         parameters: {
             query?: never;
@@ -5962,6 +5978,46 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PublicStudyGuidesController_catalog: {
+        parameters: {
+            query?: {
+                topic?: string;
+                author?: string;
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            title: string;
+                            description: string;
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            publishedAt: string;
+                            author: {
+                                name: string | null;
+                                handle: string;
+                            };
+                            topicKey: string;
+                            lessonCount: number;
+                        }[];
+                        next: string | null;
+                        topics: string[];
+                    };
+                };
             };
         };
     };

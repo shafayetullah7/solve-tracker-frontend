@@ -107,7 +107,7 @@ await check("public and workspace people pages resolve on direct visits", async 
 });
 
 await check("public list pages load without a session and stay noindex", async () => {
-  for (const path of ["/starter-lists", "/starter-lists/binary-search", "/practice-lists", "/practice-lists/93ddf358-5ead-4a60-bc75-7a9a107139a8", "/learning-outlines", "/learning-outlines/93ddf358-5ead-4a60-bc75-7a9a107139a8"]) {
+  for (const path of ["/starter-lists", "/starter-lists/binary-search", "/practice-lists", "/practice-lists/93ddf358-5ead-4a60-bc75-7a9a107139a8", "/learning-outlines", "/learning-outlines/93ddf358-5ead-4a60-bc75-7a9a107139a8", "/learning", "/learning/93ddf358-5ead-4a60-bc75-7a9a107139a8?lesson=93ddf358-5ead-4a60-bc75-7a9a107139a9"]) {
     const res = await fetch(`${base}${path}`, { redirect: "manual" });
     const html = await res.text();
     if (res.status !== 200 || res.headers.get("x-robots-tag") !== "noindex") {

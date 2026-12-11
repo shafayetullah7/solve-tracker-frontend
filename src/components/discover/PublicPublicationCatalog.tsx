@@ -6,7 +6,7 @@ import { PublicDiscoverPage } from "./PublicDiscoverPage";
 import { Button } from "../ui/Button";
 import { FormAlert } from "../ui/FormAlert";
 import { LoadingPlaceholder } from "../ui/LoadingPlaceholder";
-type CatalogItem = { id: string; title: string; topicKey: string; author: { name: string; handle: string } };
+type CatalogItem = { id: string; title: string; topicKey: string; author: { name: string | null; handle: string } };
 type Filters = { author?: string; topic?: string };
 type Catalog<Item> = { items: Item[]; topics: string[]; next: string | null };
 
@@ -16,6 +16,7 @@ export function PublicPublicationCatalog<Item extends CatalogItem>(props: {
   emptyTitle: string;
   emptyHint: string;
   starterLists?: boolean;
+  action?: JSX.Element;
   path: (filters?: Filters) => string;
   detailPath: (id: string) => string;
   load: (filters: Filters & { after?: string }, signal: AbortSignal) => Promise<Catalog<Item>>;
@@ -57,11 +58,11 @@ export function PublicPublicationCatalog<Item extends CatalogItem>(props: {
 
   return (
     <PublicDiscoverPage title={props.title}>
-      <PublicCatalogHeader title={props.title} description={props.description} action={
+      <PublicCatalogHeader title={props.title} description={props.description} action={props.action ?? (
         <Show when={props.starterLists && current()?.catalog?.items.length}>
           <a class="ui-button" data-variant="secondary" href="/starter-lists">Starter Lists by Practice</a>
         </Show>
-      } />
+      )} />
 
       <div class="my-6 flex flex-wrap items-end gap-4">
         <form class="flex flex-wrap items-end gap-2" onSubmit={(event) => {
@@ -129,7 +130,7 @@ export function PublicPublicationCatalog<Item extends CatalogItem>(props: {
                         </h2>
                         <a class="mt-1 inline-block max-w-full text-sm text-brand underline-offset-4 hover:underline"
                           href={props.path({ topic: filters().topic, author: item.author.handle })}>
-                          {item.author.name} (@{item.author.handle})
+                          {item.author.name ? `${item.author.name} (@${item.author.handle})` : `@${item.author.handle}`}
                         </a>
                       </div>
                       {props.summary(item)}
