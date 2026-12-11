@@ -721,6 +721,9 @@ async function run() {
         assert.equal(await reader.getByRole("link", { name: "Add to library" }).count(), 0);
         const deepLink = reader.url();
         assert.equal(new URL(deepLink).searchParams.get("lesson"), nodeId);
+        const activeStep = reader.getByRole("link", { name: "Read section: Borrowing and ownership" });
+        assert.equal(await activeStep.getAttribute("aria-current"), "step");
+        assert.notEqual(await activeStep.evaluate((element) => getComputedStyle(element).backgroundColor), "rgba(0, 0, 0, 0)");
         await reader.getByRole("link", { name: "Next step" }).click();
         await reader.getByRole("heading", { name: "New step", exact: true }).waitFor();
         assert.equal(reads.filter((path) => path === `/public/study-guides/${id}`).length, 1);

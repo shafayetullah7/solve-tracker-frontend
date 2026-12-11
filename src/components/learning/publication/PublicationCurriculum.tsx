@@ -10,7 +10,7 @@ type Props = {
   { lessonHref?: never; busy: boolean; onSelect: (id: string) => void }
 );
 
-const entryClass = "block w-full wrap-anywhere rounded-control px-2 py-1.5 text-left text-sm hover:bg-surface-muted aria-current:bg-brand-soft aria-current:font-semibold";
+const entryClass = "block w-full wrap-anywhere rounded-control px-2 py-1.5 text-left text-sm hover:bg-surface-muted aria-[current]:bg-brand-soft aria-[current]:font-semibold";
 
 export function PublicationCurriculum(props: Props) {
   const children = createMemo(() => {
@@ -44,7 +44,7 @@ export function PublicationCurriculum(props: Props) {
           class={entryClass} aria-label={name()}>{text()}</button>
       }>
         {(href) => <a class={entryClass} href={href()(entry.node.id)} aria-label={name()}
-          aria-current={props.selected === entry.node.id ? "page" : undefined}>{text()}</a>}
+          aria-current={props.selected === entry.node.id ? "step" : undefined}>{text()}</a>}
       </Show>
     );
   }

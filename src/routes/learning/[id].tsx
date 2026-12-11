@@ -23,7 +23,7 @@ function failureFor(error: unknown): Failure {
 export default function PublicStudyGuidePage() {
   const params = useParams<{ id: string }>();
   const location = useLocation();
-  const guideId = () => params.id.toLowerCase();
+  const guideId = () => params.id?.toLowerCase() ?? "";
   const selected = createMemo(() => new URLSearchParams(location.search).get("lesson")?.toLowerCase() ?? null);
   const catalogHref = () => {
     const search = new URLSearchParams(location.search);
