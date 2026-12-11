@@ -114,7 +114,11 @@ export function BlockList(props: {
             <Show when={block.type === "image"}>
               <Show when={!props.publishedImageUrl} fallback={
                 <figure class="study-resource min-w-0 space-y-2">
-                  <Show when={props.publishedImageUrl?.(block.id)}>
+                  <Show when={block.payload.available !== false && props.publishedImageUrl?.(block.id)} fallback={
+                    <p class="rounded-control border border-dashed border-line p-4 text-sm text-muted">
+                      Image unavailable{typeof block.payload.altText === "string" && block.payload.altText ? `: ${block.payload.altText}` : "."}
+                    </p>
+                  }>
                     {(url) => <img src={url()} alt={String(block.payload.altText ?? "")}
                       loading="lazy" decoding="async" referrerpolicy="no-referrer" class="h-auto max-w-full rounded-control" />}
                   </Show>

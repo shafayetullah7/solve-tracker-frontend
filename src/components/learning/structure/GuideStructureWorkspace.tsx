@@ -31,6 +31,7 @@ export type StructureApi = {
       title?: string;
       required?: boolean;
       completionMode?: WritableCompletionMode;
+      draft?: boolean;
       expectedStructureRevision: string;
       operationId: string;
     },
@@ -174,6 +175,17 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
         expectedStructureRevision: revision,
         operationId: crypto.randomUUID(),
       }),
+      false,
+    );
+  }
+
+  async function setDraft(draft: boolean) {
+    const node = selected();
+    if (!node || node.draft === draft) return;
+    const api = props.api;
+    const revision = props.tree.structureRevision;
+    await runMutation(() =>
+      api.patchNode(node.id, { draft, expectedStructureRevision: revision, operationId: crypto.randomUUID() }),
       false,
     );
   }
@@ -326,6 +338,17 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
                 </a>
                 </Show>
               </div>
+              <label class="flex cursor-pointer items-start gap-3 rounded-control border border-line p-3">
+                <input type="checkbox" class="mt-0.5 size-5 shrink-0 accent-brand" checked={node().draft} disabled={busy()}
+                  aria-describedby="structure-step-draft-hint"
+                  onChange={(event) => void setDraft(event.currentTarget.checked)} />
+                <span class="min-w-0">
+                  <span class="block text-label font-semibold">Draft</span>
+                  <span id="structure-step-draft-hint" class="block text-sm text-muted">
+                    Hide this step and the steps inside it from readers of your public guide until it’s ready.
+                  </span>
+                </span>
+              </label>
               <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3">
                 <span class="text-xs text-muted">Changes to the structure take effect immediately.</span>
                 <Button

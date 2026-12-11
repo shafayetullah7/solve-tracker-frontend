@@ -9,11 +9,18 @@ function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? value as Record<string, unknown> : {};
 }
 
+/** Read-only questions of a published assessment; answers and grading stay private. */
 export function PublishedAssessment(props: { payload: Record<string, unknown> }) {
   const questions = () => Array.isArray(props.payload.questions) ? props.payload.questions.map(record) : [];
   return (
     <section class="study-activity space-y-4">
+      <p class="text-xs font-semibold uppercase tracking-widest text-muted">Knowledge check</p>
       <h3 class="text-lg font-semibold">{stringValue(props.payload.title) || "Knowledge check"}</h3>
+      <Show when={props.payload.available !== false && questions().length > 0} fallback={
+        <p class="text-sm text-muted">These practice questions aren’t available yet.</p>
+      }>
+        <p class="text-sm text-muted">Think through each question; answers aren’t shown here.</p>
+      </Show>
       <ol class="list-decimal space-y-4 pl-5">
         <For each={questions()}>{(question) => {
           const prompt = record(question.prompt);

@@ -1,7 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
+  isPublicLearningPath,
   learningEditPath,
   learningStudyPath,
+  publicGuidePath,
+  publicLearningPath,
+  publicLessonPath,
 } from "./paths";
 
 const guideId = "550e8400-e29b-41d4-a716-446655440000";
@@ -19,5 +23,24 @@ describe("learning paths", () => {
 
   test("rejects invalid node ids", () => {
     expect(() => learningStudyPath(guideId, "not-uuid")).toThrow();
+  });
+
+  test("public guide links use the live guide and step ids", () => {
+    expect(publicGuidePath(guideId)).toBe(`/learning/${guideId}`);
+    expect(publicLessonPath(guideId, nodeId)).toBe(`/learning/${guideId}/${nodeId}`);
+    expect(() => publicLessonPath(guideId, "nope")).toThrow();
+  });
+
+  test("public catalog keeps only meaningful filters", () => {
+    expect(publicLearningPath()).toBe("/learning");
+    expect(publicLearningPath({ q: "  graphs ", author: "" })).toBe("/learning?q=graphs");
+    expect(publicLearningPath({ author: "ana" })).toBe("/learning?author=ana");
+  });
+
+  test("recognizes public learning pages only", () => {
+    expect(isPublicLearningPath("/learning")).toBe(true);
+    expect(isPublicLearningPath(`/learning/${guideId}`)).toBe(true);
+    expect(isPublicLearningPath("/learning-outlines")).toBe(false);
+    expect(isPublicLearningPath("/app/learning")).toBe(false);
   });
 });

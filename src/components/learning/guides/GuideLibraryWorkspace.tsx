@@ -22,10 +22,11 @@ import {
 } from "../../../lib/learning/library-query";
 import { learningGuidePath, learningImportPath, learningNewGuidePath } from "../../../lib/learning/paths";
 import { resumeHrefForGuide } from "../../../lib/learning/resume-guide";
-import { IconGuides } from "../../../icons";
+import { IconGlobe, IconGuides } from "../../../icons";
 import { ProgressBar } from "../../ui/ProgressBar";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
+import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { WorkspaceContentState } from "../../app/WorkspaceContentState";
 import { LoadingPlaceholder } from "../../ui/LoadingPlaceholder";
 
@@ -60,6 +61,8 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   const listQuery = createMemo(() => parseLibrarySearch(location.search));
 
   const [loadStatus, setLoadStatus] = createSignal<LoadStatus>("idle");
+  // Archiving a public guide unpublishes it, so that case asks first.
+  const [archivePublic, setArchivePublic] = createSignal<GuideResponse>();
   const [hasListSnapshot, setHasListSnapshot] = createSignal(false);
   const [snapshotStatus, setSnapshotStatus] = createSignal<"active" | "archived">("active");
   const showingPreviousResults = () => hasListSnapshot() && items().length > 0 && loadStatus() !== "ready";
@@ -259,6 +262,9 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                       <div class="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"><IconGuides class="h-6 w-6" /></div>
                       <div class="min-w-0 flex-1">
                         <a class="block break-words [overflow-wrap:anywhere] text-lg font-semibold leading-snug tracking-tight text-ink hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
+                        <Show when={row.guide.publishedAt}>
+                          <span class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-success"><IconGlobe class="h-3.5 w-3.5" />Public</span>
+                        </Show>
                         <Show when={row.guide.description}><p class="mt-1 line-clamp-3 break-words text-sm text-muted">{row.guide.description}</p></Show>
                       </div>
                     </div>
@@ -281,7 +287,11 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                       <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
                       <a class="ui-button" data-variant="primary" href={displayedStatusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{displayedStatusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
                       <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
-                      <Button type="button" variant="ghost" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, displayedStatusTab() === "archived" ? "unarchive" : "archive")}>
+                      <Button type="button" variant="ghost" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => {
+                        if (displayedStatusTab() === "archived") void runLifecycle(row.guide, "unarchive");
+                        else if (row.guide.publishedAt) setArchivePublic(row.guide);
+                        else void runLifecycle(row.guide, "archive");
+                      }}>
                         {lifecyclePendingId() === row.guide.id ? "Updating…" : displayedStatusTab() === "archived" ? "Unarchive" : "Archive"}
                       </Button>
                     </div>
@@ -330,6 +340,14 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
           </div>
         </Match>
       </Switch>
+      <ConfirmDialog open={Boolean(archivePublic())} title="Archive this public guide?"
+        description="Archiving unpublishes it: readers lose access right away. If you unarchive it later, it stays private until you publish it again."
+        confirmLabel="Archive and unpublish" pending={lifecyclePendingId() !== undefined} pendingLabel="Archiving…"
+        onCancel={() => setArchivePublic(undefined)}
+        onConfirm={() => {
+          const guide = archivePublic();
+          if (guide) void runLifecycle(guide, "archive").finally(() => setArchivePublic(undefined));
+        }} />
     </div>
   );
 }

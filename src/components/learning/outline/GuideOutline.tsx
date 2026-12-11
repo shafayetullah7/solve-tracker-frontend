@@ -38,6 +38,9 @@ function OutlineTitle(props: { node: NodeResponse }) {
       <Show when={!props.node.completed && hasOpenProblems(props.node)}>
         <span class="shrink-0 text-xs text-muted" title="Practice problems on this step">Practice</span>
       </Show>
+      <Show when={props.node.draft}>
+        <span class="shrink-0 rounded-full bg-warning-soft px-2 text-xs font-medium text-ink" title="Hidden from readers of the public guide">Draft</span>
+      </Show>
       <Show when={!props.node.required}>
         <span class="shrink-0 text-xs text-muted">Optional</span>
       </Show>

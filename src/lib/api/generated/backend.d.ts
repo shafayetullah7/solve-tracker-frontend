@@ -1172,134 +1172,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/learning-outlines": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PublicLearningOutlinesController_catalog"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/learning-outlines/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PublicLearningOutlinesController_detail"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/learning/guides/{id}/outline-publication": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["LearningOutlinePublicationController_editor"];
-        put: operations["LearningOutlinePublicationController_publish"];
-        post?: never;
-        delete: operations["LearningOutlinePublicationController_unpublish"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/study-guides/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PublicStudyGuidesController_detail"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/study-guides/{id}/lessons/{lessonId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PublicStudyGuidesController_lesson"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/study-guides/{id}/images/{blockId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PublicStudyGuidesController_image"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/learning/guides/{id}/publication": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["StudyGuidePublicationController_editor"];
-        put: operations["StudyGuidePublicationController_publish"];
-        post?: never;
-        delete: operations["StudyGuidePublicationController_unpublish"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/learning/guides/{id}/publication/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["StudyGuidePublicationController_preview"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/learning/guides/{guideId}/nodes/{nodeId}/checklist": {
         parameters: {
             query?: never;
@@ -1604,6 +1476,22 @@ export interface paths {
         patch: operations["LearningGuidesController_lifecycle"];
         trace?: never;
     };
+    "/learning/guides/{guideId}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["LearningGuidesController_publication"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learning/imports/preview": {
         parameters: {
             query?: never;
@@ -1870,6 +1758,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AttemptsController_submitAttemptViaSubmissionsAlias"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/learning/guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicLearningController_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/learning/guides/{guideId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicLearningController_guide"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/learning/guides/{guideId}/lessons/{lessonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicLearningController_lesson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/learning/guides/{guideId}/images/{blockId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicLearningController_image"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5801,414 +5753,6 @@ export interface operations {
             };
         };
     };
-    PublicLearningOutlinesController_catalog: {
-        parameters: {
-            query?: {
-                topic?: string;
-                author?: string;
-                after?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: {
-                            /** Format: uuid */
-                            id: string;
-                            title: string;
-                            topicKey: string;
-                            goal: string;
-                            author: {
-                                name: string;
-                                handle: string;
-                            };
-                            /** Format: date-time */
-                            publishedAt: string;
-                            milestonePreview: string[];
-                        }[];
-                        topics: string[];
-                        next: string | null;
-                    };
-                };
-            };
-        };
-    };
-    PublicLearningOutlinesController_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        id: string;
-                        title: string;
-                        topicKey: string;
-                        goal: string;
-                        author: {
-                            name: string;
-                            handle: string;
-                        };
-                        /** Format: date-time */
-                        publishedAt: string;
-                        milestones: string[];
-                        resources: string[];
-                    };
-                };
-            };
-        };
-    };
-    LearningOutlinePublicationController_editor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        author: {
-                            name: string;
-                            handle: string;
-                        };
-                        /** Format: uuid */
-                        publishedId: string | null;
-                        previous: {
-                            title: string;
-                            topic: string;
-                            goal: string;
-                            milestoneIds: string[];
-                            resources: string[];
-                        } | null;
-                    };
-                };
-            };
-        };
-    };
-    LearningOutlinePublicationController_publish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    title: string;
-                    topic: string;
-                    goal: string;
-                    milestoneIds: string[];
-                    resources: string[];
-                    expectedStructureRevision: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        id: string;
-                    };
-                };
-            };
-        };
-    };
-    LearningOutlinePublicationController_unpublish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PublicStudyGuidesController_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        title: string;
-                        description: string;
-                        topic: string;
-                        /** Format: uuid */
-                        id: string;
-                        edition: number;
-                        /** Format: date-time */
-                        publishedAt: string;
-                        author: {
-                            name: string | null;
-                            handle: string;
-                        };
-                        curriculum: {
-                            /** Format: uuid */
-                            id: string;
-                            /** Format: uuid */
-                            parentId: string | null;
-                            title: string;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    PublicStudyGuidesController_lesson: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                lessonId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        id: string;
-                        title: string;
-                        blocks: {
-                            /** Format: uuid */
-                            id: string;
-                            /** @enum {string} */
-                            type: "text" | "code" | "checklist" | "link" | "assessment" | "problem" | "callout" | "math" | "diagram" | "activity" | "image";
-                            payload: {
-                                [key: string]: unknown;
-                            };
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    PublicStudyGuidesController_image: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                blockId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Published lesson image */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    StudyGuidePublicationController_editor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        title: string;
-                        description: string;
-                        topic: string;
-                        publication: {
-                            /** Format: uuid */
-                            id: string;
-                            edition: number;
-                            /** Format: date-time */
-                            publishedAt: string | null;
-                        } | null;
-                    };
-                };
-            };
-        };
-    };
-    StudyGuidePublicationController_publish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    title: string;
-                    description: string;
-                    topic: string;
-                    fingerprint: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        id: string;
-                        edition: number;
-                        /** Format: date-time */
-                        publishedAt: string | null;
-                    };
-                };
-            };
-        };
-    };
-    StudyGuidePublicationController_unpublish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    StudyGuidePublicationController_preview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    title: string;
-                    description: string;
-                    topic: string;
-                    /** Format: uuid */
-                    lessonId?: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        fingerprint: string;
-                        curriculum: {
-                            /** Format: uuid */
-                            id: string;
-                            /** Format: uuid */
-                            parentId: string | null;
-                            title: string;
-                        }[];
-                        lesson: {
-                            /** Format: uuid */
-                            id: string;
-                            title: string;
-                            blocks: {
-                                /** Format: uuid */
-                                id: string;
-                                /** @enum {string} */
-                                type: "text" | "code" | "checklist" | "link" | "assessment" | "problem" | "callout" | "math" | "diagram" | "activity" | "image";
-                                payload: {
-                                    [key: string]: unknown;
-                                };
-                            }[];
-                        } | null;
-                        previewImages: {
-                            /** Format: uuid */
-                            blockId: string;
-                            /** Format: uuid */
-                            mediaId: string;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
     LearningChecklistProgressController_read: {
         parameters: {
             query?: never;
@@ -6457,6 +6001,8 @@ export interface operations {
                             structureRevision: string;
                             metadataRevision: string;
                             /** Format: date-time */
+                            publishedAt: string | null;
+                            /** Format: date-time */
                             archivedAt: string | null;
                             /** Format: date-time */
                             deletedAt: string | null;
@@ -6569,6 +6115,8 @@ export interface operations {
                         description: string;
                         structureRevision: string;
                         metadataRevision: string;
+                        /** Format: date-time */
+                        publishedAt: string | null;
                         /** Format: date-time */
                         archivedAt: string | null;
                         /** Format: date-time */
@@ -6848,6 +6396,7 @@ export interface operations {
                             title: string;
                             position: number;
                             required: boolean;
+                            draft: boolean;
                             /** @enum {string} */
                             completionMode: "structural" | "manual" | "gated";
                             contentRevision: string;
@@ -7076,6 +6625,7 @@ export interface operations {
                     required?: boolean;
                     /** @enum {string} */
                     completionMode?: "structural" | "manual" | "gated";
+                    draft?: boolean;
                     expectedStructureRevision: string;
                     /** Format: uuid */
                     operationId: string;
@@ -7526,6 +7076,52 @@ export interface operations {
                     /** @enum {string} */
                     action: "archive" | "unarchive" | "restore";
                     expectedMetadataRevision: string;
+                    /** Format: uuid */
+                    operationId: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        resourceId: string;
+                        replayed: boolean;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningGuidesController_publication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    published: boolean;
                     /** Format: uuid */
                     operationId: string;
                 };
@@ -9042,6 +8638,199 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PublicLearningController_catalog: {
+        parameters: {
+            query?: {
+                q?: string;
+                author?: string;
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string;
+                            /** Format: date-time */
+                            publishedAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            author: {
+                                name: string;
+                                handle: string;
+                                profileVisible: boolean;
+                            };
+                            lessonCount: number;
+                        }[];
+                        next: string | null;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PublicLearningController_guide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        title: string;
+                        description: string;
+                        /** Format: date-time */
+                        publishedAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        author: {
+                            name: string;
+                            handle: string;
+                            profileVisible: boolean;
+                        };
+                        lessonCount: number;
+                        curriculum: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            parentId: string | null;
+                            title: string;
+                            hasContent: boolean;
+                        }[];
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PublicLearningController_lesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        title: string;
+                        blocks: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "text" | "code" | "checklist" | "link" | "assessment" | "problem" | "callout" | "math" | "diagram" | "activity" | "image";
+                            payload: {
+                                [key: string]: unknown;
+                            };
+                        }[];
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PublicLearningController_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lesson image bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": {
                 headers: {

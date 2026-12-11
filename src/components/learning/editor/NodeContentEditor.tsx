@@ -11,6 +11,7 @@ import { duplicateLearningBlock } from "../../../lib/learning/duplicate-learning
 import { enableLegacyActivityResponse } from "../../../lib/learning/legacy-activity-upgrade";
 import { applyReadingFormat, type ReadingFormat } from "../../../lib/learning/reading-formatting";
 import { ReadingFormatToolbar } from "./ReadingFormatToolbar";
+import { IconEyeOff, IconGlobe } from "../../../icons";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 import { ReadingMarkup } from "../blocks/ReadingMarkup";
@@ -142,6 +143,8 @@ export type NodeContentEditorProps = {
   imageUploadsEnabled?: boolean;
   uploadImage?: (file: File, signal?: AbortSignal) => Promise<LearningImageUploadReceipt>;
   disabled?: boolean;
+  /** Set when the guide is public: whether this step's saved content reaches readers. */
+  readerVisibility?: "visible" | "hidden";
 };
 
 export function NodeContentEditor(props: NodeContentEditorProps) {
@@ -529,6 +532,13 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <Button disabled={busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()} onClick={() => void save()}>Save now</Button>
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
         </div>
+        <Show when={props.readerVisibility}>{(visibility) => (
+          <p class="flex items-center gap-2 text-sm text-muted">
+            <Show when={visibility() === "visible"} fallback={<><IconEyeOff class="h-4 w-4 shrink-0" />Draft step · hidden from readers of your public guide.</>}>
+              <IconGlobe class="h-4 w-4 shrink-0" />Public guide · saved changes are visible to readers.
+            </Show>
+          </p>
+        )}</Show>
       </header>
       <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
       <Show when={invalidActivity()}><FormAlert variant="error">Activity needs a title and instructions. Estimated time must be 1–480 minutes.</FormAlert></Show>

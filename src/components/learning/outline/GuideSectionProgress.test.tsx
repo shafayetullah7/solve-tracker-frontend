@@ -15,7 +15,7 @@ const nodeIds: Record<string, string> = {
 };
 
 function node(id: string, parentId: string | null, required: boolean, completed: boolean, position = 0): NodeResponse {
-  return { id: nodeIds[id]!, title: id, parentId: parentId ? nodeIds[parentId]! : null, required, completed, position, completionMode: "manual", contentRevision: "1", requirementRevision: "1" };
+  return { id: nodeIds[id]!, title: id, parentId: parentId ? nodeIds[parentId]! : null, required, completed, position, draft: false, completionMode: "manual", contentRevision: "1", requirementRevision: "1" };
 }
 
 describe("GuideSectionProgress", () => {

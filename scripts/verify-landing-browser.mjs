@@ -175,9 +175,9 @@ try {
     try {
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       await nav.getByRole("link", { name: "Sign in", exact: true }).waitFor();
-      await page.route(/\/public\/(?:practice-lists|learning-outlines)(?:\?|$)/, route =>
+      await page.route(/\/public\/(?:practice-lists|learning\/guides)(?:\?|$)/, route =>
         route.fulfill({ json: { items: [], topics: [], next: null } }));
-      for (const path of ["/", "/practice-lists", "/learning-outlines", "/starter-lists"]) {
+      for (const path of ["/", "/practice-lists", "/learning", "/starter-lists"]) {
         await page.goto(baseURL + path);
         const brand = await nav.getByRole("link", { name: "practice.", exact: true }).boundingBox();
         const heading = await page.getByRole("heading", { level: 1 }).boundingBox();

@@ -49,14 +49,29 @@ export function learningStructurePath(guideId: string, nodeId?: string): string 
   if (!GUIDE_ID.test(nodeId)) throw new Error("Invalid node id.");
   return `${base}?step=${nodeId}`;
 }
-export function learningOutlinePath(guideId: string): string {
-  return `${learningGuidePath(guideId)}/public-outline`;
+
+const PUBLIC_LEARNING_ROOT = "/learning";
+
+/** Public catalog of published guides. */
+export function publicLearningPath(filters?: { q?: string; author?: string }): string {
+  const query = new URLSearchParams();
+  if (filters?.q?.trim()) query.set("q", filters.q.trim());
+  if (filters?.author?.trim()) query.set("author", filters.author.trim());
+  return query.size ? `${PUBLIC_LEARNING_ROOT}?${query}` : PUBLIC_LEARNING_ROOT;
 }
 
-export function learningOutlineEditPath(guideId: string): string {
-  return `${learningOutlinePath(guideId)}/edit`;
+/** Public overview of a published guide, readable without signing in. */
+export function publicGuidePath(guideId: string): string {
+  if (!GUIDE_ID.test(guideId)) throw new Error("Invalid guide id.");
+  return `${PUBLIC_LEARNING_ROOT}/${guideId}`;
 }
 
-export function learningPublicationPath(guideId: string): string {
-  return `${learningGuidePath(guideId)}/publication`;
+/** Shareable public URL of one lesson in a published guide. */
+export function publicLessonPath(guideId: string, lessonId: string): string {
+  if (!GUIDE_ID.test(lessonId)) throw new Error("Invalid lesson id.");
+  return `${publicGuidePath(guideId)}/${lessonId}`;
+}
+
+export function isPublicLearningPath(pathname: string): boolean {
+  return /^\/learning(?:\/|$)/.test(pathname);
 }

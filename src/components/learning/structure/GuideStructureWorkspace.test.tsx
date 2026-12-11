@@ -11,7 +11,7 @@ const ids = [
 const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const nodes: NodeResponse[] = ids.map((id, position) => ({
   id, parentId: null, position, title: position === 0 ? "First step" : "Second step",
-  required: true, completionMode: "structural", contentRevision: "1",
+  required: true, draft: false, completionMode: "structural", contentRevision: "1",
   requirementRevision: "1", completed: false,
 }));
 

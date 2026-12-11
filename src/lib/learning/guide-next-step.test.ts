@@ -3,7 +3,7 @@ import type { NodeResponse } from "../api/modules/learning-guides.api";
 import { chooseGuideNextStep } from "./guide-next-step";
 
 function node(id: string, required: boolean, completed: boolean): NodeResponse {
-  return { id, title: id, parentId: null, position: 0, required, completed, completionMode: "manual", contentRevision: "1", requirementRevision: "1" };
+  return { id, title: id, parentId: null, position: 0, required, completed, draft: false, completionMode: "manual", contentRevision: "1", requirementRevision: "1" };
 }
 
 describe("chooseGuideNextStep", () => {

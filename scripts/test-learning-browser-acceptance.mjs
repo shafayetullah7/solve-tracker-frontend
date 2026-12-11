@@ -199,28 +199,45 @@ async function run() {
 
   await check("public catalogs wrap long content on phones", async () => {
     const title = "T".repeat(160);
-    for (const slug of ["practice-lists", "learning-outlines"]) {
-      const endpoint = apiBase + "/public/" + slug;
-      const item = {
-        id: randomUUID(), title, topicKey: "t".repeat(95),
-        author: { name: "A".repeat(95), handle: "catalog-author" },
-        publishedAt: new Date().toISOString(),
-        description: "D".repeat(250), problemCount: 1, platforms: ["leetcode"],
-        goal: "G".repeat(250), milestonePreview: ["M".repeat(160)],
-      };
-      await page.route(endpoint, route => route.fulfill({
+    const catalogs = [
+      {
+        path: "/practice-lists", endpoint: apiBase + "/public/practice-lists",
+        body: {
+          items: [{
+            id: randomUUID(), title, topicKey: "t".repeat(95),
+            author: { name: "A".repeat(95), handle: "catalog-author" },
+            publishedAt: new Date().toISOString(),
+            description: "D".repeat(250), problemCount: 1, platforms: ["leetcode"],
+          }],
+          next: null, topics: ["t".repeat(95)],
+        },
+      },
+      {
+        path: "/learning", endpoint: /\/public\/learning\/guides(?:\?|$)/,
+        body: {
+          items: [{
+            id: randomUUID(), title, description: "D".repeat(2000),
+            author: { name: "A".repeat(95), handle: "catalog-author", profileVisible: true },
+            publishedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), lessonCount: 1,
+          }],
+          next: null,
+        },
+      },
+    ];
+    for (const catalog of catalogs) {
+      await page.route(catalog.endpoint, route => route.fulfill({
         headers: { "access-control-allow-origin": base },
-        json: { items: [item], next: null, topics: [item.topicKey] },
+        json: catalog.body,
       }));
       try {
         for (const width of [320, 375]) {
           await page.setViewportSize({ width, height: 700 });
-          await page.goto(base + "/" + slug);
+          await page.goto(base + catalog.path);
           await page.getByRole("heading", { name: title, exact: true }).waitFor();
           await noOverflow(page);
         }
       } finally {
-        await page.unroute(endpoint);
+        await page.unroute(catalog.endpoint);
       }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -632,70 +649,42 @@ async function run() {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await check("a public outline has separate view and edit pages", async () => {
-    const outlinePath = `/app/learning/${guideId}/public-outline`;
-    const title = "Public outline browser fixture " + randomUUID().slice(0, 8);
-    const topic = page.getByRole("textbox", { name: "Topic (required)", exact: true });
-    const goal = page.getByRole("textbox", { name: "Learning goal (required)", exact: true });
-    await page.setViewportSize({ width: 390, height: 820 });
-    await page.goto(base + `/app/learning/${guideId}`);
-    await page.getByRole("link", { name: "Manage publication" }).click();
-    await page.getByRole("link", { name: "Manage legacy outline" }).click();
-    await page.waitForURL(base + outlinePath);
-    await page.getByText("No public outline yet").waitFor();
-    await page.getByRole("link", { name: "Create outline" }).click();
-    await page.waitForURL(base + outlinePath + "/edit");
-    await page.getByRole("textbox", { name: "Public title (required)", exact: true }).fill(title);
-    await page.getByRole("button", { name: "Review outline" }).click();
-    await page.getByText("Choose at least one guide step.", { exact: true }).waitFor();
-    assert.equal(await topic.getAttribute("aria-invalid"), "true");
-    await topic.fill("Rust");
-    await goal.fill("Learn to build a small embedded project.");
-    await page.getByRole("group", { name: "Milestones (required)" }).getByRole("button", { name: /^Add / }).first().click();
-    await page.getByRole("button", { name: "Review outline" }).click();
-    await page.getByRole("heading", { name: "Public preview" }).waitFor();
-    await page.getByRole("button", { name: "Publish outline", exact: true }).click();
-    await page.waitForURL(base + outlinePath);
-    await page.getByRole("heading", { name: title, exact: true }).waitFor();
-    const publicPage = await page.getByRole("link", { name: "Open public page" }).getAttribute("href");
-    assert.ok(publicPage && publicPage.startsWith("/learning-outlines/"));
-    await page.getByRole("link", { name: "Edit outline" }).click();
-    await goal.fill("Updated goal for the public catalog.");
-    await page.getByRole("button", { name: "Review outline" }).click();
-    await page.getByRole("button", { name: "Update published outline" }).click();
-    await page.waitForURL(base + outlinePath);
-    await page.getByText("Updated goal for the public catalog.", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Unpublish outline", exact: true }).click();
-    await page.getByRole("button", { name: "Confirm unpublish" }).click();
-    await page.getByText("Unpublished", { exact: true }).waitFor();
-    const response = await context.request.get(apiBase + "/public" + publicPage);
-    assert.equal(response.status(), 404);
-    await noOverflow(page);
-    await page.setViewportSize({ width: 1440, height: 900 });
-  });
-
-  await check("a full guide can be previewed, published, and withdrawn on mobile", async () => {
-    const title = "Full guide browser fixture";
+  await check("a guide is published live, read without signing in, and unpublished on mobile", async () => {
+    const guideTitle = "Browser acceptance Rust foundations";
     await page.setViewportSize({ width: 390, height: 820 });
     try {
-      await page.goto(base + `/app/learning/${guideId}/publication`);
-      await page.getByRole("textbox", { name: "Title (required)", exact: true }).fill(title);
-      await page.getByRole("textbox", { name: "Topic (required)", exact: true }).fill("Rust");
-      await page.getByRole("button", { name: "Preview full guide", exact: true }).click();
-      await page.getByRole("navigation", { name: "Preview curriculum" }).waitFor();
-      await noOverflow(page);
+      await page.goto(base + `/app/learning/${guideId}`);
+      const visibility = page.getByRole("region", { name: "Visibility" });
+      await visibility.getByText("Private", { exact: true }).waitFor();
+      await visibility.getByRole("button", { name: "Publish", exact: true }).click();
       const publishedResponse = page.waitForResponse((response) =>
         response.request().method() === "PUT" && response.url().endsWith(`/learning/guides/${guideId}/publication`));
-      await page.getByRole("button", { name: "Publish full guide", exact: true }).click();
-      const published = await publishedResponse;
-      assert.equal(published.status(), 200);
-      const { id } = await published.json();
-      await page.getByRole("button", { name: "View published edition" }).click();
-      await page.getByRole("heading", { name: title, exact: true }).waitFor();
-      await page.getByRole("button", { name: "Unpublish", exact: true }).click();
-      await page.getByRole("button", { name: "Confirm unpublish", exact: true }).click();
-      await page.getByText("The full guide is unpublished.", { exact: true }).waitFor();
-      assert.equal((await context.request.get(apiBase + `/public/study-guides/${id}`)).status(), 404);
+      await page.getByRole("dialog", { name: "Publish this guide?" })
+        .getByRole("button", { name: "Publish", exact: true }).click();
+      assert.equal((await publishedResponse).status(), 200);
+      await visibility.getByText("Your guide is public.", { exact: true }).waitFor();
+      await noOverflow(page);
+
+      const reader = await browser.newContext({ viewport: { width: 390, height: 820 } });
+      try {
+        const guest = await reader.newPage();
+        await guest.goto(base + `/learning/${guideId}`);
+        await guest.getByRole("heading", { level: 1, name: guideTitle }).waitFor();
+        await guest.getByRole("link", { name: "Start reading" }).click();
+        await guest.getByText("Borrowing is checked at compile time.", { exact: true }).waitFor();
+        await noOverflow(guest);
+        await guest.getByRole("button", { name: /^Contents/ }).click();
+        await guest.getByRole("navigation", { name: "Guide contents" }).first().waitFor();
+      } finally {
+        await reader.close();
+      }
+
+      await visibility.getByRole("button", { name: "Unpublish", exact: true }).click();
+      await page.getByRole("dialog", { name: "Unpublish this guide?" })
+        .getByRole("button", { name: "Unpublish", exact: true }).click();
+      await visibility.getByText("Your guide is private again.", { exact: true }).waitFor();
+      const hidden = await context.request.get(apiBase + `/public/learning/guides/${guideId}`);
+      assert.equal(hidden.status(), 404);
       await noOverflow(page);
     } finally {
       await page.setViewportSize({ width: 1440, height: 900 });

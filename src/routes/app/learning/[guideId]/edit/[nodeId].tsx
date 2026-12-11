@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch, untrack } from "solid-js";
 import { FocusedLearningState } from "../../../../../components/learning/FocusedLearningState";
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
+import { isHiddenFromReaders } from "../../../../../lib/learning/draft-visibility";
 import { NodeContentEditor } from "../../../../../components/learning/editor/NodeContentEditor";
 import { GuideOutline } from "../../../../../components/learning/outline/GuideOutline";
 import { GuideStructureWorkspace, type StructureApi } from "../../../../../components/learning/structure/GuideStructureWorkspace";
@@ -336,7 +337,8 @@ export default function LearningNodeEditPage() {
               </Show>
               <Show when={!contentLoading() && !contentError() && selectedContent() && node()}>
                 <Show when={params.nodeId + ":" + editorSession()} keyed>
-                  {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={selectedContent()!.blocks} contentRevision={selectedContent()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()} />}
+                  {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={selectedContent()!.blocks} contentRevision={selectedContent()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()}
+                    readerVisibility={guide()?.publishedAt ? (isHiddenFromReaders(tree()?.nodes ?? [], params.nodeId) ? "hidden" : "visible") : undefined} />}
                 </Show>
               </Show>
               <Show when={saveState() === "error"}>
