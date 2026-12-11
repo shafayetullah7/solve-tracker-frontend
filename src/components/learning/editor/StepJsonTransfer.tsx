@@ -9,6 +9,7 @@ import {
   stepImportProblems,
   type StepJsonReading,
 } from "../../../lib/learning/step-json";
+import { IconChevronDown } from "../../../icons/IconChevronDown";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 
@@ -132,9 +133,10 @@ export function StepJsonTransfer(props: Props) {
         event.currentTarget.open = false;
         event.currentTarget.querySelector("summary")?.focus();
       }}>
-        <summary class="ui-button list-none cursor-pointer [&::-webkit-details-marker]:hidden" data-variant="ghost"
+        <summary class="ui-button list-none cursor-pointer [&::-webkit-details-marker]:hidden" data-variant="secondary"
           aria-disabled={props.disabled ? "true" : undefined}>
           {exporting() ? "Exporting…" : "JSON"}
+          <IconChevronDown class="h-4 w-4 shrink-0" />
         </summary>
         <div class="absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] space-y-1 rounded-panel border border-line bg-surface p-2 shadow-panel">
           <Button class="w-full justify-start" variant="ghost" disabled={props.disabled || exporting()} onClick={() => void exportJson()}>Export step JSON</Button>

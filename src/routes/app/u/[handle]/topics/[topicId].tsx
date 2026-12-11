@@ -148,7 +148,7 @@ export default function PeoplePublicTopicPage() {
       <Meta name="robots" content="noindex" />
 
       <Show when={unavailable()}>
-        <PeopleUnavailable />
+        <PeopleUnavailable where="app" />
       </Show>
 
       <Show when={!unavailable()}>

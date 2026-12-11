@@ -533,7 +533,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <span class="author-save-status mr-auto text-xs text-muted" data-state={saveTone()} role="status">{saveLabel()}</span>
           <Button variant="secondary" disabled={unreadable.length > 0} onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
           <Button disabled={busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()} onClick={() => void save()}>Save now</Button>
-          <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
+          <a class="ui-button" data-variant="secondary" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
           {props.headerActions}
         </div>
         <Show when={props.readerVisibility}>{(visibility) => (

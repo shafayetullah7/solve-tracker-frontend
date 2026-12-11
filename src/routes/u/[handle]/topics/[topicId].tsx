@@ -156,7 +156,7 @@ export default function PublicPeopleTopicPage() {
 
       <PublicFrame class="py-8 sm:py-12">
         <Show when={unavailable()}>
-          <PeopleUnavailable />
+          <PeopleUnavailable where="public" />
         </Show>
 
         <Show when={!unavailable()}>

@@ -56,7 +56,14 @@ export function StudyShell(props: StudyShellProps) {
     if (props.node.completed) return "This step is complete. You can revisit it at any time.";
     if (manual()) return "Mark this step complete after you finish the material.";
     if (props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
-    return "Completion is determined by the requirements of this step and its structure.";
+    if (children().length > 0) return "This section is complete when its required steps are done.";
+    return "This step is for reading. It doesn’t count toward your progress.";
+  };
+  // Reader-facing name for how this step completes.
+  const completionLabel = () => {
+    if (manual()) return "Manual";
+    if (props.node.completionMode === completionMode.Gated) return "Activity required";
+    return children().length > 0 ? "Section" : "Reading";
   };
 
   return (
@@ -98,7 +105,7 @@ export function StudyShell(props: StudyShellProps) {
             <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-muted">
               <span class="uppercase tracking-widest">Step {position()} of {props.nodes.length}</span>
               <span class="rounded-full border border-line px-2.5 py-1">{props.node.required ? "Required" : "Optional"}</span>
-              <span>{manual() ? "Manual" : props.node.completionMode === completionMode.Gated ? "Activity-gated" : "Structural"}</span>
+              <span>{completionLabel()}</span>
               <span class={props.node.completed ? "rounded-full bg-success-soft px-2.5 py-1 text-success" : "rounded-full bg-surface-muted px-2.5 py-1 text-muted"}>{props.node.completed ? "Completed" : "Not completed"}</span>
             </div>
             <h1 class="study-title">{props.node.title}</h1>

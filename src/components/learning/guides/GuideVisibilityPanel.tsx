@@ -1,5 +1,6 @@
-import { createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import { IconGlobe, IconLock } from "../../../icons";
+import { publicLearningApi } from "../../../lib/api/modules/public-learning.api";
 import { publicGuidePath } from "../../../lib/learning/paths";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
@@ -25,6 +26,23 @@ export function GuideVisibilityPanel(props: Props) {
   onCleanup(() => clearTimeout(noticeTimer));
 
   const isPublic = () => props.publishedAt !== null;
+
+  // Readers count lessons (steps with content outside drafts), not steps, so
+  // show the public number rather than leave authors to reconcile the two.
+  const [readerLessons, setReaderLessons] = createSignal<number>();
+  createEffect(
+    () => (isPublic() ? `${props.guideId}:${props.draftCount}` : undefined),
+    (key) => {
+      setReaderLessons(undefined);
+      if (!key) return;
+      const controller = new AbortController();
+      publicLearningApi.guide(props.guideId, controller.signal).then(
+        (guide) => setReaderLessons(guide.lessonCount),
+        () => undefined,
+      );
+      return () => controller.abort();
+    },
+  );
   const publicUrl = () => new URL(publicGuidePath(props.guideId), window.location.origin).href;
 
   function announce(message: string) {
@@ -81,6 +99,11 @@ export function GuideVisibilityPanel(props: Props) {
         </>
       }>
         <p class="text-sm text-muted">Anyone with the link can read this guide, and it’s listed in Learning. Saved changes are visible to readers.</p>
+        <Show when={readerLessons() !== undefined}>
+          <p class="text-sm text-muted">
+            Readers see {readerLessons()} {readerLessons() === 1 ? "lesson" : "lessons"}: the steps that have content and aren’t drafts.
+          </p>
+        </Show>
         <Show when={props.draftCount > 0}>
           <p class="text-sm text-muted">{props.draftCount} draft {props.draftCount === 1 ? "step is" : "steps are"} hidden from readers.</p>
         </Show>

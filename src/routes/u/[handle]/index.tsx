@@ -97,7 +97,7 @@ export default function PublicPeopleProfilePage() {
           <LoadingPlaceholder variant="block" />
         </Show>
         <Show when={unavailable()}>
-          <PeopleUnavailable />
+          <PeopleUnavailable where="public" />
         </Show>
         <Show when={profile()}>
           {(p) => (

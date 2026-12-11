@@ -39,15 +39,30 @@ export const STORED_PLATFORM_SLUGS = new Set<string>([
   "other",
 ]);
 
-/** Label when runtime catalog is not loaded (no judge names). */
+/** Judge names, as the backend catalog (`src/shared/platform-catalog.ts`) spells them. */
+const CATALOG_DISPLAY_NAMES: Record<CatalogSlug, string> = {
+  codeforces: "Codeforces",
+  leetcode: "LeetCode",
+  codechef: "CodeChef",
+  atcoder: "AtCoder",
+  hackerrank: "HackerRank",
+  geeksforgeeks: "GeeksforGeeks",
+  kattis: "Kattis",
+  spoj: "SPOJ",
+  cses: "CSES",
+  beecrowd: "beecrowd",
+  codewars: "Codewars",
+  hackerearth: "HackerEarth",
+  topcoder: "Topcoder",
+  projecteuler: "Project Euler",
+  uva: "UVa Online Judge",
+  aizu: "Aizu Online Judge",
+};
+
+/** Label when the runtime catalog is not loaded, e.g. on public pages. */
 export function fallbackLabelForStoredSlug(slug: string): string {
   if (slug === "other") return "Other";
-  if (isKnownCatalogSlug(slug)) {
-    return slug
-      .split(/[-_]/)
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(" ");
-  }
+  if (isKnownCatalogSlug(slug)) return CATALOG_DISPLAY_NAMES[slug];
   return slug;
 }
 

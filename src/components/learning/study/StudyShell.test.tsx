@@ -82,6 +82,17 @@ describe("StudyShell", () => {
     expect(screen.getByText(/Pass the required assessments/)).toBeInTheDocument();
   });
 
+  test("describes steps with no task of their own in reader terms", () => {
+    const structural = { ...root, completed: false, completionMode: completionMode.Structural };
+    renderStudy({ node: structural, nodes: [structural, { ...next, parentId: root.id }] });
+    expect(screen.getByText("Section")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Step completion guidance" })).toHaveTextContent("complete when its required steps are done");
+    cleanup();
+    renderStudy({ node: structural, nodes: [structural] });
+    expect(screen.getByText("Reading")).toBeInTheDocument();
+    expect(screen.queryByText("Structural")).not.toBeInTheDocument();
+  });
+
   test("explains manual completion and allows returning from mobile curriculum", async () => {
     const { view } = renderStudy();
     expect(screen.getByRole("region", { name: "Step completion guidance" })).toHaveTextContent("Mark this step complete");
