@@ -1444,6 +1444,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/learning/guides/{guideId}/nodes/{nodeId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearningGuidesController_exportStep"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learning/guides/{guideId}/nodes/{nodeId}/content/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["LearningGuidesController_importStepContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learning/guides/{guideId}/nodes/{nodeId}/completion": {
         parameters: {
             query?: never;
@@ -6996,6 +7028,191 @@ export interface operations {
                         /** Format: uuid */
                         resourceId: string;
                         replayed: boolean;
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningGuidesController_exportStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        schemaVersion: 1;
+                        title: string;
+                        blocks: ({
+                            /** @enum {string} */
+                            type: "text";
+                            payload: {
+                                body: string;
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "code";
+                            payload: {
+                                language?: string;
+                                body: string;
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "callout";
+                            payload: {
+                                /** @enum {string} */
+                                tone: "note" | "tip" | "warning";
+                                title: string;
+                                body: string;
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "math";
+                            payload: {
+                                /** @enum {string} */
+                                mode: "inline" | "display";
+                                source: string;
+                                caption?: string;
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "diagram";
+                            payload: {
+                                title: string;
+                                nodes: {
+                                    id: string;
+                                    label: string;
+                                    /** @enum {string} */
+                                    shape: "box" | "decision" | "terminal";
+                                    x: number;
+                                    y: number;
+                                }[];
+                                edges: {
+                                    from: string;
+                                    to: string;
+                                    label?: string;
+                                }[];
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "activity";
+                            payload: {
+                                /** Format: uuid */
+                                activityId?: string;
+                                title: string;
+                                instructions: string;
+                                expectedOutcome?: string;
+                                estimatedMinutes?: number;
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "checklist";
+                            payload: {
+                                items: {
+                                    id: string;
+                                    label: string;
+                                }[];
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "link";
+                            payload: {
+                                url: string;
+                                label: string;
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "problem";
+                            payload: {
+                                url: string;
+                                label?: string;
+                            };
+                        } | {
+                            /** @enum {string} */
+                            type: "assessment";
+                            payload: {
+                                /** Format: uuid */
+                                assessmentKey: string;
+                                label?: string;
+                            };
+                        })[];
+                    };
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        code: string;
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    LearningGuidesController_importStepContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedContentRevision: string;
+                    /** Format: uuid */
+                    operationId: string;
+                    document: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        resourceId: string;
+                        replayed: boolean;
+                        importedBlocks: number;
+                        skippedBlocks: {
+                            assessment: number;
+                            image: number;
+                        };
                     };
                 };
             };
