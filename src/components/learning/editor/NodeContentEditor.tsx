@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { ApiClient } from "../../../lib/api/client";
 import { createLearningAssessmentAuthorApi, type ListedAssessment } from "../../../lib/api/modules/learning-assessment-author.api";
 import { learningAssessmentAuthorPath, learningAssessmentLibraryPath } from "../../../lib/learning/paths";
@@ -145,6 +146,8 @@ export type NodeContentEditorProps = {
   disabled?: boolean;
   /** Set when the guide is public: whether this step's saved content reaches readers. */
   readerVisibility?: "visible" | "hidden";
+  /** Extra step actions shown with Preview and Save. */
+  headerActions?: JSX.Element;
 };
 
 export function NodeContentEditor(props: NodeContentEditorProps) {
@@ -531,6 +534,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <Button variant="secondary" disabled={unreadable.length > 0} onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
           <Button disabled={busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()} onClick={() => void save()}>Save now</Button>
           <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
+          {props.headerActions}
         </div>
         <Show when={props.readerVisibility}>{(visibility) => (
           <p class="flex items-center gap-2 text-sm text-muted">

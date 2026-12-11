@@ -30,6 +30,7 @@ import {
   learningAssessmentLibraryPath,
 } from "../../../../lib/learning/paths";
 import { createLearningPortabilityApi } from "../../../../lib/api/modules/learning-portability.api";
+import { downloadTextFile, fileSafeName } from "../../../../lib/learning/download-file";
 import { GUIDE_EXPORT_SCOPE_HINT } from "../../../../lib/learning/learning-product-copy";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -135,17 +136,11 @@ export default function LearningGuideOverviewPage() {
     try {
       const body = await portability.exportGuide(id, format);
       if (!alive || params.guideId !== id) return;
-      const blob = new Blob(
-        [format === "json" ? JSON.stringify(body, null, 2) : String(body)],
-        { type: format === "json" ? "application/json" : "text/markdown" },
+      downloadTextFile(
+        format === "json" ? JSON.stringify(body, null, 2) : String(body),
+        fileSafeName(guide()?.title ?? "guide", "guide") + (format === "json" ? ".json" : ".md"),
+        format === "json" ? "application/json" : "text/markdown",
       );
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      const safeTitle = (guide()?.title ?? "guide").normalize("NFKC").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "guide";
-      anchor.download = safeTitle + (format === "json" ? ".json" : ".md");
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : "Could not export guide.");
     } finally {
