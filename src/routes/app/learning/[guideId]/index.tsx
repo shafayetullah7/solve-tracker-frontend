@@ -23,7 +23,7 @@ import { chooseGuideNextStep } from "../../../../lib/learning/guide-next-step";
 import {
   learningGuidePath,
   learningLibraryPath,
-  learningOutlinePath,
+  learningPublicationPath,
   learningEditPath,
   learningStructurePath,
   learningStudyPath,
@@ -205,7 +205,7 @@ export default function LearningGuideOverviewPage() {
                           </Show>
                           <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}>Edit guide</a>
                           <a class="ui-button" data-variant="secondary" href={learningAssessmentLibraryPath(row.id)}>Author assessments</a>
-                          <a class="ui-button" data-variant="secondary" href={learningOutlinePath(row.id)}>Manage public outline</a>
+                          <a class="ui-button" data-variant="secondary" href={learningPublicationPath(row.id)}>Manage publication</a>
                           <details class="guide-portability-disclosure relative max-w-full">
                             <summary class="ui-button list-none cursor-pointer" data-variant="ghost">{exportPending() ? "Exporting…" : "Export & copy"}</summary>
                             <div class="guide-portability-links mt-2 w-64 max-w-full space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">

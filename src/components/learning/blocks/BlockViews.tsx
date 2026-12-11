@@ -11,6 +11,7 @@ import { ActivityBlock, isActivityPayload } from "./ActivityBlock";
 import { LearningImageBlock, isLearningImagePayload } from "./LearningImageBlock";
 import { ActivityResponsePanel } from "./ActivityResponsePanel";
 import { MathPreview, type MathPayload } from "./MathPreview";
+import { PublishedAssessment } from "./PublishedAssessment";
 import { DiagramPreview, isDiagramPayload } from "./DiagramPreview";
 
 function textBody(payload: Record<string, unknown>): string {
@@ -78,7 +79,9 @@ function CodeSnippet(props: { payload: Record<string, unknown> }) {
 }
 
 export function BlockList(props: {
-  blocks: readonly ContentBlock[];
+  blocks: readonly (Pick<ContentBlock, "id" | "type" | "payload"> &
+    Partial<Omit<ContentBlock, "id" | "type" | "payload">>)[];
+  publishedImageUrl?: (blockId: string) => string | undefined;
   guideId?: string;
   returnNodeId?: string;
   contentRevision?: string;
@@ -109,10 +112,22 @@ export function BlockList(props: {
               </Show>
             </Show>
             <Show when={block.type === "image"}>
-              <Show when={isLearningImagePayload(block.payload)}
-                fallback={<p class="text-sm text-muted">Image content unavailable.</p>}>
-                <LearningImageBlock guideId={props.guideId}
-                  payload={block.payload as import("./LearningImageBlock").LearningImagePayload} />
+              <Show when={!props.publishedImageUrl} fallback={
+                <figure class="study-resource min-w-0 space-y-2">
+                  <Show when={props.publishedImageUrl?.(block.id)}>
+                    {(url) => <img src={url()} alt={String(block.payload.altText ?? "")}
+                      loading="lazy" decoding="async" referrerpolicy="no-referrer" class="h-auto max-w-full rounded-control" />}
+                  </Show>
+                  <Show when={typeof block.payload.caption === "string"}>
+                    <figcaption class="text-sm text-muted">{String(block.payload.caption)}</figcaption>
+                  </Show>
+                </figure>
+              }>
+                <Show when={isLearningImagePayload(block.payload)}
+                  fallback={<p class="text-sm text-muted">Image content unavailable.</p>}>
+                  <LearningImageBlock guideId={props.guideId}
+                    payload={block.payload as import("./LearningImageBlock").LearningImagePayload} />
+                </Show>
               </Show>
             </Show>
             <Show when={block.type === "activity"}>
@@ -169,10 +184,13 @@ export function BlockList(props: {
             <Show when={block.type === "problem"}>
               <section class="study-activity">
                 <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-muted">Practice</p>
-                <ProblemBlockPanel block={block} guideId={props.guideId} returnNodeId={props.returnNodeId} />
+                <ProblemBlockPanel block={block} guideId={props.guideId} returnNodeId={props.returnNodeId} readOnly={Boolean(props.publishedImageUrl)} />
               </section>
             </Show>
-            <Show when={block.type === "assessment"}>
+            <Show when={block.type === "assessment" && Boolean(props.publishedImageUrl)}>
+              <PublishedAssessment payload={block.payload} />
+            </Show>
+            <Show when={block.type === "assessment" && !props.publishedImageUrl}>
               {(() => {
                 const assessmentId = typeof block.payload.assessmentId === "string" ? block.payload.assessmentId : "";
                 const label = typeof block.payload.label === "string" && block.payload.label.trim().length > 0 ? block.payload.label : "Take assessment";
