@@ -37,6 +37,10 @@ describe("auth forms", () => {
     expect(safeReturnPath("/practice-lists/fdc586d0-8f21-4c36-8862-02da62304925")).toBe(
       "/practice-lists/fdc586d0-8f21-4c36-8862-02da62304925",
     );
+    expect(safeReturnPath("/learning/fdc586d0-8f21-4c36-8862-02da62304925?lesson=11111111-1111-4111-8111-111111111111")).toBe(
+      "/learning/fdc586d0-8f21-4c36-8862-02da62304925?lesson=11111111-1111-4111-8111-111111111111",
+    );
+    expect(safeReturnPath("/learning/private/settings")).toBeUndefined();
     expect(safeReturnPath("/practice-lists/private/settings")).toBeUndefined();
     expect(safeReturnPath("/problems")).toBeUndefined();
     const topicQuery = "?topicId=550e8400-e29b-41d4-a716-446655440000";

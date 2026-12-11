@@ -6,6 +6,9 @@ import { PublicationCurriculum } from "../../components/learning/publication/Pub
 import { Button } from "../../components/ui/Button";
 import { FormAlert } from "../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../components/ui/LoadingPlaceholder";
+import { loginPathWithReturn } from "../../lib/auth/forms";
+import { learningSavedGuidesPath } from "../../lib/learning/paths";
+import { createSavedStudyProgress } from "../../lib/learning/saved-study-progress";
 import { ApiError } from "../../lib/api/errors";
 import {
   publishedStudyGuideImageUrl, publishedStudyGuidesApi, type PublicationLesson, type PublishedStudyGuide,
@@ -43,6 +46,8 @@ export default function PublicStudyGuidePage() {
   const lessonIndex = createMemo(() => guide()?.curriculum.findIndex(({ id }) => id === selected()) ?? -1);
   const lessonKey = () => `${guideId()}/${selected()}`;
   const currentLesson = () => lessonResult()?.key === lessonKey() ? lessonResult() : undefined;
+
+  const study = createSavedStudyProgress(() => guide()?.id, () => currentLesson()?.value?.id);
 
   createEffect(() => [guideId(), guideRetry()] as const, ([id]) => {
     setGuideResult(undefined);
@@ -105,6 +110,26 @@ export default function PublicStudyGuidePage() {
               </a>
               <a class="capitalize hover:underline" href={publicStudyGuidesPath({ topic: studyGuide.topic })}>{studyGuide.topic}</a>
             </p>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <Show when={study.authStatus() === "anonymous"}>
+                <a class="ui-button" data-variant="secondary"
+                  href={loginPathWithReturn(publicStudyGuidePath(studyGuide.id, selected() ?? undefined), "/login")}>Sign in to save guide</a>
+              </Show>
+              <Show when={study.failure()}>
+                <Button variant="secondary" onClick={study.retry}>Retry loading study progress</Button>
+              </Show>
+              <Show when={study.progress()}>{(progress) => (
+                <Show when={progress().saved} fallback={<Button disabled={study.busy()} onClick={study.save}>Save guide</Button>}>
+                  <span class="text-sm text-muted">Saved · {progress().completedLessonIds.length} of {studyGuide.curriculum.length} steps complete</span>
+                  <Show when={selected() === null ? progress().resumeLessonId : undefined}>{(resume) => (
+                    <a class="ui-button" data-variant="primary" href={lessonHref(resume())}>Resume studying</a>
+                  )}</Show>
+                  <a class="text-sm text-brand underline" href={learningSavedGuidesPath()}>Saved public guides</a>
+                </Show>
+              )}</Show>
+              <Show when={study.notice()}>{(notice) => <span role="status" class="text-sm text-muted">{notice()}</span>}</Show>
+            </div>
+            <Show when={study.error()}>{(error) => <FormAlert variant="error">{error()}</FormAlert>}</Show>
           </header>
           <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">
             <article aria-label="Guide reading area" class="min-w-0 space-y-5 rounded-panel border border-line bg-surface p-4 sm:p-6 lg:col-start-2 lg:row-start-1">
@@ -137,6 +162,12 @@ export default function PublicStudyGuidePage() {
                       <h2 class="text-section font-semibold wrap-anywhere">{lesson.title}</h2>
                     </div>
                     <BlockList blocks={lesson.blocks} publishedImageUrl={(blockId) => publishedStudyGuideImageUrl(studyGuide.id, blockId)} />
+                    <Show when={study.progress()?.saved}>
+                      <Button variant="secondary" disabled={study.busy()}
+                        onClick={() => study.complete(!study.progress()?.completedLessonIds.includes(lesson.id))}>
+                        {study.progress()?.completedLessonIds.includes(lesson.id) ? "Mark incomplete" : "Mark complete"}
+                      </Button>
+                    </Show>
                     <nav class="flex flex-wrap gap-3 border-t border-line pt-4" aria-label="Adjacent steps">
                       <Show when={studyGuide.curriculum[lessonIndex() - 1]}>{(previous) => (
                         <a class="ui-button" data-variant="secondary" href={lessonHref(previous().id)}>Previous step</a>
@@ -150,7 +181,8 @@ export default function PublicStudyGuidePage() {
               </Show>
             </article>
             <div id="guide-curriculum" class="min-w-0 scroll-mt-20 lg:col-start-1 lg:row-start-1">
-              <PublicationCurriculum curriculum={studyGuide.curriculum} selected={selected() ?? undefined} lessonHref={lessonHref} />
+              <PublicationCurriculum curriculum={studyGuide.curriculum} selected={selected() ?? undefined}
+                completed={study.progress()?.completedLessonIds} lessonHref={lessonHref} />
             </div>
           </div>
         </>

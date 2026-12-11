@@ -674,7 +674,7 @@ async function run() {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await check("guests can browse and read a published guide on mobile", async () => {
+  await check("guests can read and signed-in learners can resume a published guide on mobile", async () => {
     const title = "Full guide browser fixture";
     await page.setViewportSize({ width: 390, height: 820 });
     try {
@@ -720,6 +720,8 @@ async function run() {
         await reader.getByText("Borrowing is checked at compile time.", { exact: true }).waitFor();
         assert.equal(await reader.getByRole("link", { name: "Add to library" }).count(), 0);
         const deepLink = reader.url();
+        const signIn = await reader.getByRole("link", { name: "Sign in to save guide" }).getAttribute("href");
+        assert.equal(new URL(signIn, base).searchParams.get("next"), `/learning/${id}?lesson=${nodeId}`);
         assert.equal(new URL(deepLink).searchParams.get("lesson"), nodeId);
         const activeStep = reader.getByRole("link", { name: "Read section: Borrowing and ownership" });
         assert.equal(await activeStep.getAttribute("aria-current"), "step");
@@ -731,6 +733,26 @@ async function run() {
         await reader.getByText("Borrowing is checked at compile time.", { exact: true }).waitFor();
         await noOverflow(reader);
 
+        await page.goto(base + `${publicPath}?lesson=${nodeId}`);
+        await page.getByRole("button", { name: "Save guide", exact: true }).click();
+        await page.getByRole("button", { name: "Mark complete" }).click();
+        await page.getByText(/1 of .* steps complete/).waitFor();
+        await page.getByRole("navigation", { name: "Guide curriculum" }).getByText("Completed", { exact: true }).waitFor();
+        await page.getByRole("link", { name: "Next step" }).click();
+        await page.getByRole("heading", { name: "New step", exact: true }).waitFor();
+        await eventually(async () => {
+          const status = await jsonApi(page, `/learning/saved-guides/${id}`);
+          return status.resumeLessonId === new URL(page.url()).searchParams.get("lesson");
+        }, "opening a saved lesson did not update the resume link");
+        const savedPath = await page.getByRole("link", { name: "Saved public guides" }).getAttribute("href");
+        const lastLesson = new URL(page.url()).searchParams.get("lesson");
+        await page.goto(base + savedPath);
+        const resume = page.getByRole("link", { name: "Resume studying" });
+        await resume.waitFor();
+        assert.equal(new URL(await resume.getAttribute("href"), base).searchParams.get("lesson"), lastLesson);
+        await noOverflow(page);
+
+        await page.goto(base + `/app/learning/${guideId}/publication`);
         await page.getByRole("button", { name: "Unpublish", exact: true }).click();
         await page.getByRole("button", { name: "Confirm unpublish", exact: true }).click();
         await page.getByText("The full guide is unpublished.", { exact: true }).waitFor();
@@ -739,6 +761,11 @@ async function run() {
         await reader.getByRole("heading", { name: "This study guide is unavailable" }).waitFor();
         await reader.getByRole("link", { name: "Back to Learning" }).click();
         await reader.getByText("No results match these filters.").waitFor();
+        await page.goto(base + savedPath);
+        await page.getByRole("heading", { name: "Guide unavailable" }).waitFor();
+        await page.getByRole("button", { name: "Remove", exact: true }).click();
+        await page.getByRole("button", { name: "Confirm removal", exact: true }).click();
+        await page.getByText("No saved guides here").waitFor();
       } finally {
         await guest.close();
       }

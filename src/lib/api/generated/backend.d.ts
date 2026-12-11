@@ -1316,6 +1316,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/learning/saved-guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StudyGuideSavesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learning/saved-guides/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StudyGuideSavesController_status"];
+        put: operations["StudyGuideSavesController_save"];
+        post?: never;
+        delete: operations["StudyGuideSavesController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["StudyGuideSavesController_progress"];
+        trace?: never;
+    };
     "/learning/guides/{guideId}/nodes/{nodeId}/checklist": {
         parameters: {
             query?: never;
@@ -6260,6 +6292,144 @@ export interface operations {
                             /** Format: uuid */
                             mediaId: string;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    StudyGuideSavesController_list: {
+        parameters: {
+            query?: {
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            title: string | null;
+                            author: string | null;
+                            /** Format: uuid */
+                            resumeLessonId: string | null;
+                            completed: number;
+                            total: number;
+                        }[];
+                        next: string | null;
+                    };
+                };
+            };
+        };
+    };
+    StudyGuideSavesController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                        completedLessonIds: string[];
+                        /** Format: uuid */
+                        resumeLessonId: string | null;
+                    };
+                };
+            };
+        };
+    };
+    StudyGuideSavesController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                        completedLessonIds: string[];
+                        /** Format: uuid */
+                        resumeLessonId: string | null;
+                    };
+                };
+            };
+        };
+    };
+    StudyGuideSavesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StudyGuideSavesController_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    lessonId: string;
+                    complete?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                        completedLessonIds: string[];
+                        /** Format: uuid */
+                        resumeLessonId: string | null;
                     };
                 };
             };

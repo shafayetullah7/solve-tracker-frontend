@@ -9,7 +9,7 @@ import {
   LEARNING_LIBRARY_PAGE_TITLE,
   LIBRARY_PAGE_SUBTITLE,
 } from "../../../lib/learning/learning-product-copy";
-import { learningImportPath, learningNewGuidePath } from "../../../lib/learning/paths";
+import { learningImportPath, learningNewGuidePath, learningSavedGuidesPath } from "../../../lib/learning/paths";
 
 export default function LearningLibraryPage() {
   const auth = useAuth();
@@ -21,6 +21,9 @@ export default function LearningLibraryPage() {
       <Meta name="robots" content="noindex" />
       <AppPageContainer layout="wide">
         <WorkspacePageHeader class="mb-8" eyebrow="Learning workspace" title={LEARNING_LIBRARY_PAGE_TITLE} description={LIBRARY_PAGE_SUBTITLE} actions={<>
+          <a class="ui-button inline-flex items-center min-h-11" data-variant="secondary" href={learningSavedGuidesPath()}>
+            Saved public guides
+          </a>
           <a
             class="ui-button inline-flex items-center min-h-11"
             data-variant="secondary"

@@ -32,6 +32,7 @@ import {
   loadDashboardPreviews,
   type DashboardPreviews,
 } from "../../lib/dashboard/load-dashboard-previews";
+import { learningSavedGuidesPath } from "../../lib/learning/paths";
 import { problemListMessage, progressMessage } from "../../lib/problems/messages";
 import { DiscoverPeopleLikeYouCard } from "../../components/dashboard/DiscoverPeopleLikeYouCard";
 import { DiscoverBenchmarkCard } from "../../components/dashboard/DiscoverBenchmarkCard";
@@ -283,7 +284,10 @@ export default function DashboardPage() {
               <h2 id="dashboard-public-learning" class="text-section font-semibold">Public study guides</h2>
               <p class="mt-1 text-sm text-muted">Read full study guides shared by other Practice users.</p>
             </div>
-            <a class="ui-button" data-variant="secondary" href="/learning">See what people are learning</a>
+            <div class="flex flex-wrap gap-2">
+              <a class="ui-button" data-variant="secondary" href="/learning">See what people are learning</a>
+              <a class="ui-button" data-variant="ghost" href={learningSavedGuidesPath()}>Saved public guides</a>
+            </div>
           </section>
           <DiscoverLaunchBanner />
           <DiscoverBenchmarkCard />

@@ -60,3 +60,8 @@ export function learningOutlineEditPath(guideId: string): string {
 export function learningPublicationPath(guideId: string): string {
   return `${learningGuidePath(guideId)}/publication`;
 }
+
+
+export function learningSavedGuidesPath(): string {
+  return `${learningLibraryPath()}/saved`;
+}

@@ -5,6 +5,7 @@ type Node = PublishedStudyGuide["curriculum"][number];
 type Props = {
   curriculum: readonly Node[];
   selected?: string;
+  completed?: readonly string[];
 } & (
   { lessonHref: (id: string) => string; busy?: never; onSelect?: never } |
   { lessonHref?: never; busy: boolean; onSelect: (id: string) => void }
@@ -34,6 +35,8 @@ export function PublicationCurriculum(props: Props) {
     return expanded;
   });
 
+  const completed = createMemo(() => new Set(props.completed));
+
   function Entry(entry: { node: Node; section?: boolean }) {
     const name = () => entry.section ? `Read section: ${entry.node.title}` : undefined;
     const text = () => entry.section ? "Read section" : entry.node.title;
@@ -44,7 +47,10 @@ export function PublicationCurriculum(props: Props) {
           class={entryClass} aria-label={name()}>{text()}</button>
       }>
         {(href) => <a class={entryClass} href={href()(entry.node.id)} aria-label={name()}
-          aria-current={props.selected === entry.node.id ? "step" : undefined}>{text()}</a>}
+          aria-current={props.selected === entry.node.id ? "step" : undefined}>
+          {text()}
+          <Show when={completed().has(entry.node.id)}><span class="ml-2 text-xs text-muted">Completed</span></Show>
+        </a>}
       </Show>
     );
   }
