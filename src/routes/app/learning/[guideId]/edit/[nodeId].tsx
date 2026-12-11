@@ -5,6 +5,7 @@ import { FocusedLearningState } from "../../../../../components/learning/Focused
 import { LearningFeatureGate } from "../../../../../components/learning/LearningFeatureGate";
 import { isHiddenFromReaders } from "../../../../../lib/learning/draft-visibility";
 import { NodeContentEditor } from "../../../../../components/learning/editor/NodeContentEditor";
+import { StepJsonTransfer } from "../../../../../components/learning/editor/StepJsonTransfer";
 import { GuideOutline } from "../../../../../components/learning/outline/GuideOutline";
 import { GuideStructureWorkspace, type StructureApi } from "../../../../../components/learning/structure/GuideStructureWorkspace";
 import { FormAlert } from "../../../../../components/ui/FormAlert";
@@ -13,6 +14,8 @@ import { Button } from "../../../../../components/ui/Button";
 import { useAuth } from "../../../../../lib/auth/context";
 import { ApiError } from "../../../../../lib/api/errors";
 import { createMediaApi } from "../../../../../lib/api/modules/media.api";
+import { createLearningPortabilityApi } from "../../../../../lib/api/modules/learning-portability.api";
+import { describeManualBlocks } from "../../../../../lib/learning/step-json";
 import {
   createLearningGuidesApi,
   type GuideResponse,
@@ -32,6 +35,7 @@ export default function LearningNodeEditPage() {
   const navigate = useNavigate();
   const api = createLearningGuidesApi(auth.productClient);
   const mediaApi = createMediaApi({ client: auth.productClient });
+  const portability = createLearningPortabilityApi(auth.productClient);
 
   const [status, setStatus] = createSignal<LoadStatus>("idle");
   const [guide, setGuide] = createSignal<GuideResponse>();
@@ -51,6 +55,8 @@ export default function LearningNodeEditPage() {
   const [editorSession, setEditorSession] = createSignal(0);
   const [recoveryPending, setRecoveryPending] = createSignal(false);
   const [recoveryError, setRecoveryError] = createSignal<string>();
+  const [importPending, setImportPending] = createSignal(false);
+  const [notice, setNotice] = createSignal<string>();
   const [outlineOpen, setOutlineOpen] = createSignal(true);
   const [inspectorOpen, setInspectorOpen] = createSignal(false);
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
@@ -125,6 +131,8 @@ export default function LearningNodeEditPage() {
       setContentError(undefined);
       setRecoveryError(undefined);
       setRecoveryPending(false);
+      setImportPending(false);
+      setNotice(undefined);
       setDirty(false);
       setSavePending(false);
       setStructurePending(false);
@@ -271,6 +279,38 @@ export default function LearningNodeEditPage() {
     }
   }
 
+  /** Replaces the step's saved content from JSON, then reopens the editor on it. */
+  async function importStepJson(document: unknown, operationId: string) {
+    const g = params.guideId;
+    const n = params.nodeId;
+    const version = generation;
+    const saved = selectedContent();
+    if (!saved || savePending() || structurePending() || importPending())
+      throw new Error("Wait for the current save to finish, then try again.");
+    setImportPending(true);
+    setNotice(undefined);
+    try {
+      const result = await portability.importStep(g, n, {
+        document, operationId, expectedContentRevision: saved.contentRevision,
+      });
+      const latest = await api.nodeContent(g, n);
+      if (current(g, n, version)) {
+        pendingSaveAttempt = undefined;
+        setContent(latest);
+        setContentNodeId(n);
+        setEditorSession((value) => value + 1);
+        setDirty(false);
+        setError(undefined);
+        setSaveState("idle");
+        const skipped = describeManualBlocks(result.skippedBlocks);
+        setNotice(`Imported ${result.importedBlocks} ${result.importedBlocks === 1 ? "block" : "blocks"}.${skipped ? ` Skipped ${skipped}; add quizzes and images manually.` : ""}`);
+      }
+      return result;
+    } finally {
+      if (current(g, n, version)) setImportPending(false);
+    }
+  }
+
   async function reloadStructure() {
     const g = params.guideId;
     const n = params.nodeId;
@@ -335,10 +375,15 @@ export default function LearningNodeEditPage() {
               <Show when={contentError()}>
                 {(message) => <div class="author-document space-y-3"><FormAlert variant="error">{message()}</FormAlert><Button variant="secondary" onClick={retrySelectedContent}>Retry step content</Button></div>}
               </Show>
+              <Show when={notice()}>{(message) => <div class="author-document"><FormAlert variant="success" prominent>{message()}</FormAlert></div>}</Show>
               <Show when={!contentLoading() && !contentError() && selectedContent() && node()}>
                 <Show when={params.nodeId + ":" + editorSession()} keyed>
-                  {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={selectedContent()!.blocks} contentRevision={selectedContent()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending()}
-                    readerVisibility={guide()?.publishedAt ? (isHiddenFromReaders(tree()?.nodes ?? [], params.nodeId) ? "hidden" : "visible") : undefined} />}
+                  {(_id) => <NodeContentEditor guideId={params.guideId} client={auth.productClient} nodeId={params.nodeId} nodeTitle={node()!.title} initialBlocks={selectedContent()!.blocks} contentRevision={selectedContent()!.contentRevision} savePending={savePending()} saveState={saveState()} error={error()} onSave={persistContent} onDirtyChange={setDirty} imageUploadsEnabled uploadImage={mediaApi.uploadImage} disabled={structurePending() || recoveryPending() || importPending()}
+                    readerVisibility={guide()?.publishedAt ? (isHiddenFromReaders(tree()?.nodes ?? [], params.nodeId) ? "hidden" : "visible") : undefined}
+                    headerActions={<StepJsonTransfer nodeTitle={node()!.title} savedBlocks={selectedContent()!.blocks} dirty={dirty()}
+                      disabled={savePending() || structurePending() || recoveryPending() || importPending()}
+                      onExport={() => portability.exportStep(params.guideId, params.nodeId)}
+                      onImport={importStepJson} />} />}
                 </Show>
               </Show>
               <Show when={saveState() === "error"}>

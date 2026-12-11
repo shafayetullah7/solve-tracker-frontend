@@ -384,6 +384,54 @@ async function run() {
     }, "problem reference was not persisted", 20000);
   });
 
+  await check("a step's content round-trips through step JSON export and import", async () => {
+    await page.goto(base + `/app/learning/${guideId}/edit/${nodeId}`);
+    await page.getByRole("status").filter({ hasText: "All changes saved" }).waitFor();
+    const json = page.locator("summary").filter({ hasText: /^JSON$/ });
+    await json.click();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export step JSON" }).click();
+    const download = await downloadPromise;
+    assert.match(download.suggestedFilename(), /\.step\.json$/);
+    const exported = JSON.parse((await readFile(await download.path())).toString("utf8"));
+    assert.equal(exported.schemaVersion, 1);
+    assert.deepEqual(exported.blocks.map(block => block.type), ["text", "problem"]);
+
+    const replacement = {
+      ...exported,
+      blocks: [
+        { type: "text", payload: { body: "Imported from step JSON." } },
+        { type: "assessment", payload: { assessmentKey: randomUUID() } },
+      ],
+    };
+    await json.click();
+    await page.getByRole("button", { name: "Import step JSON…" }).click();
+    const dialog = page.getByRole("dialog", { name: "Import step JSON" });
+    await dialog.getByRole("textbox", { name: "Or paste step JSON" }).fill(JSON.stringify(replacement));
+    await dialog.getByText("1 block replaces the 2 saved blocks in this step.").waitFor();
+    await dialog.getByText("1 quiz block in the file will be skipped.").waitFor();
+    await dialog.getByRole("button", { name: "Replace content" }).click();
+    await page.getByText("Imported 1 block. Skipped 1 quiz block; add quizzes and images manually.").waitFor();
+    assert.equal(await page.getByRole("textbox", { name: "Reading text", exact: true }).inputValue(),
+      "Imported from step JSON.");
+    const imported = await jsonApi(page, `/learning/guides/${guideId}/nodes/${nodeId}/content`);
+    assert.deepEqual(imported.blocks.map(block => block.type), ["text"]);
+
+    // Importing the export restores the original content for later checks.
+    await json.click();
+    await page.getByRole("button", { name: "Import step JSON…" }).click();
+    await dialog.locator('input[type="file"]').setInputFiles({
+      name: "step.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(exported)),
+    });
+    await dialog.getByText("2 blocks replace the 1 saved block in this step.").waitFor();
+    await dialog.getByRole("button", { name: "Replace content" }).click();
+    await page.getByText("Imported 2 blocks.").waitFor();
+    const restored = await jsonApi(page, `/learning/guides/${guideId}/nodes/${nodeId}/content`);
+    assert.deepEqual(restored.blocks.map(block => block.type), ["text", "problem"]);
+    assert.equal(restored.blocks[0].payload.body, "Borrowing is checked at compile time.");
+    await noOverflow(page);
+  });
+
   await check("study view renders saved content and supports navigation", async () => {
     await page.goto(base + `/app/learning/${guideId}/study/${nodeId}`);
     await page.getByRole("heading", { name: "Borrowing and ownership" }).waitFor();
