@@ -101,9 +101,8 @@ describe("AppShell", () => {
     const problems = screen.getByRole("link", { name: "Problems" });
     expect(problems).not.toHaveAttribute("aria-current");
     expect(problems.className).toContain("bg-brand-soft");
-    const add = screen.getAllByRole("link", { name: /^Add problem$/i }).find((link) => link.hasAttribute("data-active"))!;
-    expect(add).toHaveAttribute("aria-current", "page");
-    expect(add).toHaveAttribute("data-active");
+    const add = screen.getAllByRole("link", { name: /^Add problem$/i }).find((link) => link.getAttribute("aria-current") === "page")!;
+    expect(add).toHaveAttribute("data-variant", "ghost");
   });
 
   test("exposes Create disclosure with navigable problem and topic links", async () => {

@@ -156,7 +156,6 @@ export function AppSidebar(props: AppSidebarProps) {
         <a
           class="ui-button inline-flex w-full items-center justify-center gap-2"
           data-variant="ghost"
-          data-active={active().addProblem ? "" : undefined}
           href={problemNewPath()}
           aria-current={active().addProblem ? "page" : undefined}
           onClick={onNavigate}

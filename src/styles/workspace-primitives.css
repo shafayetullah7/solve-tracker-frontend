@@ -37,7 +37,9 @@
     .ui-button[data-variant="ghost"]:hover:not(:disabled) {
       color: var(--color-ink);
     }
-    .ui-button[aria-pressed="true"], .ui-button[data-active] {
+    /* Not [data-active]: the router sets it on every link to the current path
+       or a parent of it, whatever the query, so it can't mean "selected". */
+    .ui-button[aria-pressed="true"], .ui-button[data-variant="ghost"][aria-current="page"] {
       background: var(--color-brand-soft);
       color: var(--color-brand);
       border-color: var(--color-brand);
