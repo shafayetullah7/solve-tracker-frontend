@@ -103,9 +103,53 @@ describe("StudyShell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Curriculum" }));
     await flush();
     expect(view.container.querySelector(".study-workspace")).toHaveAttribute("data-mobile-outline", "expanded");
-    fireEvent.click(screen.getByRole("button", { name: "Return to reading" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close curriculum" }));
     await flush();
     expect(view.container.querySelector(".study-workspace")).toHaveAttribute("data-mobile-outline", "collapsed");
+  });
+
+  test("opens the outline as a right-side panel on narrow screens", async () => {
+    let report: ((entries: Array<{ contentRect: { width: number } }>) => void) | undefined;
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: typeof report) { report = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const scroller = document.createElement("div");
+      scroller.className = "workspace-main";
+      document.body.append(scroller);
+      render(() => (
+        <StudyShell
+          guideId={guideId}
+          client={{ request: async () => ({ nodeId: root.id, body: "", revision: "0", updatedAt: null }) }}
+          guideTitle="Embedded foundations" node={root} nodes={[root, next]} blocks={[]} contentRevision="1"
+          progress={{ totalRequired: 2, completedRequired: 0, percent: 0 }}
+          contentLoading={false} completePending={false} onToggleComplete={() => {}}
+        />
+      ), { container: scroller });
+      await flush();
+      report?.([{ contentRect: { width: 600 } }]);
+      await flush();
+      expect(screen.queryByRole("dialog", { name: "Curriculum" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Curriculum" }));
+      await flush();
+      const drawer = screen.getByRole("dialog", { name: "Curriculum" });
+      expect(scroller.contains(drawer)).toBe(false);
+      expect(scroller.style.overflowY).toBe("hidden");
+      fireEvent.keyDown(document, { key: "Escape" });
+      await flush();
+      expect(screen.queryByRole("dialog", { name: "Curriculum" })).not.toBeInTheDocument();
+      expect(scroller.style.overflowY).toBe("");
+      fireEvent.click(screen.getByRole("button", { name: "Curriculum" }));
+      await flush();
+      fireEvent.click(document.querySelector(".study-drawer-backdrop")!);
+      await flush();
+      expect(screen.queryByRole("dialog", { name: "Curriculum" })).not.toBeInTheDocument();
+      scroller.remove();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test("shows section progress without treating a completed descendant as the parent's own completion", () => {

@@ -107,7 +107,36 @@
     border-bottom: 1px solid var(--color-line);
   }
   .study-curriculum-scroll { min-width: 0; }
-  .study-workspace[data-mobile-outline="collapsed"] .study-curriculum { display: none; }
+  /* Narrow screens: StudyShell portals the outline into a right-side panel. */
+  .study-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: color-mix(in oklab, var(--color-ink) 40%, transparent);
+    animation: study-drawer-fade 180ms ease-out;
+  }
+  .study-curriculum.study-drawer {
+    position: fixed;
+    inset-block: 0;
+    right: 0;
+    z-index: 51;
+    display: flex;
+    flex-direction: column;
+    width: min(85vw, 22rem);
+    border-left: 1px solid var(--color-line);
+    border-bottom: 0;
+    box-shadow: -12px 0 32px -16px color-mix(in oklab, var(--color-ink) 45%, transparent);
+    animation: study-drawer-in 200ms ease-out;
+  }
+  .study-drawer .study-curriculum-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @keyframes study-drawer-in { from { transform: translateX(100%); } }
+  @keyframes study-drawer-fade { from { opacity: 0; } }
   .study-reader { grid-area: reader; min-width: 0; }
   .study-article {
     display: flex;
@@ -167,7 +196,7 @@
   @container workspace-main (min-width: 80rem) {
     .study-workspace[data-outline="expanded"] { grid-template-columns: 21rem minmax(0, 1fr); }
   }
-  @container workspace-main (min-width: 64rem) {
+  @container workspace-main (min-width: 56.25rem) {
     .study-workspace {
       grid-template-columns: 17rem minmax(0, 1fr);
       grid-template-rows: max-content minmax(auto, 1fr);
@@ -236,7 +265,10 @@
     .author-inspector { border-left: 1px solid var(--color-line); border-bottom: 0; }
     .author-inspector-scroll { position: sticky; top: 0; max-height: calc(100dvh - var(--workspace-header)); overflow-y: auto; overscroll-behavior-y: contain; }
   }
-  @media (prefers-reduced-motion: reduce) { .author-block { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .author-block { transition: none; }
+    .study-drawer, .study-drawer-backdrop { animation: none; }
+  }
 }
 
 @layer components {
@@ -418,7 +450,7 @@
   .assessment-option span { overflow-wrap: anywhere; }
   .study-code pre { max-width: 100%; }
   @container workspace-main (max-width: 63.99rem) {
-    .study-curriculum, .author-outline, .author-inspector { max-height: min(45dvh, 24rem); overflow-y: auto; overscroll-behavior: contain; }
+    .author-outline, .author-inspector { max-height: min(45dvh, 24rem); overflow-y: auto; overscroll-behavior: contain; }
   }
   @container workspace-main (max-width: 35rem) {
     .workspace-page { padding: 1.25rem .875rem 2rem; }
