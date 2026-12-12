@@ -23,7 +23,7 @@ export function DiscoverBenchmarkCard() {
 
   const nudge = (
     <section class="rounded-card border border-line bg-surface p-4">
-      <h2 class="text-title text-ink">{discoverCopy("dashboard.benchmarkTitle")}</h2>
+      <h2 class="text-section font-semibold text-ink">{discoverCopy("dashboard.benchmarkTitle")}</h2>
       <p class="mt-2 text-body text-muted">{discoverCopy("dashboard.starterNudge")}</p>
       <a
         href={discoverForYouPath()}
@@ -40,7 +40,7 @@ export function DiscoverBenchmarkCard() {
         <Show when={bench().peers} fallback={nudge}>
           {(peers) => (
             <section class="rounded-card border border-line bg-surface p-4" aria-labelledby="dash-bench">
-              <h2 id="dash-bench" class="text-title text-ink">
+              <h2 id="dash-bench" class="text-section font-semibold text-ink">
                 {discoverCopy("dashboard.benchmarkTitle")}
               </h2>
               <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-3">

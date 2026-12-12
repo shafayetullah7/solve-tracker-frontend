@@ -1,3 +1,4 @@
+import { IconArrowDown, IconArrowUp, IconEdit, IconIndent, IconOutdent, IconPlus } from "../../../icons";
 import { LearningPageHeader } from "../LearningPageHeader";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type {
@@ -259,7 +260,6 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
           currentNodeId={props.selectedId}
           onSelect={selectStep}
           onNavigate={allowNavigation}
-          showActions
         />
       </div>
       </Show>
@@ -271,73 +271,60 @@ export function GuideStructureWorkspace(props: GuideStructureWorkspaceProps) {
           {(node) => (
             <section class={props.embedded ? "space-y-4" : "space-y-4 rounded-panel border border-line bg-surface p-4"}>
               <label class="block text-xs font-medium text-muted" for="structure-step-title">Step title</label>
-              <input
-                id="structure-step-title"
-                class="w-full rounded-control border border-line px-3 py-2 text-lg font-medium"
-                value={titleDraft()}
-                disabled={busy()}
-                onInput={(e) => setTitleDraft(e.currentTarget.value)}
-              />
-              <div class="flex flex-wrap items-center gap-3">
-                <div role="group" aria-label="Reorder curriculum step" class="inline-flex flex-wrap items-center gap-1 rounded-control border border-line-soft bg-surface-muted/30 p-1">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy() || !props.selectedId || !moveSibling(props.tree.nodes, props.selectedId, "up")}
-                  onClick={() => void handleSibling("up")}
-                >
-                  ↑ Move up
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy() || !props.selectedId || !moveSibling(props.tree.nodes, props.selectedId, "down")}
-                  onClick={() => void handleSibling("down")}
-                >
-                  ↓ Move down
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy() || !props.selectedId || !indentNode(props.tree.nodes, props.selectedId)}
-                  onClick={() => void handleIndent()}
-                >
-                  → Indent
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy() || !props.selectedId || !outdentNode(props.tree.nodes, props.selectedId)}
-                  onClick={() => void handleOutdent()}
-                >
-                  ← Outdent
-                </Button>
-                </div>
-                <Button type="button" variant="secondary" disabled={busy()} onClick={() => void addChild()}>
-                  Add child
-                </Button>
+              <div class="flex flex-wrap items-stretch gap-2">
+                <input
+                  id="structure-step-title"
+                  class="ui-field min-w-0 flex-1 basis-60 text-lg font-medium"
+                  value={titleDraft()}
+                  disabled={busy()}
+                  onInput={(e) => setTitleDraft(e.currentTarget.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && titleDraft().trim() && titleDraft().trim() !== selected()?.title) void saveMetadata();
+                  }}
+                />
                 <Button type="button" disabled={busy() || !titleDraft().trim() || titleDraft().trim() === selected()?.title} onClick={() => void saveMetadata()}>
                   Save title
                 </Button>
-                <Show when={!props.embedded}>
-                <a
-                  class="ui-button inline-flex"
-                  data-variant="secondary"
-                  href={learningStudyPath(props.guideId, node().id)}
-                  onClick={allowNavigation}
-                >
-                  Study
-                </a>
-                <a
-                  class="ui-button inline-flex"
-                  data-variant="secondary"
-                  href={learningEditPath(props.guideId, node().id)}
-                  onClick={allowNavigation}
-                >
-                  Edit content
-                </a>
-                </Show>
               </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div role="group" aria-label="Reorder curriculum step" class="inline-flex flex-wrap items-center gap-1 rounded-control border border-line-soft bg-surface-muted/40 p-1">
+                  <Button type="button" variant="ghost" class="structure-move"
+                    disabled={busy() || !props.selectedId || !moveSibling(props.tree.nodes, props.selectedId, "up")}
+                    onClick={() => void handleSibling("up")}>
+                    <IconArrowUp class="h-4 w-4 shrink-0" />Move up
+                  </Button>
+                  <Button type="button" variant="ghost" class="structure-move"
+                    disabled={busy() || !props.selectedId || !moveSibling(props.tree.nodes, props.selectedId, "down")}
+                    onClick={() => void handleSibling("down")}>
+                    <IconArrowDown class="h-4 w-4 shrink-0" />Move down
+                  </Button>
+                  <Button type="button" variant="ghost" class="structure-move"
+                    disabled={busy() || !props.selectedId || !indentNode(props.tree.nodes, props.selectedId)}
+                    onClick={() => void handleIndent()}>
+                    <IconIndent class="h-4 w-4 shrink-0" />Indent
+                  </Button>
+                  <Button type="button" variant="ghost" class="structure-move"
+                    disabled={busy() || !props.selectedId || !outdentNode(props.tree.nodes, props.selectedId)}
+                    onClick={() => void handleOutdent()}>
+                    <IconOutdent class="h-4 w-4 shrink-0" />Outdent
+                  </Button>
+                </div>
+                <Button type="button" variant="secondary" disabled={busy()} onClick={() => void addChild()}>
+                  <IconPlus class="h-4 w-4 shrink-0" />Add child
+                </Button>
+              </div>
+              <Show when={!props.embedded}>
+                <div class="flex flex-wrap gap-2 border-t border-line-soft pt-4">
+                  <a class="ui-button inline-flex" data-variant="secondary"
+                    href={learningEditPath(props.guideId, node().id)} onClick={allowNavigation}>
+                    <IconEdit class="h-4 w-4 shrink-0" />Edit content
+                  </a>
+                  <a class="ui-button inline-flex" data-variant="ghost"
+                    href={learningStudyPath(props.guideId, node().id)} onClick={allowNavigation}>
+                    Study
+                  </a>
+                </div>
+              </Show>
               <label class="flex cursor-pointer items-start gap-3 rounded-control border border-line p-3">
                 <input type="checkbox" class="mt-0.5 size-5 shrink-0 accent-brand" checked={node().draft} disabled={busy()}
                   aria-describedby="structure-step-draft-hint"

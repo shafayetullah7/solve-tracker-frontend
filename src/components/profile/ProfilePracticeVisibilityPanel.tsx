@@ -1,5 +1,4 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import type { ProfileResponse } from "../../lib/api/modules/profile.api";
 import { discoverCopy } from "../../lib/discover/copy";
 import { applyProfileApiError } from "../../lib/forms/apply-profile-api-error";
 import { isSystemAssignedHandle, formatHandleLabel } from "../../lib/auth/user-handle";
@@ -7,41 +6,14 @@ import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { FormAlert } from "../ui/FormAlert";
 import { ProfileSectionShell } from "./ProfileSectionShell";
+import {
+  PRACTICE_GOAL_OPTIONS as GOAL_OPTIONS,
+  PRACTICE_VISIBILITY_OPTIONS as VISIBILITY_OPTIONS,
+  type PracticeGoal,
+  type PracticeVisibility,
+} from "../../lib/discover/practice-options";
 
-export type PracticeVisibility = ProfileResponse["practiceVisibility"];
-export type PracticeGoal = ProfileResponse["practiceGoal"];
-
-const VISIBILITY_OPTIONS: {
-  value: PracticeVisibility;
-  titleKey: "visibility.optionPrivateTitle" | "visibility.optionSummaryTitle" | "visibility.optionTopicsTitle";
-  hintKey:
-    | "visibility.optionPrivateHint"
-    | "visibility.optionSummaryHint"
-    | "visibility.optionTopicsHint";
-}[] = [
-  {
-    value: "private",
-    titleKey: "visibility.optionPrivateTitle",
-    hintKey: "visibility.optionPrivateHint",
-  },
-  {
-    value: "summary",
-    titleKey: "visibility.optionSummaryTitle",
-    hintKey: "visibility.optionSummaryHint",
-  },
-  {
-    value: "topics",
-    titleKey: "visibility.optionTopicsTitle",
-    hintKey: "visibility.optionTopicsHint",
-  },
-];
-
-const GOAL_OPTIONS: { value: NonNullable<PracticeGoal>; label: string }[] = [
-  { value: "interview", label: "Interview prep" },
-  { value: "contests", label: "Contests" },
-  { value: "fundamentals", label: "Fundamentals" },
-  { value: "coaching", label: "Coaching" },
-];
+export type { PracticeGoal, PracticeVisibility };
 
 export type ProfilePracticeVisibilityPanelProps = {
   handle: string;

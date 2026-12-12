@@ -4,11 +4,14 @@ import { createProfileApi } from "../../lib/api/modules/profile.api";
 import { useAuth } from "../../lib/auth/context";
 import { Button } from "../ui/Button";
 import { trackDiscoverEvent } from "../../lib/discover/track";
+import {
+  PRACTICE_GOAL_OPTIONS,
+  PRACTICE_VISIBILITY_OPTIONS,
+  type PracticeGoal,
+  type PracticeVisibility,
+} from "../../lib/discover/practice-options";
 
 const STORAGE_KEY = "discover.onboarding.v1";
-
-const GOALS = ["interview", "contests", "fundamentals", "coaching"] as const;
-const VISIBILITY = ["private", "summary", "topics"] as const;
 
 export type DiscoverOnboardingSheetProps = {
   onDismiss: () => void;
@@ -18,8 +21,9 @@ export function DiscoverOnboardingSheet(props: DiscoverOnboardingSheetProps) {
   const auth = useAuth();
   const profileApi = createProfileApi(auth.productClient);
   const [open, setOpen] = createSignal(false);
-  const [goal, setGoal] = createSignal<(typeof GOALS)[number] | undefined>();
-  const [visibility, setVisibility] = createSignal<(typeof VISIBILITY)[number]>("topics");
+  const [goal, setGoal] = createSignal<PracticeGoal>(null);
+  // Starts from what the user already chose; never shares more by default.
+  const [visibility, setVisibility] = createSignal<PracticeVisibility>("private");
   const [pending, setPending] = createSignal(false);
 
   let opened = false;
@@ -30,7 +34,13 @@ export function DiscoverOnboardingSheet(props: DiscoverOnboardingSheetProps) {
       if (typeof localStorage === "undefined") return;
       if (localStorage.getItem(STORAGE_KEY)) return;
       opened = true;
-      setOpen(true);
+      void profileApi.getProfile().then(
+        (profile) => {
+          setVisibility(profile.practiceVisibility);
+          setGoal(profile.practiceGoal);
+        },
+        () => undefined,
+      ).finally(() => setOpen(true));
     },
   );
 
@@ -47,7 +57,7 @@ export function DiscoverOnboardingSheet(props: DiscoverOnboardingSheetProps) {
     try {
       await profileApi.patchProfile({
         practiceVisibility: visibility(),
-        ...(goal() ? { practiceGoal: goal() } : {}),
+        practiceGoal: goal(),
       });
       localStorage.setItem(STORAGE_KEY, "1");
       trackDiscoverEvent("discover_onboarding_start", "discover");
@@ -70,7 +80,7 @@ export function DiscoverOnboardingSheet(props: DiscoverOnboardingSheetProps) {
         }}
       >
         <div class="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-lg">
-          <h2 id="discover-onboarding-title" class="mb-4 text-title text-ink">
+          <h2 id="discover-onboarding-title" class="mb-4 text-section font-semibold text-ink">
             {discoverCopy("onboarding.title")}
           </h2>
           <ol class="mb-4 flex flex-col gap-3 text-body text-ink">
@@ -78,18 +88,18 @@ export function DiscoverOnboardingSheet(props: DiscoverOnboardingSheetProps) {
             <li>
               2. {discoverCopy("onboarding.step2Goal")}
               <div class="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Practice goal">
-                <For each={GOALS}>
-                  {(g) => (
+                <For each={PRACTICE_GOAL_OPTIONS}>
+                  {(option) => (
                     <label class={[
-                      "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 py-2 text-label capitalize transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand",
-                      goal() === g
+                      "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 py-2 text-label transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand",
+                      goal() === option.value
                         ? "border-brand bg-brand-soft text-brand"
                         : "border-line-soft bg-surface hover:border-brand",
                     ]}>
-                      <input type="radio" name="onboarding-goal" value={g}
-                        class="accent-brand" checked={goal() === g}
-                        onChange={() => setGoal(g)} />
-                      {g}
+                      <input type="radio" name="onboarding-goal" value={option.value}
+                        class="accent-brand" checked={goal() === option.value}
+                        onChange={() => setGoal(option.value)} />
+                      {option.label}
                     </label>
                   )}
                 </For>
@@ -97,17 +107,22 @@ export function DiscoverOnboardingSheet(props: DiscoverOnboardingSheetProps) {
             </li>
             <li>
               3. {discoverCopy("onboarding.step3Share")}
-              <div class="mt-2 flex flex-col gap-2">
-                <For each={VISIBILITY}>
-                  {(v) => (
-                    <label class="flex min-h-11 cursor-pointer items-center gap-2">
+              <div class="mt-2 flex flex-col gap-2" role="radiogroup" aria-label="Practice visibility">
+                <For each={PRACTICE_VISIBILITY_OPTIONS}>
+                  {(option) => (
+                    <label class="flex min-h-11 cursor-pointer gap-3 rounded-control border border-line px-3 py-2 has-checked:border-brand has-checked:bg-brand-soft/40">
                       <input
                         type="radio"
                         name="onboarding-visibility"
-                        checked={visibility() === v}
-                        onChange={() => setVisibility(v)}
+                        value={option.value}
+                        class="mt-1 accent-brand"
+                        checked={visibility() === option.value}
+                        onChange={() => setVisibility(option.value)}
                       />
-                      {v}
+                      <span class="min-w-0">
+                        <span class="block text-label text-ink">{discoverCopy(option.titleKey)}</span>
+                        <span class="block text-sm text-muted">{discoverCopy(option.hintKey)}</span>
+                      </span>
                     </label>
                   )}
                 </For>

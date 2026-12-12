@@ -191,8 +191,8 @@ export function GuideOutline(props: GuideOutlineProps) {
         </div>
       </Show>
       <Show when={!searching()}>
-      <div class="mb-2 flex flex-wrap justify-end gap-3 text-xs font-medium text-muted">
-        <Show when={props.currentNodeId && props.nodes.some((node) => node.id === props.currentNodeId)}><button type="button" class="hover:text-brand" onClick={locateCurrent}>Locate current step</button></Show>
+      <div class="mb-2 flex flex-wrap justify-end gap-x-3 gap-y-1 text-xs font-medium text-muted">
+        <Show when={props.currentNodeId && props.nodes.some((node) => node.id === props.currentNodeId)}><button type="button" class="hover:text-brand" aria-label="Locate current step" title="Locate current step" onClick={locateCurrent}>Current step</button></Show>
         <button type="button" class="hover:text-brand" onClick={() => { setOverrides(new Map()); setAllExpanded(true); }}>Expand all</button>
         <button type="button" class="hover:text-brand" onClick={() => { setOverrides(new Map()); setAllExpanded(false); }}>Collapse all</button>
       </div>

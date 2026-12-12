@@ -965,7 +965,7 @@ async function run() {
 
     await page.goto(base + "/app/problems/" + randomUUID());
     await page.getByText("Could not load the problem", { exact: true }).waitFor();
-    await page.getByRole("link", { name: "Back to library", exact: true }).waitFor();
+    await page.getByRole("link", { name: "All problems", exact: true }).waitFor();
   });
 
   await check("second account cannot access another user's guide", async () => {

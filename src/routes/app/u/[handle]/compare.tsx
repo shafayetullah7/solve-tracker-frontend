@@ -98,7 +98,7 @@ export default function PeopleCompareRoute() {
       <Meta name="robots" content="noindex" />
 
       <Show when={unavailable()}>
-        <PeopleUnavailable />
+        <PeopleUnavailable where="app" />
       </Show>
 
       <Show when={!unavailable()}>

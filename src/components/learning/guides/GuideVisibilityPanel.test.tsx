@@ -1,7 +1,11 @@
 import { cleanup, fireEvent, render } from "@solidjs/testing-library";
 import { flush } from "solid-js";
-import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { publicGuidePath } from "../../../lib/learning/paths";
+
+const publicGuide = vi.hoisted(() => vi.fn());
+vi.mock("../../../lib/api/modules/public-learning.api", () => ({ publicLearningApi: { guide: publicGuide } }));
+
 import { GuideVisibilityPanel } from "./GuideVisibilityPanel";
 
 const guideId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -10,6 +14,9 @@ beforeAll(() => {
   // jsdom has no modal dialog support.
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
   HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+});
+beforeEach(() => {
+  publicGuide.mockReset().mockResolvedValue({ lessonCount: 3 });
 });
 afterEach(cleanup);
 
@@ -74,5 +81,24 @@ describe("GuideVisibilityPanel", () => {
     fireEvent.click(Array.from(dialog.querySelectorAll("button")).find((button) => button.textContent === "Publish")!);
     await settle();
     expect(view.getByText("Add content to at least one step before publishing.")).toBeInTheDocument();
+  });
+
+  test("a public guide says how many lessons readers see", async () => {
+    publicGuide.mockResolvedValue({ lessonCount: 7 });
+    const view = render(() => (
+      <GuideVisibilityPanel guideId={guideId} publishedAt="2026-01-01T00:00:00.000Z" archived={false} draftCount={2} onSetPublished={noop} />
+    ));
+    await settle();
+    expect(publicGuide).toHaveBeenCalledWith(guideId, expect.any(AbortSignal));
+    expect(view.getByText(/Readers see 7 lessons/)).toBeInTheDocument();
+    expect(view.getByText("2 draft steps are hidden from readers.")).toBeInTheDocument();
+  });
+
+  test("a private guide does not ask for the public count", async () => {
+    render(() => (
+      <GuideVisibilityPanel guideId={guideId} publishedAt={null} archived={false} draftCount={0} onSetPublished={noop} />
+    ));
+    await settle();
+    expect(publicGuide).not.toHaveBeenCalled();
   });
 });

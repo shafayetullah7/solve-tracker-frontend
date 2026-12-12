@@ -12,7 +12,7 @@ import { duplicateLearningBlock } from "../../../lib/learning/duplicate-learning
 import { enableLegacyActivityResponse } from "../../../lib/learning/legacy-activity-upgrade";
 import { applyReadingFormat, type ReadingFormat } from "../../../lib/learning/reading-formatting";
 import { ReadingFormatToolbar } from "./ReadingFormatToolbar";
-import { IconEyeOff, IconGlobe } from "../../../icons";
+import { IconChevronDown, IconEyeOff, IconGlobe, IconPlus } from "../../../icons";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 import { ReadingMarkup } from "../blocks/ReadingMarkup";
@@ -533,7 +533,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <span class="author-save-status mr-auto text-xs text-muted" data-state={saveTone()} role="status">{saveLabel()}</span>
           <Button variant="secondary" disabled={unreadable.length > 0} onClick={() => setPreview(!preview())}>{preview() ? "Back to editing" : "Preview draft"}</Button>
           <Button disabled={busy() || !dirty() || invalidMath() || invalidDiagram() || invalidActivity() || invalidImage()} onClick={() => void save()}>Save now</Button>
-          <a class="ui-button" data-variant="ghost" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
+          <a class="ui-button" data-variant="secondary" href={learningStudyPath(props.guideId, props.nodeId)}>Study view</a>
           {props.headerActions}
         </div>
         <Show when={props.readerVisibility}>{(visibility) => (
@@ -563,7 +563,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           <div class="author-insert flex flex-wrap items-center gap-3 rounded-control border border-line-soft bg-surface-muted/30 p-3">
             <details class="group relative" onKeyDown={(event) => { if (event.key === "Escape" && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
               <summary class="ui-button inline-flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden" data-variant="secondary">
-                <span aria-hidden="true">+</span> Add block <span aria-hidden="true" class="text-muted">▾</span>
+                <IconPlus class="h-4 w-4 shrink-0" />Add block<IconChevronDown class="h-4 w-4 shrink-0 text-muted" />
               </summary>
               <div class="mt-2 grid max-w-full grid-cols-2 gap-1 rounded-panel border border-line bg-surface p-2 shadow-panel sm:grid-cols-3" aria-label="Block types">
                 <For each={["text", "code", "callout", "math", "diagram", "activity", "checklist", "link", "problem"] as const}>{(type) =>
@@ -572,23 +572,27 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
               </div>
             </details>
             <Show when={props.client}>
-              <div class="flex flex-wrap items-center gap-2">
-                <select class="ui-field max-w-56 text-sm" aria-label="Select published assessment"
-                  value={assessmentSelection()}
-                  onChange={event => setAssessmentSelection(event.currentTarget.value)}
-                  disabled={busy() || publishedAssessments().length === 0}>
-                  <Show when={publishedAssessments().length === 0}>
-                    <option value="">No published assessments</option>
-                  </Show>
-                  <For each={publishedAssessments()}>{item => <option value={item.id}>{item.title}</option>}</For>
-                </select>
-                <Button type="button" variant="secondary"
-                  disabled={busy() || blocks().length >= 200 || !assessmentSelection()}
-                  onClick={attachPublishedAssessment}>+ assessment</Button>
-                <a class="text-xs text-brand hover:underline" href={learningAssessmentLibraryPath(props.guideId)}>
-                  Author assessments
-                </a>
-              </div>
+              <Show when={publishedAssessments().length > 0} fallback={
+                <p class="text-sm text-muted">
+                  No published assessments yet.{" "}
+                  <a class="font-medium text-brand hover:underline" href={learningAssessmentLibraryPath(props.guideId)}>Create one</a>
+                </p>
+              }>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select class="ui-field max-w-56 text-sm" aria-label="Select published assessment"
+                    value={assessmentSelection()}
+                    onChange={event => setAssessmentSelection(event.currentTarget.value)}
+                    disabled={busy()}>
+                    <For each={publishedAssessments()}>{item => <option value={item.id}>{item.title}</option>}</For>
+                  </select>
+                  <Button type="button" variant="secondary"
+                    disabled={busy() || blocks().length >= 200 || !assessmentSelection()}
+                    onClick={attachPublishedAssessment}><IconPlus class="h-4 w-4 shrink-0" />Insert assessment</Button>
+                  <a class="text-xs text-brand hover:underline" href={learningAssessmentLibraryPath(props.guideId)}>
+                    Manage assessments
+                  </a>
+                </div>
+              </Show>
             </Show>
             <Show when={assessmentLoadError()}>
               {message => <p class="text-xs text-danger" role="alert">{message()}</p>}
@@ -596,7 +600,7 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
             <Show when={imageUploadAvailable()}>
               <Button type="button" variant="secondary"
                 disabled={busy() || blocks().length >= 200}
-                onClick={() => setShowImageUpload(!showImageUpload())}>+ image</Button>
+                onClick={() => setShowImageUpload(!showImageUpload())}><IconPlus class="h-4 w-4 shrink-0" />Add image</Button>
             </Show>
           </div>
           <Show when={showImageUpload() && imageUploadAvailable() && props.uploadImage}>

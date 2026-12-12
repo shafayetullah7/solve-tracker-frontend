@@ -57,7 +57,7 @@ export function CompareShareBars(props: {
 
   return (
     <section>
-      <h2 class="text-title text-ink">{discoverCopy(props.titleKey)}</h2>
+      <h2 class="text-section font-semibold text-ink">{discoverCopy(props.titleKey)}</h2>
       <Show
         when={props.titleKey === "compare.platformMix"}
         fallback={

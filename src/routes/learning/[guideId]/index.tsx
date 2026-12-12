@@ -1,7 +1,7 @@
 import { For, onSettled, Show } from "solid-js";
 import { usePublicGuide } from "../../../components/learning/public/public-guide-context";
 import { publicLessonPath } from "../../../lib/learning/paths";
-import { firstLessonWithin, readableLessons } from "../../../lib/learning/public-curriculum";
+import { firstLessonWithin, lessonCountWithin, readableLessons } from "../../../lib/learning/public-curriculum";
 import { formatPublicDate } from "../../../lib/learning/public-request";
 
 /** Guide overview: what the guide covers and where to start reading. */
@@ -25,16 +25,21 @@ export default function PublicGuideOverview() {
       )}</Show>
       <section class="space-y-3 border-t border-line pt-6">
         <h2 class="text-section font-semibold">What you’ll cover</h2>
-        <ol class="list-decimal space-y-2 pl-5 marker:text-muted">
-          <For each={topLevel()}>{(node) => (
-            <li class="wrap-anywhere">
-              <Show when={firstLessonWithin(guide().curriculum, node.id)} fallback={node.title}>{(lesson) => (
-                <a class="text-brand underline-offset-4 hover:underline" href={publicLessonPath(guide().id, lesson().id)}>
-                  {node.title}
-                </a>
-              )}</Show>
-            </li>
-          )}</For>
+        <ol class="divide-y divide-line-soft rounded-control border border-line-soft">
+          <For each={topLevel()}>{(node, index) => {
+            const count = () => lessonCountWithin(guide().curriculum, node.id);
+            return (
+              <li class="flex items-baseline gap-3 px-4 py-3 wrap-anywhere">
+                <span class="w-5 shrink-0 text-label tabular-nums text-muted">{index() + 1}</span>
+                <Show when={firstLessonWithin(guide().curriculum, node.id)} fallback={<span class="min-w-0 flex-1">{node.title}</span>}>{(lesson) => (
+                  <a class="min-w-0 flex-1 font-medium text-brand underline-offset-4 hover:underline" href={publicLessonPath(guide().id, lesson().id)}>
+                    {node.title}
+                  </a>
+                )}</Show>
+                <span class="shrink-0 text-label tabular-nums text-muted">{count()} {count() === 1 ? "lesson" : "lessons"}</span>
+              </li>
+            );
+          }}</For>
         </ol>
       </section>
     </article>

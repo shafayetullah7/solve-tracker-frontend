@@ -29,7 +29,7 @@ export function DiscoverSimilarRail(props: { handle: string }) {
   return (
     <Show when={items().length > 0}>
       <section aria-labelledby="similar-rail">
-        <h2 id="similar-rail" class="mb-3 text-title text-ink">
+        <h2 id="similar-rail" class="mb-3 text-section font-semibold text-ink">
           {discoverCopy("rail.similar")}
         </h2>
         <div class="flex gap-3 overflow-x-auto pb-2 snap-x">

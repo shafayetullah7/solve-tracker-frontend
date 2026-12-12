@@ -1,3 +1,4 @@
+import { IconChevronDown, IconDownload, IconEdit } from "../../../../icons";
 import { Meta, Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
@@ -208,10 +209,10 @@ export default function LearningGuideOverviewPage() {
                               </a>
                             )}
                           </Show>
-                          <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}>Edit guide</a>
+                          <a class="ui-button" data-variant={nextStep() ? "secondary" : "primary"} href={nextStep() ? learningEditPath(row.id, nextStep()!.id) : learningStructurePath(row.id)}><IconEdit class="h-4 w-4 shrink-0" />Edit guide</a>
                           <a class="ui-button" data-variant="secondary" href={learningAssessmentLibraryPath(row.id)}>Author assessments</a>
                           <details class="guide-portability-disclosure relative max-w-full">
-                            <summary class="ui-button list-none cursor-pointer" data-variant="ghost">{exportPending() ? "Exporting…" : "Export & copy"}</summary>
+                            <summary class="ui-button list-none cursor-pointer [&::-webkit-details-marker]:hidden" data-variant="secondary"><IconDownload class="h-4 w-4 shrink-0" />{exportPending() ? "Exporting…" : "Export & copy"}<IconChevronDown class="h-4 w-4 shrink-0" /></summary>
                             <div class="guide-portability-links mt-2 w-64 max-w-full space-y-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
                               <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => void downloadExport("json")}>{exportPending() === "json" ? "Exporting JSON…" : "Export JSON"}</Button>
                               <Button class="w-full justify-start" variant="ghost" disabled={Boolean(exportPending()) || copyPending()} onClick={() => void downloadExport("markdown")}>{exportPending() === "markdown" ? "Exporting Markdown…" : "Export Markdown"}</Button>

@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { IconCheck, IconChevronRight, IconEdit, IconPanelLeft } from "../../../icons";
 import type { ApiClient } from "../../../lib/api/client";
 import { PrivateNodeNotes } from "./PrivateNodeNotes";
 import type { ContentBlock, NodeResponse, TreeResponse } from "../../../lib/api/modules/learning-guides.api";
@@ -47,26 +48,31 @@ export function StudyShell(props: StudyShellProps) {
   const trail = createMemo(() => ancestors(props.nodes, props.node.id));
   const children = createMemo(() => props.nodes.filter((node) => node.parentId === props.node.id).sort((a, b) => a.position - b.position));
   const position = () => props.nodes.findIndex((node) => node.id === props.node.id) + 1;
-  const manual = () => props.node.completionMode === completionMode.Manual;
+  // The server accepts a reader's own completion for every step that isn't
+  // gated, and counts each required step, sections included, toward progress.
+  const gated = () => props.node.completionMode === completionMode.Gated;
+  const markable = () => !gated();
   const progressByNode = createMemo(() => sectionProgress(props.nodes));
   const sectionSummary = createMemo(() => progressByNode().get(props.node.id));
   const nextRequired = createMemo(() => chooseGuideNextStep(props.nodes, null));
   const guidance = () => {
     if (props.node.completed && props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
     if (props.node.completed) return "This step is complete. You can revisit it at any time.";
-    if (manual()) return "Mark this step complete after you finish the material.";
-    if (props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
-    return "Completion is determined by the requirements of this step and its structure.";
+    if (gated()) return gatedBannerText(props.node);
+    if (children().length > 0) return "Mark this section complete when you’ve worked through it. Its steps are tracked separately.";
+    return "Mark this step complete after you finish the material.";
   };
+  // Reader-facing name for what kind of step this is; plain steps need none.
+  const kindLabel = () => (gated() ? "Activity required" : children().length > 0 ? "Section" : undefined);
 
   return (
     <div class="study-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
       <header class="study-context">
         <a class="learning-context-title min-w-0 break-words text-sm font-semibold text-ink hover:text-brand" href={learningGuidePath(props.guideId)}>{props.guideTitle}</a>
         <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
-          <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
+          <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}><IconPanelLeft class="h-4 w-4 shrink-0" />{outlineOpen() ? "Hide outline" : "Show outline"}</button>
           <button type="button" class="ui-button study-mobile-outline-toggle" data-variant="secondary" aria-expanded={mobileOutlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Curriculum</button>
-          <a class="ui-button" data-variant="ghost" href={learningEditPath(props.guideId, props.node.id)}>Edit content</a>
+          <a class="ui-button" data-variant="secondary" href={learningEditPath(props.guideId, props.node.id)}><IconEdit class="h-4 w-4 shrink-0" />Edit content</a>
         </div>
       </header>
       <aside id="study-curriculum" class="study-curriculum" aria-label="Curriculum">
@@ -98,7 +104,7 @@ export function StudyShell(props: StudyShellProps) {
             <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-muted">
               <span class="uppercase tracking-widest">Step {position()} of {props.nodes.length}</span>
               <span class="rounded-full border border-line px-2.5 py-1">{props.node.required ? "Required" : "Optional"}</span>
-              <span>{manual() ? "Manual" : props.node.completionMode === completionMode.Gated ? "Activity-gated" : "Structural"}</span>
+              <Show when={kindLabel()}>{(label) => <span>{label()}</span>}</Show>
               <span class={props.node.completed ? "rounded-full bg-success-soft px-2.5 py-1 text-success" : "rounded-full bg-surface-muted px-2.5 py-1 text-muted"}>{props.node.completed ? "Completed" : "Not completed"}</span>
             </div>
             <h1 class="study-title">{props.node.title}</h1>
@@ -128,7 +134,7 @@ export function StudyShell(props: StudyShellProps) {
               <section aria-labelledby="study-substeps" class="space-y-3">
                 <h2 id="study-substeps" class="text-xl font-semibold tracking-tight">In this section</h2>
                 <ul class="divide-y divide-line border-y border-line">
-                  <For each={children()}>{(child) => <li><a class="flex items-center gap-3 py-3 font-medium hover:text-brand" href={learningStudyPath(props.guideId, child.id)}><span class="min-w-0 flex-1 break-words">{child.title}</span><span class="shrink-0 text-sm text-muted">{child.completed ? "Completed" : "→"}</span></a></li>}</For>
+                  <For each={children()}>{(child) => <li><a class="flex items-center gap-3 py-3 font-medium hover:text-brand" href={learningStudyPath(props.guideId, child.id)}><span class="min-w-0 flex-1 break-words">{child.title}</span><Show when={child.completed} fallback={<IconChevronRight class="h-4 w-4 shrink-0 text-muted" />}><span class="inline-flex shrink-0 items-center gap-1 text-sm text-success"><IconCheck class="h-4 w-4" />Completed</span></Show></a></li>}</For>
                 </ul>
               </section>
             </Show>
@@ -138,7 +144,7 @@ export function StudyShell(props: StudyShellProps) {
           </Show>
           <footer class="space-y-4 border-t border-line pt-6">
             <Show when={props.error}><p class="text-sm text-danger" role="alert">{props.error}</p></Show>
-            <Show when={manual()}>
+            <Show when={markable()}>
               <div class="study-completion flex flex-wrap items-center justify-between gap-3 rounded-panel bg-surface-muted p-4" data-completed={props.node.completed ? "true" : "false"}>
                 <div class="min-w-0">
                   <p class="font-semibold">{props.node.completed ? "Step completed" : "Finished this step?"}</p>

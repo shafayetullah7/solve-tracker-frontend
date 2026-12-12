@@ -104,7 +104,7 @@ export default function DiscoverForYouPage() {
                 </Match>
                 <Match when={section.type === "yourTopics"}>
                   <section aria-labelledby="your-topics">
-                    <h2 id="your-topics" class="mb-3 text-title text-ink">
+                    <h2 id="your-topics" class="mb-3 text-section font-semibold text-ink">
                       {discoverCopy("discover.exploreTopics")}
                     </h2>
                     <div class="flex flex-wrap gap-2">

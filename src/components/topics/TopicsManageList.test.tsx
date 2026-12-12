@@ -55,7 +55,7 @@ describe("TopicsManageList", () => {
         onOpenDelete={() => {}}
       />
     ));
-    const disclosure = view.getByText(/^More/, { selector: "summary" });
+    const disclosure = view.getByLabelText(/^More actions for/, { selector: "summary" });
     fireEvent.click(disclosure);
     expect(view.getByRole("button", { name: "Rename" })).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Delete Arrays" })).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe("TopicsManageList", () => {
         onOpenDelete={onOpenDelete}
       />
     ));
-    const trigger = view.getByText(/^More/, { selector: "summary" });
+    const trigger = view.getByLabelText(/^More actions for/, { selector: "summary" });
     fireEvent.click(trigger);
     fireEvent.click(view.getByRole("button", { name: "Delete Arrays" }));
     expect(onOpenDelete).toHaveBeenCalledWith(item);
@@ -169,7 +169,7 @@ describe("TopicsManageList", () => {
         onOpenDelete={() => {}}
       />
     ));
-    fireEvent.click(view.getByText(/^More/, { selector: "summary" }));
+    fireEvent.click(view.getByLabelText(/^More actions for/, { selector: "summary" }));
     fireEvent.click(view.getByRole("button", { name: "Rename" }));
     expect(onStartRename).toHaveBeenCalledWith(items[0]);
   });
