@@ -38,7 +38,7 @@ describe("ProblemLibraryRow", () => {
 
     expect(screen.getByRole("link", { name: /Open Two Sum/ })).toBeVisible();
     expect(screen.getByRole("button", { name: /Mark solved.*Two Sum/i })).toBeVisible();
-    expect(screen.getByText("More")).toBeVisible();
+    expect(screen.getByLabelText(/More actions for Two Sum/)).toBeVisible();
     expect(screen.queryByRole("link", { name: "View" })).not.toBeInTheDocument();
   });
   test("closing the overflow before deletion restores trigger focus", () => {
@@ -47,7 +47,7 @@ describe("ProblemLibraryRow", () => {
       <ul><ProblemLibraryRow problem={problem} statusPending={false}
         onToggleCompletion={() => {}} onDelete={onDelete} /></ul>
     ));
-    const trigger = screen.getByText(/^More/, { selector: "summary" });
+    const trigger = screen.getByLabelText(/^More actions for/, { selector: "summary" });
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("button", { name: "Delete Two Sum" }));
     expect(onDelete).toHaveBeenCalledOnce();
@@ -60,7 +60,7 @@ describe("ProblemLibraryRow", () => {
       <ul><ProblemLibraryRow problem={problem} statusPending={false}
         onToggleCompletion={() => {}} onDelete={() => {}} /></ul>
     ));
-    const summary = screen.getByText(/^More/, { selector: "summary" });
+    const summary = screen.getByLabelText(/^More actions for/, { selector: "summary" });
     const details = summary.closest("details")!;
     fireEvent.click(summary);
     expect(details.open).toBe(true);

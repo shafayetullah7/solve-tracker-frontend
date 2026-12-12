@@ -34,3 +34,4 @@ export { IconArchive } from "./IconArchive";
 export { IconDownload } from "./IconDownload";
 export { IconMore } from "./IconMore";
 export { IconCode } from "./IconCode";
+export { IconPanelLeft } from "./IconPanelLeft";

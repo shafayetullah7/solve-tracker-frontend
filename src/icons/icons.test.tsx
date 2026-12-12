@@ -35,6 +35,7 @@ import {
   IconDownload,
   IconMore,
   IconCode,
+  IconPanelLeft,
 } from "./index";
 
 afterEach(cleanup);
@@ -60,6 +61,7 @@ const icons = [
   ["IconDownload", IconDownload],
   ["IconMore", IconMore],
   ["IconCode", IconCode],
+  ["IconPanelLeft", IconPanelLeft],
   ["IconLogOut", IconLogOut],
   ["IconMenu", IconMenu],
   ["IconClose", IconClose],

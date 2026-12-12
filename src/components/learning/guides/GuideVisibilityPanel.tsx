@@ -108,9 +108,12 @@ export function GuideVisibilityPanel(props: Props) {
           <p class="text-sm text-muted">{props.draftCount} draft {props.draftCount === 1 ? "step is" : "steps are"} hidden from readers.</p>
         </Show>
         <div class="flex flex-wrap gap-2">
-          <a class="ui-button" data-variant="primary" href={publicGuidePath(props.guideId)}>View public guide</a>
+          <a class="ui-button" data-variant="primary" href={publicGuidePath(props.guideId)}><IconGlobe class="h-4 w-4 shrink-0" />View public guide</a>
           <Button variant="secondary" onClick={() => void copyLink()}>Copy link</Button>
-          <Button variant="ghost" onClick={() => setConfirm("unpublish")} disabled={pending()}>Unpublish</Button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-3">
+          <span class="text-sm text-muted">Want it private again?</span>
+          <Button variant="ghost" onClick={() => setConfirm("unpublish")} disabled={pending()}><IconLock class="h-4 w-4 shrink-0" />Unpublish</Button>
         </div>
       </Show>
 

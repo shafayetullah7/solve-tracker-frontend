@@ -22,7 +22,7 @@ import {
 } from "../../../lib/learning/library-query";
 import { learningGuidePath, learningImportPath, learningNewGuidePath } from "../../../lib/learning/paths";
 import { resumeHrefForGuide } from "../../../lib/learning/resume-guide";
-import { IconGlobe, IconGuides } from "../../../icons";
+import { IconArchive, IconGlobe, IconGuides, IconMore } from "../../../icons";
 import { ProgressBar } from "../../ui/ProgressBar";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
@@ -287,13 +287,32 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                       <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
                       <a class="ui-button" data-variant="primary" href={displayedStatusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{displayedStatusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
                       <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
-                      <Button type="button" variant="ghost" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => {
-                        if (displayedStatusTab() === "archived") void runLifecycle(row.guide, "unarchive");
-                        else if (row.guide.publishedAt) setArchivePublic(row.guide);
-                        else void runLifecycle(row.guide, "archive");
-                      }}>
-                        {lifecyclePendingId() === row.guide.id ? "Updating…" : displayedStatusTab() === "archived" ? "Unarchive" : "Archive"}
-                      </Button>
+                      <Show when={displayedStatusTab() === "archived"} fallback={
+                        // Archiving is occasional; keep it out of the way of Continue/Overview.
+                        <details class="relative ml-auto" onKeyDown={(event) => {
+                          if (event.key !== "Escape" || !event.currentTarget.open) return;
+                          event.preventDefault();
+                          event.currentTarget.open = false;
+                          event.currentTarget.querySelector("summary")?.focus();
+                        }}>
+                          <summary class="ui-button min-w-11 list-none cursor-pointer justify-center px-2 [&::-webkit-details-marker]:hidden" data-variant="ghost"
+                            aria-label={`More actions for ${row.guide.title}`} title="More actions">
+                            <IconMore class="h-5 w-5" />
+                          </summary>
+                          <div class="absolute bottom-full right-0 z-20 mb-1 min-w-40 rounded-control border border-line bg-surface p-1 shadow-panel">
+                            <Button type="button" variant="ghost" class="w-full justify-start" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => {
+                              if (row.guide.publishedAt) setArchivePublic(row.guide);
+                              else void runLifecycle(row.guide, "archive");
+                            }}>
+                              <IconArchive class="h-4 w-4 shrink-0" />{lifecyclePendingId() === row.guide.id ? "Updating…" : "Archive"}
+                            </Button>
+                          </div>
+                        </details>
+                      }>
+                        <Button type="button" variant="ghost" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, "unarchive")}>
+                          {lifecyclePendingId() === row.guide.id ? "Updating…" : "Unarchive"}
+                        </Button>
+                      </Show>
                     </div>
                   </li>
                 )}

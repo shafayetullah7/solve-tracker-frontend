@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { IconCheck, IconChevronRight, IconEdit, IconPanelLeft } from "../../../icons";
 import type { ApiClient } from "../../../lib/api/client";
 import { PrivateNodeNotes } from "./PrivateNodeNotes";
 import type { ContentBlock, NodeResponse, TreeResponse } from "../../../lib/api/modules/learning-guides.api";
@@ -69,9 +70,9 @@ export function StudyShell(props: StudyShellProps) {
       <header class="study-context">
         <a class="learning-context-title min-w-0 break-words text-sm font-semibold text-ink hover:text-brand" href={learningGuidePath(props.guideId)}>{props.guideTitle}</a>
         <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
-          <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
+          <button type="button" class="ui-button study-desktop-outline-toggle" data-variant="ghost" aria-expanded={outlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setOutlineOpen(!outlineOpen())}><IconPanelLeft class="h-4 w-4 shrink-0" />{outlineOpen() ? "Hide outline" : "Show outline"}</button>
           <button type="button" class="ui-button study-mobile-outline-toggle" data-variant="secondary" aria-expanded={mobileOutlineOpen() ? "true" : "false"} aria-controls="study-curriculum" onClick={() => setMobileOutlineOpen(!mobileOutlineOpen())}>Curriculum</button>
-          <a class="ui-button" data-variant="ghost" href={learningEditPath(props.guideId, props.node.id)}>Edit content</a>
+          <a class="ui-button" data-variant="secondary" href={learningEditPath(props.guideId, props.node.id)}><IconEdit class="h-4 w-4 shrink-0" />Edit content</a>
         </div>
       </header>
       <aside id="study-curriculum" class="study-curriculum" aria-label="Curriculum">
@@ -133,7 +134,7 @@ export function StudyShell(props: StudyShellProps) {
               <section aria-labelledby="study-substeps" class="space-y-3">
                 <h2 id="study-substeps" class="text-xl font-semibold tracking-tight">In this section</h2>
                 <ul class="divide-y divide-line border-y border-line">
-                  <For each={children()}>{(child) => <li><a class="flex items-center gap-3 py-3 font-medium hover:text-brand" href={learningStudyPath(props.guideId, child.id)}><span class="min-w-0 flex-1 break-words">{child.title}</span><span class="shrink-0 text-sm text-muted">{child.completed ? "Completed" : "→"}</span></a></li>}</For>
+                  <For each={children()}>{(child) => <li><a class="flex items-center gap-3 py-3 font-medium hover:text-brand" href={learningStudyPath(props.guideId, child.id)}><span class="min-w-0 flex-1 break-words">{child.title}</span><Show when={child.completed} fallback={<IconChevronRight class="h-4 w-4 shrink-0 text-muted" />}><span class="inline-flex shrink-0 items-center gap-1 text-sm text-success"><IconCheck class="h-4 w-4" />Completed</span></Show></a></li>}</For>
                 </ul>
               </section>
             </Show>

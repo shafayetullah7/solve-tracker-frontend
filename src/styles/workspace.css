@@ -162,6 +162,11 @@
   @media (min-width: 768px) {
     .study-article { padding: 2.5rem 2rem 4rem; }
   }
+  /* The reading column is capped, so wide screens can afford a curriculum
+     where step titles fit on one line. */
+  @container workspace-main (min-width: 80rem) {
+    .study-workspace[data-outline="expanded"] { grid-template-columns: 21rem minmax(0, 1fr); }
+  }
   @container workspace-main (min-width: 64rem) {
     .study-workspace {
       grid-template-columns: 17rem minmax(0, 1fr);

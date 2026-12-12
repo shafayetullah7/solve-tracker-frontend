@@ -24,7 +24,7 @@ function setup(onSave = vi.fn().mockResolvedValue(true)) {
 describe("NodeContentEditor", () => {
   test("keeps image insertion disabled unless explicitly gated on with a transport", () => {
     setup();
-    expect(screen.queryByRole("button", { name: "+ image" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add image" })).not.toBeInTheDocument();
   });
 
   test("inserts a validated guide-owned image only after successful upload", async () => {
@@ -43,7 +43,7 @@ describe("NodeContentEditor", () => {
         nodeTitle="Images" initialBlocks={[]} contentRevision="1"
         savePending={false} saveState="idle" onSave={save}
         imageUploadsEnabled uploadImage={uploadImage} />);
-      fireEvent.click(screen.getByRole("button", { name: "+ image" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add image" }));
       await flush();
       const chosen = new File(["image-data"], "image.png", { type: "image/png" });
       fireEvent.change(screen.getByLabelText("Image file"), {
@@ -207,7 +207,7 @@ describe("NodeContentEditor", () => {
       savePending={false} saveState="idle" onSave={save} />);
     expect(screen.getByRole("img", { name: "MCU pin layout" }))
       .toHaveAttribute("src", apiUrl(`/learning/guides/${guideId}/images/${mediaId}`));
-    expect(screen.queryByRole("button", { name: "+ image" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add image" })).not.toBeInTheDocument();
     fireEvent.input(screen.getByRole("textbox", { name: "Image caption" }), {
       target: { value: "Updated caption" },
     });

@@ -424,8 +424,10 @@ export default function ProblemsIndex() {
 
             <div class="workspace-collection-footer mt-3">
               <p class="text-sm text-muted tabular-nums" role="status">
-                {showingPreviousResults() ? "Previous results: " : ""}Page {listMeta().page} of {totalPages()} · {listMeta().total} results
+                {showingPreviousResults() ? "Previous results: " : ""}
+                {totalPages() > 1 ? `Page ${listMeta().page} of ${totalPages()} · ` : ""}{listMeta().total} {listMeta().total === 1 ? "result" : "results"}
               </p>
+              <Show when={totalPages() > 1}>
               <div class="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
@@ -442,6 +444,7 @@ export default function ProblemsIndex() {
                   Next
                 </Button>
               </div>
+              </Show>
             </div>
           </Match>
         </Switch>
