@@ -34,7 +34,6 @@ function PreviewRow(props: { problem: LandingPreviewProblem }) {
 export function LandingLibraryPreview() {
   return (
     <div class="rounded-panel border border-line-soft bg-surface p-5 shadow-panel sm:p-6" role="region" aria-label={LANDING_PREVIEW_ARIA}>
-      <p class="mb-4 text-caption font-medium text-muted">Illustrative workspace preview</p>
       <section aria-labelledby="landing-preview-guide" class="rounded-control bg-surface-muted/50 p-4">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <h2 id="landing-preview-guide" class="text-label font-semibold text-ink">Embedded Rust foundations</h2>
