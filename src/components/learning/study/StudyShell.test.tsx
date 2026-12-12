@@ -82,22 +82,24 @@ describe("StudyShell", () => {
     expect(screen.getByText(/Pass the required assessments/)).toBeInTheDocument();
   });
 
-  test("describes steps with no task of their own in reader terms", () => {
+  test("lets readers complete structural steps, which count toward progress", () => {
     const structural = { ...root, completed: false, completionMode: completionMode.Structural };
-    renderStudy({ node: structural, nodes: [structural, { ...next, parentId: root.id }] });
+    const { onToggleComplete } = renderStudy({ node: structural, nodes: [structural, { ...next, parentId: root.id }] });
     expect(screen.getByText("Section")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Step completion guidance" })).toHaveTextContent("complete when its required steps are done");
+    expect(screen.getByRole("region", { name: "Step completion guidance" })).toHaveTextContent("Mark this section complete");
+    fireEvent.click(screen.getByRole("button", { name: "Mark complete" }));
+    expect(onToggleComplete).toHaveBeenCalledTimes(1);
     cleanup();
     renderStudy({ node: structural, nodes: [structural] });
-    expect(screen.getByText("Reading")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark complete" })).toBeInTheDocument();
     expect(screen.queryByText("Structural")).not.toBeInTheDocument();
+    expect(screen.queryByText(/doesn’t count toward your progress/)).not.toBeInTheDocument();
   });
 
   test("explains manual completion and allows returning from mobile curriculum", async () => {
     const { view } = renderStudy();
     expect(screen.getByRole("region", { name: "Step completion guidance" })).toHaveTextContent("Mark this step complete");
     expect(screen.getByText("Required")).toBeInTheDocument();
-    expect(screen.getByText("Manual")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Curriculum" }));
     await flush();
     expect(view.container.querySelector(".study-workspace")).toHaveAttribute("data-mobile-outline", "expanded");

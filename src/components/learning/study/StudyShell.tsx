@@ -47,24 +47,22 @@ export function StudyShell(props: StudyShellProps) {
   const trail = createMemo(() => ancestors(props.nodes, props.node.id));
   const children = createMemo(() => props.nodes.filter((node) => node.parentId === props.node.id).sort((a, b) => a.position - b.position));
   const position = () => props.nodes.findIndex((node) => node.id === props.node.id) + 1;
-  const manual = () => props.node.completionMode === completionMode.Manual;
+  // The server accepts a reader's own completion for every step that isn't
+  // gated, and counts each required step, sections included, toward progress.
+  const gated = () => props.node.completionMode === completionMode.Gated;
+  const markable = () => !gated();
   const progressByNode = createMemo(() => sectionProgress(props.nodes));
   const sectionSummary = createMemo(() => progressByNode().get(props.node.id));
   const nextRequired = createMemo(() => chooseGuideNextStep(props.nodes, null));
   const guidance = () => {
     if (props.node.completed && props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
     if (props.node.completed) return "This step is complete. You can revisit it at any time.";
-    if (manual()) return "Mark this step complete after you finish the material.";
-    if (props.node.completionMode === completionMode.Gated) return gatedBannerText(props.node);
-    if (children().length > 0) return "This section is complete when its required steps are done.";
-    return "This step is for reading. It doesn’t count toward your progress.";
+    if (gated()) return gatedBannerText(props.node);
+    if (children().length > 0) return "Mark this section complete when you’ve worked through it. Its steps are tracked separately.";
+    return "Mark this step complete after you finish the material.";
   };
-  // Reader-facing name for how this step completes.
-  const completionLabel = () => {
-    if (manual()) return "Manual";
-    if (props.node.completionMode === completionMode.Gated) return "Activity required";
-    return children().length > 0 ? "Section" : "Reading";
-  };
+  // Reader-facing name for what kind of step this is; plain steps need none.
+  const kindLabel = () => (gated() ? "Activity required" : children().length > 0 ? "Section" : undefined);
 
   return (
     <div class="study-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
@@ -105,7 +103,7 @@ export function StudyShell(props: StudyShellProps) {
             <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-muted">
               <span class="uppercase tracking-widest">Step {position()} of {props.nodes.length}</span>
               <span class="rounded-full border border-line px-2.5 py-1">{props.node.required ? "Required" : "Optional"}</span>
-              <span>{completionLabel()}</span>
+              <Show when={kindLabel()}>{(label) => <span>{label()}</span>}</Show>
               <span class={props.node.completed ? "rounded-full bg-success-soft px-2.5 py-1 text-success" : "rounded-full bg-surface-muted px-2.5 py-1 text-muted"}>{props.node.completed ? "Completed" : "Not completed"}</span>
             </div>
             <h1 class="study-title">{props.node.title}</h1>
@@ -145,7 +143,7 @@ export function StudyShell(props: StudyShellProps) {
           </Show>
           <footer class="space-y-4 border-t border-line pt-6">
             <Show when={props.error}><p class="text-sm text-danger" role="alert">{props.error}</p></Show>
-            <Show when={manual()}>
+            <Show when={markable()}>
               <div class="study-completion flex flex-wrap items-center justify-between gap-3 rounded-panel bg-surface-muted p-4" data-completed={props.node.completed ? "true" : "false"}>
                 <div class="min-w-0">
                   <p class="font-semibold">{props.node.completed ? "Step completed" : "Finished this step?"}</p>
