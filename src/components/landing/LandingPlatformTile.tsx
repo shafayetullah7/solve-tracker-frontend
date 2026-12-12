@@ -27,7 +27,9 @@ export function LandingPlatformTile(props: { cell: LandingPlatformCell }) {
           target="_blank"
           title={props.cell.name}
         >
-          <span aria-hidden="true">{mark}</span>
+          {/* A flex box, not an inline span: inline, the mark sits on a text
+              baseline, which brand icons lack, so their tiles sat higher. */}
+          <span aria-hidden="true" class="flex min-w-0">{mark}</span>
           <span class="sr-only">{props.cell.name} (opens in a new tab)</span>
         </a>
       )}

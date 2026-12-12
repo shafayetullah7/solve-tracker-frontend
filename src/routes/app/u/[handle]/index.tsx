@@ -155,7 +155,7 @@ export default function PeopleProfilePage() {
       </Show>
 
       <Show when={unavailable()}>
-        <PeopleUnavailable />
+        <PeopleUnavailable where="app" />
       </Show>
 
       <Show when={profile()}>

@@ -20,7 +20,7 @@ function insightActionHref(action: Insight["action"]): string | undefined {
 export function CompareInsights(props: { insights: Insight[] }) {
   return (
     <section aria-labelledby="compare-insights">
-      <h2 id="compare-insights" class="text-title text-ink">
+      <h2 id="compare-insights" class="text-section font-semibold text-ink">
         {discoverCopy("compare.insights")}
       </h2>
       <Show

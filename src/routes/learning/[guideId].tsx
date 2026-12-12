@@ -88,7 +88,8 @@ export default function PublicGuideLayout(props: ParentProps) {
               <h1 class="text-page font-semibold tracking-tight wrap-anywhere">
                 <a class="hover:underline" href={publicGuidePath(loaded().id)}>{loaded().title}</a>
               </h1>
-              <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted">
+              {/* Spacing, not dots, between items: a dot could end a wrapped line. */}
+              <p class="flex flex-wrap items-center gap-x-5 gap-y-1 text-label text-muted">
                 <span>
                   By{" "}
                   <Show when={loaded().author.profileVisible} fallback={<span class="font-medium text-ink">{loaded().author.name}</span>}>
@@ -97,9 +98,7 @@ export default function PublicGuideLayout(props: ParentProps) {
                     </a>
                   </Show>
                 </span>
-                <span aria-hidden="true">·</span>
                 <span>{loaded().lessonCount} {loaded().lessonCount === 1 ? "lesson" : "lessons"}</span>
-                <span aria-hidden="true">·</span>
                 <span>Updated {formatPublicDate(loaded().updatedAt)}</span>
               </p>
               <Show when={isAuthor()}>

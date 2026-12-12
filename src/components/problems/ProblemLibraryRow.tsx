@@ -1,3 +1,4 @@
+import { IconExternalLink, IconMore } from "../../icons";
 import { For, Show } from "solid-js";
 import type { ProblemResponse } from "../../lib/api/modules/problems.api";
 import {
@@ -71,7 +72,7 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
           </Show>
         </div>
 
-        <div class="problem-row-actions flex min-w-0 flex-wrap items-center gap-2">
+        <div class="problem-row-actions flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
           <a
             class="ui-button"
             data-variant="ghost"
@@ -80,7 +81,7 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open<span class="sr-only"> {props.problem.title} (opens in a new tab)</span>
+            Open<IconExternalLink class="h-4 w-4 shrink-0" /><span class="sr-only"> {props.problem.title} (opens in a new tab)</span>
           </a>
           <Button
             variant={completionButtonVariant(props.problem.status)}
@@ -99,11 +100,12 @@ export function ProblemLibraryRow(props: ProblemLibraryRowProps) {
             event.currentTarget.querySelector("summary")?.focus();
           }}>
             <summary
-              class="ui-button inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden"
+              class="ui-button inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center px-2 [&::-webkit-details-marker]:hidden"
               data-variant="ghost"
               aria-label={`More actions for ${props.problem.title}`}
+              title="More actions"
             >
-              More <span aria-hidden="true">▾</span>
+              <IconMore class="h-5 w-5" />
             </summary>
             <div class="problem-more-links rounded-control border border-line bg-surface p-2 shadow-panel">
               <a

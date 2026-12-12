@@ -40,7 +40,7 @@ export function DiscoverPeopleLikeYouCard() {
     }>
       <section class="rounded-card border border-line bg-surface p-4" aria-labelledby="dash-peers">
         <div class="mb-3 flex items-center justify-between">
-          <h2 id="dash-peers" class="text-title text-ink">
+          <h2 id="dash-peers" class="text-section font-semibold text-ink">
             {discoverCopy("rail.peers")}
           </h2>
           <a href={discoverForYouPath()} class="text-label text-brand hover:underline">

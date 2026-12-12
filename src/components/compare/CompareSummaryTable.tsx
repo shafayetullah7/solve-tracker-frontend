@@ -27,7 +27,7 @@ export function CompareSummaryTable(props: {
 
   return (
     <section aria-labelledby="compare-summary">
-      <h2 id="compare-summary" class="text-title text-ink">
+      <h2 id="compare-summary" class="text-section font-semibold text-ink">
         {discoverCopy("compare.summaryTable")}
       </h2>
       <div class="mt-3 overflow-x-auto rounded-panel border border-line">

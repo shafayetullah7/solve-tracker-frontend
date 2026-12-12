@@ -7,6 +7,7 @@ import {
   type DashboardTopicSortMode,
 } from "../../lib/dashboard/sort-dashboard-topics";
 import { topicProgressForItem } from "../../lib/problems/progress-display";
+import { IconMore } from "../../icons";
 import { Button } from "../ui/Button";
 import { FormAlert } from "../ui/FormAlert";
 import { FormField, formFieldControlAttrs } from "../ui/FormField";
@@ -70,8 +71,8 @@ export function TopicsManageList(props: TopicsManageListProps) {
                         event.currentTarget.open = false;
                         event.currentTarget.querySelector("summary")?.focus();
                       }}>
-                        <summary class="ui-button inline-flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden" data-variant="ghost" aria-label={`More actions for ${catalog.name}`}>
-                          More <span aria-hidden="true">▾</span>
+                        <summary class="ui-button inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center px-2 [&::-webkit-details-marker]:hidden" data-variant="ghost" aria-label={`More actions for ${catalog.name}`} title="More actions">
+                          <IconMore class="h-5 w-5" />
                         </summary>
                         <div class="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-control border border-line bg-surface p-1 shadow-panel">
                           <button type="button" class="min-h-11 w-full rounded-control px-3 py-2 text-left text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => props.onStartRename(catalog)}>

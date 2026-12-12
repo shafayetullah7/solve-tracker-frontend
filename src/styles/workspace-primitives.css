@@ -37,7 +37,9 @@
     .ui-button[data-variant="ghost"]:hover:not(:disabled) {
       color: var(--color-ink);
     }
-    .ui-button[aria-pressed="true"], .ui-button[data-active] {
+    /* Not [data-active]: the router sets it on every link to the current path
+       or a parent of it, whatever the query, so it can't mean "selected". */
+    .ui-button[aria-pressed="true"], .ui-button[data-variant="ghost"][aria-current="page"] {
       background: var(--color-brand-soft);
       color: var(--color-brand);
       border-color: var(--color-brand);
@@ -48,6 +50,19 @@
     .ui-button:disabled {
       opacity: .65;
       box-shadow: none;
+    }
+    /* At .65 an outlined or text button is hard to tell from an enabled one
+       beside it (e.g. Move up next to Move down). */
+    .ui-button:not([data-variant="primary"]):disabled:not([aria-busy="true"]) {
+      opacity: .4;
+    }
+    /* A faded brand fill still reads as the main action; drop it to a quiet
+       surface so an unavailable primary button looks unavailable. */
+    .ui-button[data-variant="primary"]:disabled:not([aria-busy="true"]) {
+      opacity: 1;
+      background: var(--color-surface-muted);
+      border-color: var(--color-line-soft);
+      color: var(--color-muted);
     }
     .ui-field {
       min-height: var(--workspace-control-height);

@@ -129,11 +129,11 @@ export function PublicListDetail(props: {
             <ul class="divide-y divide-line overflow-hidden rounded-panel border border-line bg-surface" aria-label="Problems">
               <For each={detail.problems}>
                 {(problem) => (
-                  <li class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 p-4 wrap-anywhere">
-                    <a class="inline-flex min-h-9 min-w-0 items-center font-medium text-brand underline-offset-4 hover:underline" href={problem.url} target="_blank" rel="noopener noreferrer">
+                  <li class="flex flex-col gap-1 p-4 wrap-anywhere sm:flex-row sm:items-center sm:justify-between sm:gap-x-5">
+                    <a class="inline-flex min-h-9 min-w-0 items-center self-start font-medium sm:self-auto text-brand underline-offset-4 hover:underline" href={problem.url} target="_blank" rel="noopener noreferrer">
                       {problem.title}<span class="sr-only"> (opens in a new tab)</span>
                     </a>
-                    <div class="flex flex-wrap items-center gap-3 text-sm text-muted">
+                    <div class="flex shrink-0 flex-wrap items-center gap-3 text-sm text-muted">
                       <PlatformMark slug={problem.platformSlug} />
                       <Show when={problem.difficulty}><span>{problem.difficulty}</span></Show>
                       <Show when={inLibrary(problem.url)}><span class="text-brand">In your library</span></Show>

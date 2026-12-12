@@ -1,3 +1,4 @@
+import { IconClose } from "../../icons";
 import { createEffect, createSignal, Show } from "solid-js";
 import {
   LEARNING_BETA_FEEDBACK_LABEL,
@@ -47,9 +48,14 @@ export function LearningWelcomeBanner(props: LearningWelcomeBannerProps) {
         role="region"
         aria-labelledby="learning-welcome-title"
       >
-        <h2 id="learning-welcome-title" class="text-section font-semibold text-ink">
-          {WELCOME_BANNER_TITLE}
-        </h2>
+        <div class="flex items-start justify-between gap-3">
+          <h2 id="learning-welcome-title" class="text-section font-semibold text-ink">
+            {WELCOME_BANNER_TITLE}
+          </h2>
+          <Button type="button" variant="ghost" class="-mr-2 -mt-1 min-h-11 min-w-11 shrink-0 px-2" aria-label="Dismiss" onClick={() => dismiss()}>
+            <IconClose class="h-5 w-5" />
+          </Button>
+        </div>
         <p class="mt-2 text-body text-muted">{WELCOME_BANNER_BODY}</p>
         <div class="mt-4 flex flex-wrap items-center gap-2">
           <a class="ui-button inline-flex min-h-11" data-variant="primary" href={learningNewGuidePath()}>
@@ -77,9 +83,6 @@ export function LearningWelcomeBanner(props: LearningWelcomeBannerProps) {
               </a>
             )}
           </Show>
-          <Button type="button" variant="ghost" class="min-h-11" onClick={() => dismiss()}>
-            Dismiss
-          </Button>
         </div>
       </div>
     </Show>

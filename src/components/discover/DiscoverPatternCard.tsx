@@ -13,7 +13,7 @@ export function DiscoverPatternCard(props: {
 }) {
   return (
     <section class="rounded-card border border-line bg-surface p-4" aria-labelledby="pattern-card">
-      <h2 id="pattern-card" class="mb-3 text-title text-ink">
+      <h2 id="pattern-card" class="mb-3 text-section font-semibold text-ink">
         {props.title}
       </h2>
       <div class="flex flex-wrap gap-2">

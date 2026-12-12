@@ -52,7 +52,7 @@ export default function DiscoverTopicsDirectoryPage() {
       <Match when={status() === "ready"}>
         <div class="flex flex-col gap-8">
           <section aria-labelledby="your-topics-dir">
-            <h2 id="your-topics-dir" class="mb-3 text-title text-ink">
+            <h2 id="your-topics-dir" class="mb-3 text-section font-semibold text-ink">
               Your topics
             </h2>
             <ul class="flex flex-col gap-2">
@@ -76,7 +76,7 @@ export default function DiscoverTopicsDirectoryPage() {
             </ul>
           </section>
           <section aria-labelledby="popular-topics-dir">
-            <h2 id="popular-topics-dir" class="mb-3 text-title text-ink">
+            <h2 id="popular-topics-dir" class="mb-3 text-section font-semibold text-ink">
               Popular topics
             </h2>
             <ul class="flex flex-col gap-2">
