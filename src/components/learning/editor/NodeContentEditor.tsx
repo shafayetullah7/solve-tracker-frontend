@@ -12,7 +12,7 @@ import { duplicateLearningBlock } from "../../../lib/learning/duplicate-learning
 import { enableLegacyActivityResponse } from "../../../lib/learning/legacy-activity-upgrade";
 import { applyReadingFormat, type ReadingFormat } from "../../../lib/learning/reading-formatting";
 import { ReadingFormatToolbar } from "./ReadingFormatToolbar";
-import { IconChevronDown, IconEyeOff, IconGlobe, IconPlus } from "../../../icons";
+import { IconChevronDown, IconChevronRight, IconEyeOff, IconGlobe, IconPlus } from "../../../icons";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 import { ReadingMarkup } from "../blocks/ReadingMarkup";
@@ -544,7 +544,10 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           </p>
         )}</Show>
       </header>
-      <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
+      <details class="group text-xs text-muted">
+        <summary class="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 font-medium text-ink hover:text-brand [&::-webkit-details-marker]:hidden"><IconChevronRight class="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />Formatting help</summary>
+        <p id="reading-format-help" class="mt-1">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
+      </details>
       <Show when={invalidActivity()}><FormAlert variant="error">Activity needs a title and instructions. Estimated time must be 1–480 minutes.</FormAlert></Show>
       <Show when={invalidImage()}><FormAlert variant="error">Image requires a valid media ID and descriptive alternative text before saving.</FormAlert></Show>
       <Show when={invalidDiagram()}><FormAlert variant="error">Diagram requires a title, nonempty node labels, and valid connections before saving.</FormAlert></Show>

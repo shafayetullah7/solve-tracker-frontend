@@ -143,7 +143,7 @@ describe("StudyShell", () => {
       expect(scroller.style.overflowY).toBe("");
       fireEvent.click(screen.getByRole("button", { name: "Curriculum" }));
       await flush();
-      fireEvent.click(document.querySelector(".study-drawer-backdrop")!);
+      fireEvent.click(document.querySelector(".workspace-side-panel-backdrop")!);
       await flush();
       expect(screen.queryByRole("dialog", { name: "Curriculum" })).not.toBeInTheDocument();
       scroller.remove();
