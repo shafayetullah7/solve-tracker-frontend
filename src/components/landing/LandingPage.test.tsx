@@ -4,13 +4,12 @@ import { createSignal } from "solid-js";
 import type { AuthStatus } from "../../lib/auth/context";
 import { LANDING_HERO, LANDING_PREVIEW_ARIA } from "./landing-copy";
 import { LandingPage } from "./LandingPage";
-import { landingPlatformListFixture } from "./landing-platforms-fixture";
 import { LandingTestAuth, landingAuthStub } from "./landing-test-auth";
 
 afterEach(cleanup);
 describe("LandingPage", () => {
   test("anonymous landing presents guide preview, guest actions and supported platforms", async () => {
-    const request = vi.fn().mockResolvedValue(landingPlatformListFixture);
+    const request = vi.fn();
     render(() => <LandingTestAuth value={landingAuthStub({
       productClient: { request } as ReturnType<typeof landingAuthStub>["productClient"],
     })}><LandingPage /></LandingTestAuth>);
@@ -25,11 +24,8 @@ describe("LandingPage", () => {
     expect(screen.getByRole("heading", { name: "Coding problem library" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your learning, your choice" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Privacy & sharing" })).toHaveAttribute("href", "#landing-privacy-heading");
-    expect(screen.queryByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Show all platforms" }));
-    await waitFor(() => expect(screen.getByRole("link", { name: /SPOJ.*opens in a new tab/ })).toBeInTheDocument());
-    expect(request).toHaveBeenCalledWith(expect.objectContaining({ path: "/platforms", recoverAuth: false, signal: expect.any(AbortSignal) }));
   });
   test("authenticated landing offers workspace, never registration or sign-in", () => {
     render(() => <LandingTestAuth value={landingAuthStub({ status: () => "authenticated" })}><LandingPage /></LandingTestAuth>);

@@ -40,7 +40,7 @@ export const STORED_PLATFORM_SLUGS = new Set<string>([
 ]);
 
 /** Judge names, as the backend catalog (`src/shared/platform-catalog.ts`) spells them. */
-const CATALOG_DISPLAY_NAMES: Record<CatalogSlug, string> = {
+export const CATALOG_DISPLAY_NAMES: Record<CatalogSlug, string> = {
   codeforces: "Codeforces",
   leetcode: "LeetCode",
   codechef: "CodeChef",
