@@ -22,7 +22,7 @@ import {
 } from "../../../lib/learning/library-query";
 import { learningGuidePath, learningImportPath, learningNewGuidePath } from "../../../lib/learning/paths";
 import { resumeHrefForGuide } from "../../../lib/learning/resume-guide";
-import { IconArchive, IconGlobe, IconGuides, IconMore } from "../../../icons";
+import { IconArchive, IconGlobe, IconGuides, IconLock, IconMore } from "../../../icons";
 import { ProgressBar } from "../../ui/ProgressBar";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
@@ -262,7 +262,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                       <div class="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"><IconGuides class="h-6 w-6" /></div>
                       <div class="min-w-0 flex-1">
                         <a class="block break-words [overflow-wrap:anywhere] text-lg font-semibold leading-snug tracking-tight text-ink hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
-                        <Show when={row.guide.publishedAt}>
+                        <Show when={row.guide.publishedAt} fallback={<span class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-muted"><IconLock class="h-3.5 w-3.5" />Private</span>}>
                           <span class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-success"><IconGlobe class="h-3.5 w-3.5" />Public</span>
                         </Show>
                         <Show when={row.guide.description} fallback={<p class="mt-1 text-sm text-muted/70">No description yet</p>}><p class="mt-1 line-clamp-3 break-words text-sm text-muted">{row.guide.description}</p></Show>
