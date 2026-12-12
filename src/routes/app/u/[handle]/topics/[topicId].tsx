@@ -177,7 +177,7 @@ export default function PeoplePublicTopicPage() {
 
               <Show when={(h().moreLists ?? []).length > 0}>
                 <section aria-labelledby="more-lists" class="space-y-3">
-                  <h2 id="more-lists" class="text-title text-ink">
+                  <h2 id="more-lists" class="text-section font-semibold text-ink">
                     {discoverCopy("list.moreLists", { topicName: h().name })}
                   </h2>
                   <ul class="divide-y divide-line rounded-card border border-line">

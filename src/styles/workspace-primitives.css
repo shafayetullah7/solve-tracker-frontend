@@ -51,6 +51,11 @@
       opacity: .65;
       box-shadow: none;
     }
+    /* At .65 an outlined or text button is hard to tell from an enabled one
+       beside it (e.g. Move up next to Move down). */
+    .ui-button:not([data-variant="primary"]):disabled:not([aria-busy="true"]) {
+      opacity: .4;
+    }
     /* A faded brand fill still reads as the main action; drop it to a quiet
        surface so an unavailable primary button looks unavailable. */
     .ui-button[data-variant="primary"]:disabled:not([aria-busy="true"]) {

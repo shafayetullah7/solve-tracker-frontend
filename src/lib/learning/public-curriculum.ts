@@ -42,3 +42,8 @@ export function childrenByParent(curriculum: readonly PublicCurriculumNode[]) {
 export function firstLessonWithin(curriculum: readonly PublicCurriculumNode[], nodeId: string): PublicCurriculumNode | undefined {
   return readableLessons(curriculum).find((lesson) => lesson.id === nodeId || ancestorIds(curriculum, lesson.id).includes(nodeId));
 }
+
+/** How many readable lessons sit at or below a step. */
+export function lessonCountWithin(curriculum: readonly PublicCurriculumNode[], nodeId: string): number {
+  return readableLessons(curriculum).filter((lesson) => lesson.id === nodeId || ancestorIds(curriculum, lesson.id).includes(nodeId)).length;
+}

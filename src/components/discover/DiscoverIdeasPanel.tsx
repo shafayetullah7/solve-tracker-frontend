@@ -65,7 +65,7 @@ export function DiscoverIdeasPanel(props: {
         onClick={toggle}
         aria-expanded={collapsed() ? "false" : "true"}
       >
-        <span class="text-title text-ink">
+        <span class="text-section font-semibold text-ink">
           Ideas from others · {props.topicName}
         </span>
         <span class="text-caption text-muted">{collapsed() ? "Show" : "Hide"}</span>

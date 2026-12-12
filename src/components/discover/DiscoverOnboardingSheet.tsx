@@ -80,7 +80,7 @@ export function DiscoverOnboardingSheet(props: DiscoverOnboardingSheetProps) {
         }}
       >
         <div class="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-lg">
-          <h2 id="discover-onboarding-title" class="mb-4 text-title text-ink">
+          <h2 id="discover-onboarding-title" class="mb-4 text-section font-semibold text-ink">
             {discoverCopy("onboarding.title")}
           </h2>
           <ol class="mb-4 flex flex-col gap-3 text-body text-ink">

@@ -63,7 +63,7 @@ export default function DiscoverTopicHubPage() {
             <DiscoverTopicHubHeader hub={payload()} />
             <Show when={payload().lists.length > 0}>
               <section aria-labelledby="hub-lists">
-                <h2 id="hub-lists" class="mb-3 text-title text-ink">
+                <h2 id="hub-lists" class="mb-3 text-section font-semibold text-ink">
                   Public lists
                 </h2>
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -75,7 +75,7 @@ export default function DiscoverTopicHubPage() {
             </Show>
             <Show when={problems().length > 0}>
               <section aria-labelledby="hub-problems">
-                <h2 id="hub-problems" class="mb-3 text-title text-ink">
+                <h2 id="hub-problems" class="mb-3 text-section font-semibold text-ink">
                   Commonly tracked
                 </h2>
                 <ul>
@@ -102,7 +102,7 @@ export default function DiscoverTopicHubPage() {
             <Show when={payload().specialists}>
               {(rail) => (
                 <section aria-labelledby="hub-specialists">
-                  <h2 id="hub-specialists" class="mb-3 text-title text-ink">
+                  <h2 id="hub-specialists" class="mb-3 text-section font-semibold text-ink">
                     Topic specialists
                   </h2>
                   <div class="flex gap-3 overflow-x-auto pb-2">

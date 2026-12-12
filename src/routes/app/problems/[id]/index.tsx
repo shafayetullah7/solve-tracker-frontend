@@ -1,5 +1,6 @@
 import { WorkspaceContentState } from "../../../../components/app/WorkspaceContentState";
-import { WorkspacePageHeader } from "../../../../components/app/WorkspacePageHeader";
+import { LearningPageHeader } from "../../../../components/learning/LearningPageHeader";
+import { IconChevronDown, IconExternalLink } from "../../../../icons";
 import { Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import {
@@ -182,12 +183,13 @@ export default function ProblemDetail() {
   return (
     <>
       <Title>Problem — Practice</Title>
-      <WorkspacePageHeader
+      <LearningPageHeader
         class="mb-8"
+        backHref={paths.app.problems()}
+        backLabel="All problems"
         eyebrow="Coding practice"
         title={loadStatus() === "ready" ? problem()?.title ?? "Problem details" : "Problem details"}
         description="Review your notes, practice the problem and track your progress."
-        actions={<a class="ui-button" data-variant="secondary" href={paths.app.problems()}>Back to library</a>}
       />
 
       <Switch>
@@ -216,7 +218,9 @@ export default function ProblemDetail() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Open link
+                      Open problem
+                      <IconExternalLink class="h-4 w-4 shrink-0" />
+                      <span class="sr-only">(opens in a new tab)</span>
                     </a>
                     <Button
                       variant={completionButtonVariant(p.status)}
@@ -230,8 +234,10 @@ export default function ProblemDetail() {
                       <summary
                         class="ui-button cursor-pointer list-none [&::-webkit-details-marker]:hidden"
                         aria-label="More actions"
+                        data-variant="ghost"
                       >
                         More
+                        <IconChevronDown class="h-4 w-4 shrink-0" />
                       </summary>
                       <div class="absolute right-0 z-20 mt-2 min-w-36 rounded-control border border-line bg-surface p-2 shadow-panel">
                         <a
@@ -270,7 +276,7 @@ export default function ProblemDetail() {
                         {p.status === "solved" ? "Solved" : "Unsolved"}
                       </Badge>
                       <Show when={p.solvedAt}>
-                        <span class="ml-2 text-muted">({formatWhen(p.solvedAt!)})</span>
+                        <span class="mt-1 block text-muted">Solved {formatWhen(p.solvedAt!)}</span>
                       </Show>
                       <Show when={statusError()}>
                         <p class="mt-2 text-sm text-danger" role="alert">
@@ -335,9 +341,7 @@ export default function ProblemDetail() {
                 </dl>
                 </section>
                 </div>
-                <div class="mt-6">
-                  <DiscoverCommunityPanel problemId={p.id} />
-                </div>
+                <DiscoverCommunityPanel problemId={p.id} />
               </Panel>
             );
           }}

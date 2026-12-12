@@ -9,6 +9,7 @@ export function DiscoverCommunityPanel(props: { problemId: string }) {
   const [listCount, setListCount] = createSignal(0);
   const [status, setStatus] = createSignal<"idle" | "loading" | "ready">("idle");
   let ref: HTMLDivElement | undefined;
+  const visible = () => status() === "loading" || (status() === "ready" && listCount() >= 3);
 
   createEffect(
     () => props.problemId,
@@ -19,10 +20,13 @@ export function DiscoverCommunityPanel(props: { problemId: string }) {
       (entries) => {
         if (!entries[0]?.isIntersecting || status() !== "idle") return;
         setStatus("loading");
-        void api.problemCommunity(props.problemId).then((res) => {
-          setListCount(res.listCount);
-          setStatus("ready");
-        });
+        void api.problemCommunity(props.problemId).then(
+          (res) => {
+            setListCount(res.listCount);
+            setStatus("ready");
+          },
+          () => setStatus("ready"),
+        );
       },
       { rootMargin: "80px" },
     );
@@ -32,7 +36,9 @@ export function DiscoverCommunityPanel(props: { problemId: string }) {
   );
 
   return (
-    <div ref={ref} class="rounded-card border border-line bg-surface p-4">
+    // The element stays mounted as the scroll trigger; it only draws a box
+    // while there is something in it.
+    <div ref={ref} class={visible() ? "mt-6 rounded-card border border-line bg-surface p-4" : undefined}>
       <Show when={status() === "loading"}>
         <LoadingPlaceholder lines={2} />
       </Show>

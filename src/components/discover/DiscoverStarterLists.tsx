@@ -8,7 +8,7 @@ export function DiscoverStarterLists(props: {
 }) {
   return (
     <section aria-labelledby="starter-lists-heading">
-      <h2 id="starter-lists-heading" class="mb-3 text-title text-ink">
+      <h2 id="starter-lists-heading" class="mb-3 text-section font-semibold text-ink">
         {discoverCopy("discover.starterSection")}
       </h2>
       <div class="flex flex-wrap gap-2">

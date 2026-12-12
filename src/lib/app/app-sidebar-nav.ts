@@ -4,7 +4,7 @@ import {
   IconDashboard,
   IconDiscover,
   IconGuides,
-  IconLibrary,
+  IconCode,
   IconTopics,
   IconUser,
 } from "../../icons";
@@ -54,7 +54,7 @@ export function buildNavItems(
       key: "library",
       label: SIDEBAR_LABELS.problems,
       href: paths.app.problems(),
-      icon: IconLibrary,
+      icon: IconCode,
     },
     {
       key: "topics",
