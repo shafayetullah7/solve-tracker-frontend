@@ -611,11 +611,12 @@ async function run() {
       await workspace.getByRole("link", { name: "Guide overview" }).waitFor();
       await workspace.getByRole("button", { name: "Try again" }).click();
       await workspace.getByRole("heading", { level: 1 }).waitFor();
-      const toggle = workspace.getByRole("button", { name: "Curriculum", exact: true });
-      await toggle.click();
-      await workspace.getByRole("complementary", { name: "Curriculum" }).waitFor();
-      await toggle.click();
-      await workspace.getByRole("complementary", { name: "Curriculum" }).waitFor({ state: "hidden" });
+      // On phones the curriculum opens as a right-side panel outside the frame.
+      await workspace.getByRole("button", { name: "Curriculum", exact: true }).click();
+      const panel = page.getByRole("dialog", { name: "Curriculum" });
+      await panel.waitFor();
+      await page.getByRole("button", { name: "Close curriculum" }).click();
+      await panel.waitFor({ state: "hidden" });
       await noOverflow(page);
     }
   });

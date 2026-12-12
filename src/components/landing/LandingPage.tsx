@@ -16,7 +16,10 @@ export function LandingPage() {
       <LandingCta />
       <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-6 text-caption text-muted" aria-label="Landing footer">
         <span>Practice · Learn, track, and solve</span>
-        <nav class="flex flex-wrap gap-4" aria-label="Landing sections">
+        <nav class="flex flex-wrap gap-x-4 gap-y-2" aria-label="Landing links">
+          <a class="hover:text-brand hover:underline" href="/learning">Guides</a>
+          <a class="hover:text-brand hover:underline" href="/practice-lists">Practice lists</a>
+          <a class="hover:text-brand hover:underline" href="/starter-lists">Starter lists</a>
           <a class="hover:text-brand hover:underline" href="#landing-features-heading">Features</a>
           <a class="hover:text-brand hover:underline" href="#landing-privacy-heading">Privacy & sharing</a>
         </nav>

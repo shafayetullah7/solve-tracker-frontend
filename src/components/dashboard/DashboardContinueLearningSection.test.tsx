@@ -21,6 +21,7 @@ const row: DashboardContinueGuide = {
   },
   resumeNodeId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
   progress: { completedRequired: 2, totalRequired: 5, percent: 40 },
+  nextTitle: "Shortest paths",
   resumeHref: `/app/learning/${guideId}/study/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb`,
   resumeLabel: "Continue",
 };
@@ -88,6 +89,7 @@ describe("DashboardContinueLearningSection", () => {
       `/app/learning/${guideId}`,
     );
     expect(view.getByRole("link", { name: "Continue" })).toHaveAttribute("href", row.resumeHref);
-    expect(view.getByText(/Progress: 2 \/ 5 required steps/)).toBeInTheDocument();
+    expect(view.getByText(/2 of 5 required steps/)).toBeInTheDocument();
+    expect(view.getByText("Shortest paths")).toBeInTheDocument();
   });
 });

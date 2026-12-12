@@ -47,9 +47,9 @@ export function TopicShareControl(props: TopicShareControlProps) {
       <Show
         when={!sharingOff()}
         fallback={
-          <Button type="button" variant="secondary" disabled>
+          <span class="inline-flex min-h-10 items-center gap-1.5 px-1 text-label text-muted" title={discoverCopy("topics.privateStatusHint")}>
             <IconLock class="size-4" /> {discoverCopy("topics.sharePrivate")}
-          </Button>
+          </span>
         }
       >
         <Button

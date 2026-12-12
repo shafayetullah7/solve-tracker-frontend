@@ -7,6 +7,8 @@ import { isHiddenFromReaders } from "../../../../../lib/learning/draft-visibilit
 import { NodeContentEditor } from "../../../../../components/learning/editor/NodeContentEditor";
 import { StepJsonTransfer } from "../../../../../components/learning/editor/StepJsonTransfer";
 import { GuideOutline } from "../../../../../components/learning/outline/GuideOutline";
+import { createCompactWidth, WorkspaceDrawer } from "../../../../../components/learning/WorkspaceDrawer";
+import { IconClose } from "../../../../../icons";
 import { GuideStructureWorkspace, type StructureApi } from "../../../../../components/learning/structure/GuideStructureWorkspace";
 import { FormAlert } from "../../../../../components/ui/FormAlert";
 import { LoadingPlaceholder } from "../../../../../components/ui/LoadingPlaceholder";
@@ -61,6 +63,13 @@ export default function LearningNodeEditPage() {
   const [inspectorOpen, setInspectorOpen] = createSignal(false);
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
   createEffect(() => params.nodeId, () => { setMobileOutlineOpen(false); });
+  // Below the 64rem outline column (workspace.css), the outline and step
+  // settings open as right-side panels instead of stacking above the editor.
+  const compact = createCompactWidth(1024);
+  createEffect(() => compact(), (narrow) => { if (!narrow) setMobileOutlineOpen(false); });
+  const focusLater = (id: string) => queueMicrotask(() => document.getElementById(id)?.focus({ preventScroll: true }));
+  const closeOutline = () => { setMobileOutlineOpen(false); focusLater("author-outline-toggle"); };
+  const closeInspector = () => { setInspectorOpen(false); focusLater("author-inspector-toggle"); };
   const node = () => tree()?.nodes.find((item) => item.id === params.nodeId);
   let generation = 0;
   let workspaceGeneration = 0;
@@ -344,6 +353,31 @@ export default function LearningNodeEditPage() {
     };
   }
 
+  const panelHeading = (title: string, onClose: () => void) => (
+    <div class="mb-3 flex items-center justify-between gap-2">
+      <h2 class="font-semibold">{title}</h2>
+      <Show when={compact()}>
+        <button type="button" class="workspace-icon-button workspace-side-panel-close" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}><IconClose class="h-5 w-5" /></button>
+      </Show>
+    </div>
+  );
+  const outlineBody = () => (
+    <div class="author-outline-scroll">
+      {panelHeading("Curriculum", closeOutline)}
+      <Show when={compact()}>
+        <a class="ui-button mb-3 w-full" data-variant="secondary" href={learningStructurePath(params.guideId, params.nodeId)}>Manage all steps</a>
+      </Show>
+      <GuideOutline searchable guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
+    </div>
+  );
+  const inspectorBody = () => (
+    <div class="author-inspector-scroll">
+      {panelHeading("Step settings", closeInspector)}
+      <Show when={dirty()}><p class="mb-3 text-xs text-muted">Save your content edits before changing the curriculum.</p></Show>
+      <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={reloadStructure} api={structureApi()} />
+    </div>
+  );
+
   return (
     <LearningFeatureGate>
       <Show when={node()?.title}>{(title) => <Title>Edit {title()}</Title>}</Show>
@@ -357,17 +391,17 @@ export default function LearningNodeEditPage() {
               <a class="learning-context-title min-w-0 break-words font-semibold hover:text-brand" href={learningGuidePath(params.guideId)}>{guide()!.title}</a>
               <div class="learning-context-actions flex min-w-0 flex-wrap items-center gap-2">
                 <button type="button" class="ui-button author-desktop-outline-toggle" data-variant="ghost" aria-controls="author-outline" aria-expanded={outlineOpen() ? "true" : "false"} onClick={() => setOutlineOpen(!outlineOpen())}>{outlineOpen() ? "Hide outline" : "Show outline"}</button>
-                <button type="button" class="ui-button author-mobile-outline-toggle" data-variant="secondary" aria-controls="author-outline" aria-expanded={mobileOutlineOpen() ? "true" : "false"} onClick={() => { setMobileOutlineOpen(!mobileOutlineOpen()); setInspectorOpen(false); }}>Curriculum</button>
-                <button type="button" class="ui-button" data-variant="secondary" aria-controls="author-inspector" aria-expanded={inspectorOpen() ? "true" : "false"} onClick={() => { setInspectorOpen(!inspectorOpen()); setMobileOutlineOpen(false); }}>Step settings</button>
-                <a class="ui-button" data-variant="ghost" href={learningStructurePath(params.guideId, params.nodeId)}>Manage all steps</a>
+                <button type="button" id="author-outline-toggle" class="ui-button author-mobile-outline-toggle" data-variant="secondary" aria-controls="author-outline" aria-expanded={mobileOutlineOpen() ? "true" : "false"} onClick={() => { setMobileOutlineOpen(!mobileOutlineOpen()); setInspectorOpen(false); }}>Curriculum</button>
+                <button type="button" id="author-inspector-toggle" class="ui-button" data-variant="secondary" aria-controls="author-inspector" aria-expanded={inspectorOpen() ? "true" : "false"} onClick={() => { setInspectorOpen(!inspectorOpen()); setMobileOutlineOpen(false); }}>Step settings</button>
+                <Show when={!compact()}><a class="ui-button" data-variant="ghost" href={learningStructurePath(params.guideId, params.nodeId)}>Manage all steps</a></Show>
               </div>
             </header>
-            <aside id="author-outline" class="author-outline" aria-label="Curriculum">
-              <div class="author-outline-scroll">
-              <h2 class="mb-3 font-semibold">Curriculum</h2>
-              <GuideOutline searchable guideId={params.guideId} nodes={tree()!.nodes} currentNodeId={params.nodeId} onSelect={(id) => { if (!structurePending() && id !== params.nodeId) navigate(learningEditPath(params.guideId, id)); }} />
-              </div>
-            </aside>
+            <Show when={!compact()}>
+              <aside id="author-outline" class="author-outline" aria-label="Curriculum">{outlineBody()}</aside>
+            </Show>
+            <Show when={compact() && mobileOutlineOpen()}>
+              <WorkspaceDrawer id="author-outline" label="Curriculum" class="author-outline" returnFocusId="author-outline-toggle" onClose={() => setMobileOutlineOpen(false)}>{outlineBody()}</WorkspaceDrawer>
+            </Show>
             <section class="author-editor" aria-label="Content editor">
               <Show when={contentLoading()}>
                 <div class="author-document"><LoadingPlaceholder variant="block" /></div>
@@ -396,13 +430,12 @@ export default function LearningNodeEditPage() {
                 </div>
               </Show>
             </section>
-            <aside id="author-inspector" class="author-inspector" aria-label="Step settings">
-              <div class="author-inspector-scroll">
-              <h2 class="mb-3 font-semibold">Step settings</h2>
-              <Show when={dirty()}><p class="mb-3 text-xs text-muted">Save your content edits before changing the curriculum.</p></Show>
-              <GuideStructureWorkspace embedded guideId={params.guideId} guideTitle={guide()!.title} tree={tree()!} selectedId={params.nodeId} onSelect={() => {}} recoverable={recoverable()} pending={structurePending()} disabled={dirty() || savePending()} error={structureError()} onClearError={() => setStructureError(undefined)} onError={setStructureError} onReload={reloadStructure} api={structureApi()} />
-              </div>
-            </aside>
+            <Show when={!compact()}>
+              <aside id="author-inspector" class="author-inspector" aria-label="Step settings">{inspectorBody()}</aside>
+            </Show>
+            <Show when={compact() && inspectorOpen()}>
+              <WorkspaceDrawer id="author-inspector" label="Step settings" class="author-inspector" returnFocusId="author-inspector-toggle" onClose={() => setInspectorOpen(false)}>{inspectorBody()}</WorkspaceDrawer>
+            </Show>
           </div>
         </Match>
       </Switch>

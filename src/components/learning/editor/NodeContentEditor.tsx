@@ -12,7 +12,7 @@ import { duplicateLearningBlock } from "../../../lib/learning/duplicate-learning
 import { enableLegacyActivityResponse } from "../../../lib/learning/legacy-activity-upgrade";
 import { applyReadingFormat, type ReadingFormat } from "../../../lib/learning/reading-formatting";
 import { ReadingFormatToolbar } from "./ReadingFormatToolbar";
-import { IconChevronDown, IconEyeOff, IconGlobe, IconPlus } from "../../../icons";
+import { IconArrowDown, IconArrowUp, IconChevronDown, IconChevronRight, IconCopy, IconEyeOff, IconGlobe, IconPlus, IconTrash } from "../../../icons";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
 import { ReadingMarkup } from "../blocks/ReadingMarkup";
@@ -544,7 +544,10 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           </p>
         )}</Show>
       </header>
-      <p id="reading-format-help" class="text-xs text-muted">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
+      <details class="group text-xs text-muted">
+        <summary class="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 font-medium text-ink hover:text-brand [&::-webkit-details-marker]:hidden"><IconChevronRight class="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />Formatting help</summary>
+        <p id="reading-format-help" class="mt-1">Reading text supports headings (#), **bold**, *italics*, lists, quotes, Markdown tables, links and fenced code. Preview draft shows the formatted reading view. Raw HTML is not rendered.</p>
+      </details>
       <Show when={invalidActivity()}><FormAlert variant="error">Activity needs a title and instructions. Estimated time must be 1–480 minutes.</FormAlert></Show>
       <Show when={invalidImage()}><FormAlert variant="error">Image requires a valid media ID and descriptive alternative text before saving.</FormAlert></Show>
       <Show when={invalidDiagram()}><FormAlert variant="error">Diagram requires a title, nonempty node labels, and valid connections before saving.</FormAlert></Show>
@@ -616,31 +619,25 @@ export function NodeContentEditor(props: NodeContentEditorProps) {
           const block = () => blocks()[index()]!;
           return (
           <section class="author-block space-y-3 rounded-panel border border-line bg-surface p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs font-semibold uppercase tracking-wide text-muted"><span class="mr-2 tabular-nums">{String(index() + 1).padStart(2, "0")}</span>{block().type} block</p>
-              <div class="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={index() === 0}
-                  onClick={() => move(index(), -1)}
-                >
-                  Up
+            <div class="flex items-center justify-between gap-2">
+              <p class="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-muted"><span class="mr-2 tabular-nums">{String(index() + 1).padStart(2, "0")}</span>{block().type} block</p>
+              <div class="flex shrink-0 items-center gap-0.5">
+                <Button type="button" variant="ghost" class="min-w-10 px-2" aria-label="Move up"
+                  disabled={index() === 0} onClick={() => move(index(), -1)}>
+                  <IconArrowUp class="h-4 w-4" />
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={index() === blocks().length - 1}
-                  onClick={() => move(index(), 1)}
-                >
-                  Down
+                <Button type="button" variant="ghost" class="min-w-10 px-2" aria-label="Move down"
+                  disabled={index() === blocks().length - 1} onClick={() => move(index(), 1)}>
+                  <IconArrowDown class="h-4 w-4" />
                 </Button>
-                <Button type="button" variant="ghost"
+                <Button type="button" variant="ghost" class="min-w-10 px-2" aria-label="Duplicate"
                   disabled={blocks().length >= 200} onClick={() => duplicateAt(index())}>
-                  Duplicate
+                  <IconCopy class="h-4 w-4" />
                 </Button>
-                <Button type="button" variant="ghost" class="text-danger" onClick={() => removeAt(index())}>
-                  Remove
+                <span class="mx-1 h-5 w-px bg-line" aria-hidden="true" />
+                <Button type="button" variant="ghost" class="min-w-10 px-2 text-danger" aria-label="Remove"
+                  onClick={() => removeAt(index())}>
+                  <IconTrash class="h-4 w-4" />
                 </Button>
               </div>
             </div>

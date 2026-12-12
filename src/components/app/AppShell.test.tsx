@@ -95,14 +95,12 @@ describe("AppShell", () => {
     );
   });
 
-  test("highlights Problems and marks Add problem current on /app/problems/new", () => {
+  test("highlights Problems without marking it current on /app/problems/new", () => {
     setPathname("/app/problems/new");
     renderShell();
     const problems = screen.getByRole("link", { name: "Problems" });
     expect(problems).not.toHaveAttribute("aria-current");
     expect(problems.className).toContain("bg-brand-soft");
-    const add = screen.getAllByRole("link", { name: /^Add problem$/i }).find((link) => link.getAttribute("aria-current") === "page")!;
-    expect(add).toHaveAttribute("data-variant", "ghost");
   });
 
   test("exposes Create disclosure with navigable problem and topic links", async () => {

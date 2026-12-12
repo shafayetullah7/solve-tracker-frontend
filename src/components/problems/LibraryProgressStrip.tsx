@@ -1,4 +1,4 @@
-import { Match, Show, Switch } from "solid-js";
+import { Match, Switch } from "solid-js";
 import type { ProgressCounts } from "../../lib/api/modules/progress.api";
 
 export type ProgressLoadStatus = "idle" | "loading" | "ready" | "error";
@@ -7,8 +7,6 @@ type LibraryProgressStripProps = {
   loadStatus: () => ProgressLoadStatus;
   overall: () => ProgressCounts | undefined;
   errorMessage: () => string | undefined;
-  matchingTotal: () => number | undefined;
-  listReady: () => boolean;
 };
 
 export function LibraryProgressStrip(props: LibraryProgressStripProps) {
@@ -26,9 +24,6 @@ export function LibraryProgressStrip(props: LibraryProgressStripProps) {
             <span><strong class="font-semibold text-ink">{props.overall()!.total}</strong> total</span>
             <span><strong class="font-semibold text-success">{props.overall()!.solved}</strong> solved</span>
             <span><strong class="font-semibold text-ink">{props.overall()!.unsolved}</strong> unsolved</span>
-            <Show when={props.listReady() && props.matchingTotal() !== undefined}>
-              <span><strong class="font-semibold text-ink">{props.matchingTotal()}</strong> matching</span>
-            </Show>
           </span>
         </Match>
       </Switch>

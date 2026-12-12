@@ -23,6 +23,7 @@ import {
   IconPlus,
   IconTopics,
   IconTrash,
+  IconCopy,
   IconUser,
   IconExternalLink,
   IconArrowLeft,
@@ -76,6 +77,7 @@ const icons = [
   ["IconGlobe", IconGlobe],
   ["IconFlame", IconFlame],
   ["IconTrash", IconTrash],
+  ["IconCopy", IconCopy],
 ] as const;
 
 describe("icons barrel", () => {

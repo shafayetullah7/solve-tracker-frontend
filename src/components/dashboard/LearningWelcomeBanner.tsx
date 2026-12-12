@@ -56,34 +56,25 @@ export function LearningWelcomeBanner(props: LearningWelcomeBannerProps) {
             <IconClose class="h-5 w-5" />
           </Button>
         </div>
-        <p class="mt-2 text-body text-muted">{WELCOME_BANNER_BODY}</p>
+        <p class="mt-2 text-label text-muted sm:text-body">{WELCOME_BANNER_BODY}</p>
         <div class="mt-4 flex flex-wrap items-center gap-2">
           <a class="ui-button inline-flex min-h-11" data-variant="primary" href={learningNewGuidePath()}>
             New guide
           </a>
-          <a
-            class="ui-button inline-flex min-h-11"
-            data-variant="secondary"
-            href={learningImportPath()}
-          >
-            Import guide
-          </a>
           <a class="ui-button inline-flex min-h-11" data-variant="secondary" href={paths.app.problems()}>
             Browse problems
           </a>
+        </div>
+        <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label">
+          <a class="font-medium text-brand hover:underline" href={learningImportPath()}>Import a guide</a>
           <Show when={learningBetaFeedbackHref()}>
             {(href) => (
-              <a
-                class="ui-button inline-flex min-h-11"
-                data-variant="ghost"
-                href={href()}
-                rel="noopener noreferrer"
-              >
+              <a class="text-muted hover:text-brand hover:underline" href={href()} rel="noopener noreferrer">
                 {LEARNING_BETA_FEEDBACK_LABEL}
               </a>
             )}
           </Show>
-        </div>
+        </p>
       </div>
     </Show>
   );

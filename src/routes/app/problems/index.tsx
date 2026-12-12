@@ -322,10 +322,6 @@ export default function ProblemsIndex() {
             loadStatus={progressStatus}
             overall={overallProgress}
             errorMessage={progressError}
-            matchingTotal={() =>
-              listStatus() === "ready" ? listMeta().total : undefined
-            }
-            listReady={() => listStatus() === "ready"}
           />} actions={<a class="ui-button" data-variant="primary" href={addHref()}>Add problem</a>} />
 
       <Show when={showTopicBanner()}>

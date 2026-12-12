@@ -12,6 +12,7 @@ export { IconMenu } from "./IconMenu";
 export { IconPlus } from "./IconPlus";
 export { IconTopics } from "./IconTopics";
 export { IconTrash } from "./IconTrash";
+export { IconCopy } from "./IconCopy";
 export { IconUser } from "./IconUser";
 export type { IconProps } from "./icon-props";export { IconSun } from "./IconSun";
 export { IconMoon } from "./IconMoon";

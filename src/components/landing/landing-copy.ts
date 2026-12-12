@@ -74,7 +74,7 @@ export const LANDING_FEATURES = {
 } as const;
 
 export const LANDING_PLATFORMS = {
-  gridLoadError: "We couldn't refresh the full platform list. Showing common supported judges.",
+  otherJudges: "Using another judge? Any HTTPS problem link works too.",
 } as const;
 
 export const LANDING_PRIVACY = {
