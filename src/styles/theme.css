@@ -36,6 +36,8 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* Checkboxes and radios use the brand colour everywhere. */
+    accent-color: var(--color-brand);
   }
   :root[data-theme="dark"] {
     --color-canvas: #101316;

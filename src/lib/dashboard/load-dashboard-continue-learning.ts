@@ -13,6 +13,7 @@ export type DashboardContinueGuide = {
   guide: GuideResponse;
   resumeNodeId: string | null;
   progress: GuideListItem["summary"]["progress"];
+  nextTitle: string | null;
   resumeHref: string;
   resumeLabel: "Continue" | "Open guide";
 };
@@ -35,6 +36,7 @@ export async function loadDashboardContinueLearning(
       guide,
       resumeNodeId,
       progress: guide.summary.progress,
+      nextTitle: guide.summary.nextTitle,
       resumeHref: href,
       resumeLabel: label,
     };

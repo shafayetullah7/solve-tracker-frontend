@@ -265,7 +265,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                         <Show when={row.guide.publishedAt}>
                           <span class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-success"><IconGlobe class="h-3.5 w-3.5" />Public</span>
                         </Show>
-                        <Show when={row.guide.description}><p class="mt-1 line-clamp-3 break-words text-sm text-muted">{row.guide.description}</p></Show>
+                        <Show when={row.guide.description} fallback={<p class="mt-1 text-sm text-muted/70">No description yet</p>}><p class="mt-1 line-clamp-3 break-words text-sm text-muted">{row.guide.description}</p></Show>
                       </div>
                     </div>
                     <div class="space-y-2">
@@ -329,7 +329,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                 aria-label="Guide library pagination"
               >
                 <p class="text-sm text-muted">
-                  {showingPreviousResults() ? "Previous results: " : ""}Page {showingPreviousResults() ? m.page : currentPage()} of {pages()} · {m.total} guide
+                  {showingPreviousResults() ? "Previous results: " : ""}<Show when={pages() > 1}>Page {showingPreviousResults() ? m.page : currentPage()} of {pages()} · </Show>{m.total} guide
                   {m.total === 1 ? "" : "s"}
                 </p>
                 <div class="flex gap-2">

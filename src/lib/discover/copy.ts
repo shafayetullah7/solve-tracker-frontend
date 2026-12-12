@@ -59,8 +59,8 @@ const COPY = {
   "topics.sharePrivate": "Private",
   "topics.shareMenuHint":
     "Public topics show their problem list on your practice profile. Notes stay private.",
-  "topics.sharingOffBanner":
-    "Topic sharing is off. Change in Profile → Practice visibility.",
+  "topics.sharingOffBanner": "Your topics are private. Share them to publish problem lists per topic.",
+  "topics.privateStatusHint": "Topic sharing is off, so this topic is private.",
   "topics.shareTopicsCta": "Share topics",
   "topics.descriptionLabel": "Description (optional)",
   "topics.descriptionCounter": "{{count}} / 280",
