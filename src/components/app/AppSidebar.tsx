@@ -153,18 +153,8 @@ export function AppSidebar(props: AppSidebarProps) {
             </div>
           )}
         </Show>
-        <a
-          class="ui-button inline-flex w-full items-center justify-center gap-2"
-          data-variant="ghost"
-          href={problemNewPath()}
-          aria-current={active().addProblem ? "page" : undefined}
-          onClick={onNavigate}
-        >
-          <IconPlus class="h-5 w-5 shrink-0" />
-          Add problem
-        </a>
-
         </Show>
+        {/* The collapsed rail has no Create menu, so it keeps a shortcut. */}
         <Show when={compact()}>
           <a
             class="workspace-icon-button w-full"
