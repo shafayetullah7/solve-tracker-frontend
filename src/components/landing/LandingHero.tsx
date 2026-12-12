@@ -1,4 +1,3 @@
-import { PracticeMark } from "../brand/PracticeMark";
 import { LandingAuthActions } from "./LandingAuthActions";
 import { LANDING_HERO } from "./landing-copy";
 import { LandingLibraryPreview } from "./LandingLibraryPreview";
@@ -10,7 +9,6 @@ export function LandingHero() {
       aria-labelledby="landing-hero-heading"
     >
       <div class="space-y-6 sm:space-y-7">
-        <PracticeMark class="h-11 w-11 text-brand" aria-hidden="true" />
         <h1
           id="landing-hero-heading"
           class="max-w-xl text-balance text-4xl font-semibold leading-[1.12] tracking-tight text-ink sm:text-5xl lg:text-[3.25rem]"

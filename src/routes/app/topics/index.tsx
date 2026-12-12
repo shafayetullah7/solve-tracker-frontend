@@ -423,11 +423,10 @@ export default function TopicsIndex() {
           </Panel>
 
         <Show when={practiceVisibility() !== "topics"}>
-          <div class="mb-4 rounded-panel border border-line bg-surface-muted/40 px-4 py-3">
-            <p class="text-sm text-muted">{discoverCopy("topics.sharingOffBanner")}</p>
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface-muted/40 px-4 py-3">
+            <p class="min-w-0 flex-1 text-sm text-muted">{discoverCopy("topics.sharingOffBanner")}</p>
             <Button
               type="button"
-              class="mt-2"
               variant="secondary"
               onClick={() => setShareTopicsConfirmOpen(true)}
             >

@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import { IconCheck, IconChevronRight, IconEdit, IconPanelLeft } from "../../../icons";
+import { IconCheck, IconChevronRight, IconClose, IconEdit, IconPanelLeft } from "../../../icons";
 import type { ApiClient } from "../../../lib/api/client";
 import { PrivateNodeNotes } from "./PrivateNodeNotes";
 import type { ContentBlock, NodeResponse, TreeResponse } from "../../../lib/api/modules/learning-guides.api";
@@ -11,6 +11,7 @@ import { sectionProgress } from "../../../lib/learning/outline-progress";
 import { chooseGuideNextStep } from "../../../lib/learning/guide-next-step";
 import { BlockList } from "../blocks/BlockViews";
 import { GuideOutline } from "../outline/GuideOutline";
+import { createCompactWidth, WorkspaceDrawer } from "../WorkspaceDrawer";
 import { Button } from "../../ui/Button";
 import { ProgressBar } from "../../ui/ProgressBar";
 import { LoadingPlaceholder } from "../../ui/LoadingPlaceholder";
@@ -34,6 +35,10 @@ export type StudyShellProps = {
   resumeWarning?: string;
 };
 
+/** Below this content width the outline becomes a slide-in panel; it matches
+ *  the `56.25rem` container query in workspace.css. */
+const COMPACT_WIDTH = 900;
+
 function gatedBannerText(node: NodeResponse): string {
   if (node.completed) return "All required activities for this step are complete.";
   if (hasOpenProblems(node)) return "Pass required assessments and solve all linked problems on this step to complete it.";
@@ -43,7 +48,13 @@ function gatedBannerText(node: NodeResponse): string {
 export function StudyShell(props: StudyShellProps) {
   const [outlineOpen, setOutlineOpen] = createSignal(true);
   const [mobileOutlineOpen, setMobileOutlineOpen] = createSignal(false);
+  const compact = createCompactWidth(COMPACT_WIDTH);
   createEffect(() => props.node.id, () => { setMobileOutlineOpen(false); });
+  createEffect(() => compact(), (narrow) => { if (!narrow) setMobileOutlineOpen(false); });
+  const closeDrawer = () => {
+    setMobileOutlineOpen(false);
+    queueMicrotask(() => document.getElementById("study-reading")?.focus({ preventScroll: true }));
+  };
   const neighbors = createMemo(() => studyNeighbors(props.nodes, props.node.id));
   const trail = createMemo(() => ancestors(props.nodes, props.node.id));
   const children = createMemo(() => props.nodes.filter((node) => node.parentId === props.node.id).sort((a, b) => a.position - b.position));
@@ -65,6 +76,24 @@ export function StudyShell(props: StudyShellProps) {
   // Reader-facing name for what kind of step this is; plain steps need none.
   const kindLabel = () => (gated() ? "Activity required" : children().length > 0 ? "Section" : undefined);
 
+  const curriculum = () => (
+      <div class="study-curriculum-scroll">
+      <div class="space-y-3 border-b border-line px-4 py-5">
+        <div class="flex items-center justify-between gap-2"><h2 class="font-semibold">Curriculum</h2><button type="button" class="workspace-icon-button workspace-side-panel-close study-mobile-outline-toggle" aria-label="Close curriculum" onClick={closeDrawer}><IconClose class="h-5 w-5" /></button></div>
+        <Show when={props.progress.percent !== null} fallback={<p class="text-xs text-muted">No required steps yet</p>}>
+          <div class="flex flex-wrap justify-between gap-2 text-xs text-muted">
+            <span>{props.progress.completedRequired} of {props.progress.totalRequired} required</span>
+            <span class="font-semibold tabular-nums text-ink">{props.progress.percent}%</span>
+          </div>
+          <ProgressBar value={props.progress.percent ?? 0} label="Guide completion" />
+        </Show>
+      </div>
+      <nav aria-label="Guide steps" class="p-3">
+        <GuideOutline searchable guideId={props.guideId} nodes={props.nodes} currentNodeId={props.node.id} progressByNode={progressByNode()} />
+      </nav>
+      </div>
+  );
+
   return (
     <div class="study-workspace" data-outline={outlineOpen() ? "expanded" : "collapsed"} data-mobile-outline={mobileOutlineOpen() ? "expanded" : "collapsed"}>
       <header class="study-context">
@@ -75,23 +104,14 @@ export function StudyShell(props: StudyShellProps) {
           <a class="ui-button" data-variant="secondary" href={learningEditPath(props.guideId, props.node.id)}><IconEdit class="h-4 w-4 shrink-0" />Edit content</a>
         </div>
       </header>
-      <aside id="study-curriculum" class="study-curriculum" aria-label="Curriculum">
-        <div class="study-curriculum-scroll">
-        <div class="space-y-3 border-b border-line px-4 py-5">
-          <div class="flex items-center justify-between gap-2"><h2 class="font-semibold">Curriculum</h2><button type="button" class="ui-button study-mobile-outline-toggle" data-variant="ghost" onClick={() => { setMobileOutlineOpen(false); queueMicrotask(() => document.getElementById("study-reading")?.focus()); }}>Return to reading</button></div>
-          <Show when={props.progress.percent !== null} fallback={<p class="text-xs text-muted">No required steps yet</p>}>
-            <div class="flex flex-wrap justify-between gap-2 text-xs text-muted">
-              <span>{props.progress.completedRequired} of {props.progress.totalRequired} required</span>
-              <span class="font-semibold tabular-nums text-ink">{props.progress.percent}%</span>
-            </div>
-            <ProgressBar value={props.progress.percent ?? 0} label="Guide completion" />
-          </Show>
-        </div>
-        <nav aria-label="Guide steps" class="p-3">
-          <GuideOutline searchable guideId={props.guideId} nodes={props.nodes} currentNodeId={props.node.id} progressByNode={progressByNode()} />
-        </nav>
-        </div>
-      </aside>
+      <Show when={!compact()}>
+        <aside id="study-curriculum" class="study-curriculum" aria-label="Curriculum">{curriculum()}</aside>
+      </Show>
+      <Show when={compact() && mobileOutlineOpen()}>
+        <WorkspaceDrawer id="study-curriculum" label="Curriculum" class="study-curriculum" returnFocusId="study-reading" onClose={() => setMobileOutlineOpen(false)}>
+          {curriculum()}
+        </WorkspaceDrawer>
+      </Show>
       <div class="study-reader">
         <article id="study-reading" tabindex="-1" class="study-article">
           <nav aria-label="Breadcrumb" class="text-sm text-muted">

@@ -68,18 +68,23 @@ export function DashboardContinueLearningSection(
                 </a>
                 <Show when={props.items[0].progress && props.items[0].progress.totalRequired > 0 ? props.items[0].progress : undefined}>
                   {(progress) => (
-                    <div class="mt-4 space-y-2.5">
-                      <p class="text-sm leading-relaxed text-muted">
-                        Progress: {progress().completedRequired} / {progress().totalRequired} required steps
-                        <Show when={progress().percent !== null}> ({progress().percent}%)</Show>
-                      </p>
+                    <div class="mt-4 space-y-2">
+                      <div class="flex flex-wrap justify-between gap-2 text-sm text-muted">
+                        <span>{progress().completedRequired} of {progress().totalRequired} required steps</span>
+                        <Show when={progress().percent !== null}><span class="font-semibold tabular-nums text-ink">{progress().percent}%</span></Show>
+                      </div>
                       <Show when={progress().percent !== null}>
                         <ProgressBar value={progress().percent ?? 0} label="Required guide steps completed" />
                       </Show>
                     </div>
                   )}
                 </Show>
-                <a class="ui-button mt-5 inline-flex" data-variant="primary" href={props.items[0].resumeHref}>
+                <Show when={props.items[0].nextTitle}>
+                  {(title) => (
+                    <p class="mt-4 break-words text-sm text-muted">Next step: <span class="font-medium text-ink">{title()}</span></p>
+                  )}
+                </Show>
+                <a class="ui-button mt-4 inline-flex" data-variant="primary" href={props.items[0].resumeHref}>
                   {props.items[0].resumeLabel}
                 </a>
               </div>

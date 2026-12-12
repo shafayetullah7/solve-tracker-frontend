@@ -15,8 +15,8 @@ describe("TopicSortNav", () => {
     const view = render(() => <Preview />);
     const group = view.getByRole("group", { name: "Sort topics" });
     expect(group).toBeInTheDocument();
-    const current = view.getByRole("button", { name: "Default" });
-    const incomplete = view.getByRole("button", { name: "Incomplete" });
+    const current = view.getByRole("button", { name: "A–Z" });
+    const incomplete = view.getByRole("button", { name: "Least done" });
     expect(current).toHaveAttribute("aria-pressed", "true");
     expect(incomplete).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(incomplete);

@@ -2,9 +2,9 @@ import { For } from "solid-js";
 import type { DashboardTopicSortMode } from "../../lib/dashboard/sort-dashboard-topics";
 
 export const TOPIC_SORT_OPTIONS: { id: DashboardTopicSortMode; label: string }[] = [
-  { id: "default", label: "Default" },
-  { id: "mostIncomplete", label: "Incomplete" },
-  { id: "mostRemaining", label: "Remaining" },
+  { id: "default", label: "A–Z" },
+  { id: "mostIncomplete", label: "Least done" },
+  { id: "mostRemaining", label: "Most left" },
 ];
 
 export type TopicSortNavProps = {
@@ -16,6 +16,8 @@ export type TopicSortNavProps = {
 /** Local sort preference, not page navigation or a tablist. */
 export function TopicSortNav(props: TopicSortNavProps) {
   return (
+    <div class="flex max-w-full flex-wrap items-center gap-2">
+    <span class="text-label text-muted" aria-hidden="true">Sort</span>
     <div
       role="group"
       aria-label={props.ariaLabel ?? "Sort topics"}
@@ -38,6 +40,7 @@ export function TopicSortNav(props: TopicSortNavProps) {
           </button>
         )}
       </For>
+    </div>
     </div>
   );
 }
