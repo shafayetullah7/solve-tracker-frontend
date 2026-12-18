@@ -184,6 +184,39 @@ describe("typed learning guides API", () => {
     );
   });
 
+  test.each([
+    ["remove", ""],
+    ["purge", "/permanent"],
+  ] as const)("%s sends DELETE with metadata revision headers", async (method, suffix) => {
+    const request = vi.fn().mockResolvedValue(undefined);
+    await createLearningGuidesApi({ request })[method](guide.id, {
+      expectedMetadataRevision: "7",
+      operationId: "33333333-3333-4333-8333-333333333333",
+    });
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: `/learning/guides/${guide.id}${suffix}`,
+        method: "DELETE",
+        response: "empty",
+        headers: {
+          "X-Expected-Revision": "7",
+          "X-Operation-Id": "33333333-3333-4333-8333-333333333333",
+        },
+      }),
+    );
+  });
+
+  test("purge rejects invalid guide ids without a request", async () => {
+    const request = vi.fn();
+    await expect(
+      createLearningGuidesApi({ request }).purge("bad-id", {
+        expectedMetadataRevision: "1",
+        operationId: "33333333-3333-4333-8333-333333333333",
+      }),
+    ).rejects.toThrow(ApiError);
+    expect(request).not.toHaveBeenCalled();
+  });
+
   test("rejects invalid guide ids", async () => {
     const request = vi.fn();
     await expect(

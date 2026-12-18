@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { GuideLibraryWorkspace } from "./GuideLibraryWorkspace";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { GuideLibraryWorkspace, purgeConfirmationMatches, trashDaysLeft } from "./GuideLibraryWorkspace";
 
 const guide = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -31,6 +31,8 @@ const apiMocks = vi.hoisted(() => ({
   enrollment: vi.fn(),
   tree: vi.fn(),
   lifecycle: vi.fn(),
+  remove: vi.fn(),
+  purge: vi.fn(),
 }));
 
 vi.mock("@solidjs/router", () => ({
@@ -51,10 +53,18 @@ function mockApi() {
     enrollment: apiMocks.enrollment,
     tree: apiMocks.tree,
     lifecycle: apiMocks.lifecycle,
+    remove: apiMocks.remove,
+    purge: apiMocks.purge,
   } as unknown as Parameters<typeof GuideLibraryWorkspace>[0]["api"];
 }
 
 afterEach(cleanup);
+
+beforeAll(() => {
+  // jsdom has no modal dialog support.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+});
 
 beforeEach(() => {
   setRouteSearch("");
@@ -75,6 +85,8 @@ beforeEach(() => {
     progress: { completedRequired: 1, totalRequired: 4, percent: 25 },
   });
   apiMocks.lifecycle.mockReset().mockResolvedValue({ resourceId: guide.id, replayed: false });
+  apiMocks.remove.mockReset().mockResolvedValue(undefined);
+  apiMocks.purge.mockReset().mockResolvedValue(undefined);
 });
 
 describe("GuideLibraryWorkspace", () => {
@@ -181,5 +193,149 @@ describe("GuideLibraryWorkspace", () => {
         expect.objectContaining({ action: "archive", expectedMetadataRevision: "2" }),
       ),
     );
+  });
+
+  test("delete asks for confirmation, then moves the guide to Trash", async () => {
+    const view = render(() => (
+      <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
+    ));
+    await waitFor(() => view.getByRole("button", { name: "Delete" }));
+    await fireEvent.click(view.getByRole("button", { name: "Delete" }));
+    expect(apiMocks.remove).not.toHaveBeenCalled();
+    expect(view.getByText("You can restore it from Trash for 30 days.")).toBeInTheDocument();
+    await fireEvent.click(view.getByRole("button", { name: "Move to Trash" }));
+    await waitFor(() =>
+      expect(apiMocks.remove).toHaveBeenCalledWith(
+        guide.id,
+        expect.objectContaining({ expectedMetadataRevision: "2" }),
+      ),
+    );
+    await waitFor(() => expect(apiMocks.list).toHaveBeenCalledTimes(2));
+  });
+
+  test("deleting a public guide warns that it is unpublished", async () => {
+    apiMocks.list.mockResolvedValue({
+      items: [{ ...guide, publishedAt: "2026-01-03T00:00:00.000Z" }],
+      meta: { page: 1, pageSize: 25, total: 1 },
+    });
+    const view = render(() => (
+      <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
+    ));
+    await waitFor(() => view.getByRole("button", { name: "Delete" }));
+    await fireEvent.click(view.getByRole("button", { name: "Delete" }));
+    expect(view.getByRole("button", { name: "Unpublish and move to Trash" })).toBeInTheDocument();
+  });
+
+  test("archived guides can be deleted too", async () => {
+    setRouteSearch("?status=archived");
+    const view = render(() => (
+      <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />
+    ));
+    await waitFor(() => view.getByRole("button", { name: "Unarchive" }));
+    expect(view.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+  });
+
+  describe("Trash", () => {
+    const trashed = { ...guide, deletedAt: new Date(Date.now() - 2 * 86_400_000).toISOString() };
+
+    beforeEach(() => {
+      setRouteSearch("?status=deleted");
+      apiMocks.list.mockResolvedValue({ items: [trashed], meta: { page: 1, pageSize: 25, total: 1 } });
+    });
+
+    function renderTrash() {
+      return render(() => <GuideLibraryWorkspace api={mockApi()} authStatus={() => "authenticated"} />);
+    }
+
+    test("requests deleted guides and shows days left, without study links", async () => {
+      const view = renderTrash();
+      await waitFor(() => view.getByRole("button", { name: "Restore" }));
+      expect(apiMocks.list.mock.calls.at(-1)?.[0]).toMatchObject({ status: "deleted" });
+      expect(view.getByRole("link", { name: "Trash" })).toHaveAttribute("aria-current", "page");
+      expect(view.getByText(/28 days left to restore/)).toBeInTheDocument();
+      expect(view.queryByRole("link", { name: "Algorithms" })).toBeNull();
+      expect(view.queryByRole("link", { name: "Continue" })).toBeNull();
+    });
+
+    test("empty Trash explains retention", async () => {
+      apiMocks.list.mockResolvedValue({ items: [], meta: { page: 1, pageSize: 25, total: 0 } });
+      const view = renderTrash();
+      await waitFor(() => expect(view.getByText("Trash is empty.")).toBeInTheDocument());
+    });
+
+    test("restore calls lifecycle restore and refreshes", async () => {
+      const view = renderTrash();
+      await waitFor(() => view.getByRole("button", { name: "Restore" }));
+      await fireEvent.click(view.getByRole("button", { name: "Restore" }));
+      await waitFor(() =>
+        expect(apiMocks.lifecycle).toHaveBeenCalledWith(
+          guide.id,
+          expect.objectContaining({ action: "restore", expectedMetadataRevision: "2" }),
+        ),
+      );
+      await waitFor(() => expect(apiMocks.list).toHaveBeenCalledTimes(2));
+    });
+
+    test("permanent delete stays disabled until the exact title is typed", async () => {
+      const view = renderTrash();
+      await waitFor(() => view.getByRole("button", { name: "Delete permanently" }));
+      await fireEvent.click(view.getByRole("button", { name: "Delete permanently" }));
+      const dialog = view.getByRole("dialog");
+      const confirm = Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Delete permanently")!;
+      const input = view.getByLabelText(/to confirm/);
+      expect(confirm).toBeDisabled();
+      await fireEvent.input(input, { target: { value: "algorithms" } });
+      expect(confirm).toBeDisabled();
+      await fireEvent.click(confirm);
+      expect(apiMocks.purge).not.toHaveBeenCalled();
+      await fireEvent.input(input, { target: { value: "  Algorithms " } });
+      expect(confirm).toBeEnabled();
+      await fireEvent.click(confirm);
+      await waitFor(() =>
+        expect(apiMocks.purge).toHaveBeenCalledWith(
+          guide.id,
+          expect.objectContaining({ expectedMetadataRevision: "2" }),
+        ),
+      );
+      expect(apiMocks.purge).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(apiMocks.list).toHaveBeenCalledTimes(2));
+    });
+
+    test("cancelling clears the typed confirmation", async () => {
+      const view = renderTrash();
+      await waitFor(() => view.getByRole("button", { name: "Delete permanently" }));
+      await fireEvent.click(view.getByRole("button", { name: "Delete permanently" }));
+      await fireEvent.input(view.getByLabelText(/to confirm/), { target: { value: "Algorithms" } });
+      await fireEvent.click(view.getByRole("button", { name: "Cancel" }));
+      await fireEvent.click(view.getByRole("button", { name: "Delete permanently" }));
+      expect(view.getByLabelText(/to confirm/)).toHaveValue("");
+    });
+
+    test("a failed permanent delete shows the error and refreshes the list", async () => {
+      apiMocks.purge.mockRejectedValueOnce(new Error("Guide metadata changed."));
+      const view = renderTrash();
+      await waitFor(() => view.getByRole("button", { name: "Delete permanently" }));
+      await fireEvent.click(view.getByRole("button", { name: "Delete permanently" }));
+      await fireEvent.input(view.getByLabelText(/to confirm/), { target: { value: "Algorithms" } });
+      const dialog = view.getByRole("dialog");
+      await fireEvent.click(Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Delete permanently")!);
+      await waitFor(() => expect(view.getByText("Guide metadata changed.")).toBeInTheDocument());
+      await waitFor(() => expect(apiMocks.list).toHaveBeenCalledTimes(2));
+    });
+  });
+});
+
+describe("trash helpers", () => {
+  test("trashDaysLeft counts whole days and never goes negative", () => {
+    const now = Date.parse("2026-03-31T00:00:00.000Z");
+    expect(trashDaysLeft("2026-03-31T00:00:00.000Z", now)).toBe(30);
+    expect(trashDaysLeft("2026-03-01T12:00:00.000Z", now)).toBe(1);
+    expect(trashDaysLeft("2026-01-01T00:00:00.000Z", now)).toBe(0);
+  });
+
+  test("purgeConfirmationMatches is exact apart from outer spaces", () => {
+    expect(purgeConfirmationMatches(" Algorithms ", "Algorithms")).toBe(true);
+    expect(purgeConfirmationMatches("algorithms", "Algorithms")).toBe(false);
+    expect(purgeConfirmationMatches("   ", "   ")).toBe(false);
   });
 });
