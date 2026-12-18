@@ -4,6 +4,7 @@ import {
   buildLibrarySearchQuery,
   libraryHref,
   parseLibrarySearch,
+  libraryTabHref,
 } from "./library-query";
 
 describe("library-query", () => {
@@ -21,11 +22,16 @@ describe("library-query", () => {
   });
 
   test("ignores invalid status and clamps page", () => {
-    expect(parseLibrarySearch("?status=deleted&page=0")).toEqual({
+    expect(parseLibrarySearch("?status=purged&page=0")).toEqual({
       page: 1,
       pageSize: 25,
       status: "active",
     });
+  });
+
+  test("accepts the Trash status", () => {
+    expect(parseLibrarySearch("?status=deleted").status).toBe("deleted");
+    expect(libraryTabHref("deleted", { search: "graphs", page: 3 })).toBe("/app/learning?status=deleted&search=graphs");
   });
 
   test("build and href round-trip non-default fields", () => {

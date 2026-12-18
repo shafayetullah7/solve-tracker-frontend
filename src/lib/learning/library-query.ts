@@ -1,7 +1,9 @@
 import type { ListGuidesQuery } from "../api/modules/learning-guides.api";
 import { learningLibraryPath } from "./paths";
 
-const STATUSES = new Set(["active", "archived"]);
+export type LibraryStatus = "active" | "archived" | "deleted";
+
+const STATUSES = new Set<string>(["active", "archived", "deleted"]);
 
 export const DEFAULT_LIBRARY_QUERY: Required<
   Pick<ListGuidesQuery, "page" | "pageSize" | "status">
@@ -39,7 +41,7 @@ export function parseLibrarySearch(search: string): ListGuidesQuery {
 
   const status = params.get("status");
   if (status && STATUSES.has(status)) {
-    query.status = status as "active" | "archived";
+    query.status = status as LibraryStatus;
   }
 
   const searchTerm = params.get("search")?.trim();
@@ -69,7 +71,7 @@ export function libraryHref(query: ListGuidesQuery): string {
 }
 
 export function libraryTabHref(
-  status: "active" | "archived",
+  status: LibraryStatus,
   current: ListGuidesQuery,
 ): string {
   return libraryHref({
