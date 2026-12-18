@@ -7,6 +7,8 @@ import { AppPageContainer } from "../../../../components/app/AppPageContainer";
 import { GuideOutline } from "../../../../components/learning/outline/GuideOutline";
 import { GuideSectionProgress } from "../../../../components/learning/outline/GuideSectionProgress";
 import { GuideVisibilityPanel } from "../../../../components/learning/guides/GuideVisibilityPanel";
+import { GuideManageMenu } from "../../../../components/learning/guides/GuideManageMenu";
+import { libraryTabHref } from "../../../../lib/learning/library-query";
 import { LearningFeatureGate } from "../../../../components/learning/LearningFeatureGate";
 import { Button } from "../../../../components/ui/Button";
 import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
@@ -220,6 +222,10 @@ export default function LearningGuideOverviewPage() {
                               <p class="px-2 text-xs text-muted">{GUIDE_EXPORT_SCOPE_HINT}</p>
                             </div>
                           </details>
+                          <GuideManageMenu api={api} guide={row} publishedAt={publishedAt()}
+                            onChanged={() => setRetryVersion((value) => value + 1)}
+                            onDeleted={() => navigate(libraryTabHref("deleted", {}))}
+                            onError={setError} />
                         </div>
                         <Show when={error()}>{(message) => <FormAlert variant="error">{message()}</FormAlert>}</Show>
                       </LearningPageHeader>
