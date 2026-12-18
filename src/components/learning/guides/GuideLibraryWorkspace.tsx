@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "@solidjs/router";
+import type { JSX } from "@solidjs/web";
 import {
   createEffect,
   createMemo,
@@ -19,10 +20,11 @@ import {
   librarySearchHref,
   libraryTabHref,
   parseLibrarySearch,
+  type LibraryStatus,
 } from "../../../lib/learning/library-query";
 import { learningGuidePath, learningImportPath, learningNewGuidePath } from "../../../lib/learning/paths";
 import { resumeHrefForGuide } from "../../../lib/learning/resume-guide";
-import { IconArchive, IconGlobe, IconGuides, IconLock, IconMore } from "../../../icons";
+import { IconArchive, IconGlobe, IconGuides, IconLock, IconMore, IconTrash } from "../../../icons";
 import { ProgressBar } from "../../ui/ProgressBar";
 import { Button } from "../../ui/Button";
 import { FormAlert } from "../../ui/FormAlert";
@@ -42,6 +44,22 @@ type GuideLibraryRow = {
 };
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
+
+type GuideAction = "archive" | "unarchive" | "delete" | "restore" | "purge";
+
+const TRASH_RETENTION_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+/** Whole days left before a trashed guide can no longer be restored. */
+export function trashDaysLeft(deletedAt: string, now = Date.now()): number {
+  const expires = new Date(deletedAt).getTime() + TRASH_RETENTION_DAYS * DAY_MS;
+  return Math.max(0, Math.ceil((expires - now) / DAY_MS));
+}
+
+/** The typed confirmation must match the title exactly, ignoring outer spaces. */
+export function purgeConfirmationMatches(typed: string, title: string): boolean {
+  return typed.trim().length > 0 && typed.trim() === title.trim();
+}
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -63,8 +81,11 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
   const [loadStatus, setLoadStatus] = createSignal<LoadStatus>("idle");
   // Archiving a public guide unpublishes it, so that case asks first.
   const [archivePublic, setArchivePublic] = createSignal<GuideResponse>();
+  const [deleteTarget, setDeleteTarget] = createSignal<GuideResponse>();
+  const [purgeTarget, setPurgeTarget] = createSignal<GuideResponse>();
+  const [purgeConfirmation, setPurgeConfirmation] = createSignal("");
   const [hasListSnapshot, setHasListSnapshot] = createSignal(false);
-  const [snapshotStatus, setSnapshotStatus] = createSignal<"active" | "archived">("active");
+  const [snapshotStatus, setSnapshotStatus] = createSignal<LibraryStatus>("active");
   const showingPreviousResults = () => hasListSnapshot() && items().length > 0 && loadStatus() !== "ready";
   const [items, setItems] = createSignal<GuideLibraryRow[]>([]);
   const [meta, setMeta] = createSignal<GuideListResponse["meta"] | undefined>();
@@ -100,7 +121,7 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     setItems(rows);
     setMeta(body.meta);
     setHasListSnapshot(true);
-    setSnapshotStatus(query.status === "archived" ? "archived" : "active");
+    setSnapshotStatus(query.status ?? "active");
     setLoadStatus("ready");
   }
 
@@ -152,23 +173,63 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
     }, SEARCH_DEBOUNCE_MS);
   }
 
-  async function runLifecycle(guide: GuideResponse, action: "archive" | "unarchive") {
+  async function runLifecycle(guide: GuideResponse, action: GuideAction) {
     if (lifecyclePendingId() || loadStatus() !== "ready") return;
     setActionError(undefined);
     setLifecyclePendingId(guide.id);
+    const input = { expectedMetadataRevision: guide.metadataRevision, operationId: crypto.randomUUID() };
     try {
-      await props.api.lifecycle(guide.id, {
-        action,
-        expectedMetadataRevision: guide.metadataRevision,
-        operationId: crypto.randomUUID(),
-      });
+      if (action === "delete") await props.api.remove(guide.id, input);
+      else if (action === "purge") await props.api.purge(guide.id, input);
+      else await props.api.lifecycle(guide.id, { action, ...input });
       // One refresh path: the effect owns cancellation and the current filters.
       setRetryVersion((value) => value + 1);
     } catch (cause: unknown) {
       setActionError(cause instanceof Error ? cause.message : "Could not update guide.");
+      // A failed permanent delete usually means the guide changed elsewhere
+      // (restored, edited); show the current state instead of a stale card.
+      if (action === "purge") setRetryVersion((value) => value + 1);
     } finally {
       setLifecyclePendingId(undefined);
     }
+  }
+
+  function closePurge() {
+    setPurgeTarget(undefined);
+    setPurgeConfirmation("");
+  }
+
+  const actionsDisabled = () => showingPreviousResults() || lifecyclePendingId() !== undefined;
+  const pendingLabel = (guide: GuideResponse, label: string) =>
+    lifecyclePendingId() === guide.id ? "Updating…" : label;
+
+  // Occasional actions live in a menu, out of the way of Continue/Overview.
+  function MoreMenu(menuProps: { guide: GuideResponse; children: JSX.Element }) {
+    return (
+      <details class="relative ml-auto" onKeyDown={(event) => {
+        if (event.key !== "Escape" || !event.currentTarget.open) return;
+        event.preventDefault();
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector("summary")?.focus();
+      }}>
+        <summary class="ui-button min-w-11 list-none cursor-pointer justify-center px-2 [&::-webkit-details-marker]:hidden" data-variant="ghost"
+          aria-label={`More actions for ${menuProps.guide.title}`} title="More actions">
+          <IconMore class="h-5 w-5" />
+        </summary>
+        <div class="absolute bottom-full right-0 z-20 mb-1 min-w-40 rounded-control border border-line bg-surface p-1 shadow-panel">
+          {menuProps.children}
+        </div>
+      </details>
+    );
+  }
+
+  function DeleteMenuItem(itemProps: { guide: GuideResponse }) {
+    return (
+      <Button type="button" variant="ghost" class="w-full justify-start text-danger" disabled={actionsDisabled()}
+        onClick={() => setDeleteTarget(itemProps.guide)}>
+        <IconTrash class="h-4 w-4 shrink-0" />Delete
+      </Button>
+    );
   }
 
   const pages = () => (meta() ? totalPages(meta()!) : 1);
@@ -220,6 +281,14 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
           >
             Archived
           </a>
+          <a
+            class="ui-button inline-flex min-h-11 px-4"
+            data-variant={statusTab() === "deleted" ? "primary" : "ghost"}
+            aria-current={statusTab() === "deleted" ? "page" : undefined}
+            href={libraryTabHref("deleted", listQuery())}
+          >
+            Trash
+          </a>
         </nav>
       </div>
 
@@ -247,8 +316,8 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
             when={items().length > 0}
             fallback={
               <WorkspaceContentState
-                title={listQuery().search?.trim() ? "No guides match your search." : statusTab() === "archived" ? "No archived guides." : "You have no guides yet."}
-                description={listQuery().search?.trim() ? "Try another search or clear the current search." : statusTab() === "archived" ? "Archived guides will appear here." : "Build a learning path for any subject or bring an existing curriculum into Practice."}
+                title={listQuery().search?.trim() ? "No guides match your search." : statusTab() === "archived" ? "No archived guides." : statusTab() === "deleted" ? "Trash is empty." : "You have no guides yet."}
+                description={listQuery().search?.trim() ? "Try another search or clear the current search." : statusTab() === "archived" ? "Archived guides will appear here." : statusTab() === "deleted" ? `Deleted guides stay here for ${TRASH_RETENTION_DAYS} days, then can no longer be restored.` : "Build a learning path for any subject or bring an existing curriculum into Practice."}
                 icon={<IconGuides class="h-6 w-6" />}
                 actions={<><Show when={listQuery().search?.trim()}><a class="ui-button" data-variant="secondary" href={librarySearchHref(listQuery(), "")}>Clear search</a></Show><Show when={!listQuery().search?.trim() && statusTab() === "active"}><a class="ui-button" data-variant="primary" href={learningNewGuidePath()}>New guide</a><a class="ui-button" data-variant="secondary" href={learningImportPath()}>Import guide</a></Show></>}
               />
@@ -261,7 +330,9 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                     <div class="flex items-start gap-3">
                       <div class="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"><IconGuides class="h-6 w-6" /></div>
                       <div class="min-w-0 flex-1">
-                        <a class="block break-words [overflow-wrap:anywhere] text-lg font-semibold leading-snug tracking-tight text-ink hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
+                        <Show when={displayedStatusTab() !== "deleted"} fallback={<p class="break-words [overflow-wrap:anywhere] text-lg font-semibold leading-snug tracking-tight text-ink">{row.guide.title}</p>}>
+                          <a class="block break-words [overflow-wrap:anywhere] text-lg font-semibold leading-snug tracking-tight text-ink hover:text-brand hover:underline" href={learningGuidePath(row.guide.id)}>{row.guide.title}</a>
+                        </Show>
                         <Show when={row.guide.publishedAt} fallback={<span class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-muted"><IconLock class="h-3.5 w-3.5" />Private</span>}>
                           <span class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-success"><IconGlobe class="h-3.5 w-3.5" />Public</span>
                         </Show>
@@ -284,35 +355,45 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
                       </div>
                     </Show>
                     <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
-                      <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
-                      <a class="ui-button" data-variant="primary" href={displayedStatusTab() === "archived" ? learningGuidePath(row.guide.id) : row.resumeHref}>{displayedStatusTab() === "archived" ? "Open guide" : row.resumeLabel}</a>
-                      <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
-                      <Show when={displayedStatusTab() === "archived"} fallback={
-                        // Archiving is occasional; keep it out of the way of Continue/Overview.
-                        <details class="relative ml-auto" onKeyDown={(event) => {
-                          if (event.key !== "Escape" || !event.currentTarget.open) return;
-                          event.preventDefault();
-                          event.currentTarget.open = false;
-                          event.currentTarget.querySelector("summary")?.focus();
-                        }}>
-                          <summary class="ui-button min-w-11 list-none cursor-pointer justify-center px-2 [&::-webkit-details-marker]:hidden" data-variant="ghost"
-                            aria-label={`More actions for ${row.guide.title}`} title="More actions">
-                            <IconMore class="h-5 w-5" />
-                          </summary>
-                          <div class="absolute bottom-full right-0 z-20 mb-1 min-w-40 rounded-control border border-line bg-surface p-1 shadow-panel">
-                            <Button type="button" variant="ghost" class="w-full justify-start" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => {
+                      <Switch>
+                        <Match when={displayedStatusTab() === "deleted"}>
+                          <Show when={row.guide.deletedAt}>
+                            {(deletedAt) => (
+                              <p class="w-full text-xs text-muted">
+                                Deleted {new Date(deletedAt()).toLocaleDateString()} · {trashDaysLeft(deletedAt())} {trashDaysLeft(deletedAt()) === 1 ? "day" : "days"} left to restore
+                              </p>
+                            )}
+                          </Show>
+                          <Button type="button" variant="primary" disabled={actionsDisabled()} onClick={() => void runLifecycle(row.guide, "restore")}>
+                            {pendingLabel(row.guide, "Restore")}
+                          </Button>
+                          <Button type="button" variant="ghost" class="ml-auto text-danger" disabled={actionsDisabled()} onClick={() => setPurgeTarget(row.guide)}>
+                            <IconTrash class="h-4 w-4 shrink-0" />Delete permanently
+                          </Button>
+                        </Match>
+                        <Match when={displayedStatusTab() === "archived"}>
+                          <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
+                          <a class="ui-button" data-variant="primary" href={learningGuidePath(row.guide.id)}>Open guide</a>
+                          <Button type="button" variant="ghost" disabled={actionsDisabled()} onClick={() => void runLifecycle(row.guide, "unarchive")}>
+                            {pendingLabel(row.guide, "Unarchive")}
+                          </Button>
+                          <MoreMenu guide={row.guide}><DeleteMenuItem guide={row.guide} /></MoreMenu>
+                        </Match>
+                        <Match when={displayedStatusTab() === "active"}>
+                          <Show when={row.lastActivityAt}><p class="w-full text-xs text-muted">Last studied {new Date(row.lastActivityAt!).toLocaleDateString()}</p></Show>
+                          <a class="ui-button" data-variant="primary" href={row.resumeHref}>{row.resumeLabel}</a>
+                          <a class="ui-button" data-variant="ghost" href={learningGuidePath(row.guide.id)}>Overview</a>
+                          <MoreMenu guide={row.guide}>
+                            <Button type="button" variant="ghost" class="w-full justify-start" disabled={actionsDisabled()} onClick={() => {
                               if (row.guide.publishedAt) setArchivePublic(row.guide);
                               else void runLifecycle(row.guide, "archive");
                             }}>
-                              <IconArchive class="h-4 w-4 shrink-0" />{lifecyclePendingId() === row.guide.id ? "Updating…" : "Archive"}
+                              <IconArchive class="h-4 w-4 shrink-0" />{pendingLabel(row.guide, "Archive")}
                             </Button>
-                          </div>
-                        </details>
-                      }>
-                        <Button type="button" variant="ghost" disabled={showingPreviousResults() || lifecyclePendingId() !== undefined} onClick={() => void runLifecycle(row.guide, "unarchive")}>
-                          {lifecyclePendingId() === row.guide.id ? "Updating…" : "Unarchive"}
-                        </Button>
-                      </Show>
+                            <DeleteMenuItem guide={row.guide} />
+                          </MoreMenu>
+                        </Match>
+                      </Switch>
                     </div>
                   </li>
                 )}
@@ -367,6 +448,40 @@ export function GuideLibraryWorkspace(props: GuideLibraryWorkspaceProps) {
           const guide = archivePublic();
           if (guide) void runLifecycle(guide, "archive").finally(() => setArchivePublic(undefined));
         }} />
+      <ConfirmDialog open={Boolean(deleteTarget())} title="Move this guide to Trash?"
+        description={deleteTarget()?.publishedAt
+          ? `It is unpublished right away, so readers lose access. You can restore it from Trash for ${TRASH_RETENTION_DAYS} days; it stays private until you publish it again.`
+          : `You can restore it from Trash for ${TRASH_RETENTION_DAYS} days.`}
+        confirmLabel={deleteTarget()?.publishedAt ? "Unpublish and move to Trash" : "Move to Trash"} confirmTone="danger"
+        pending={lifecyclePendingId() !== undefined} pendingLabel="Deleting…"
+        onCancel={() => setDeleteTarget(undefined)}
+        onConfirm={() => {
+          const guide = deleteTarget();
+          if (guide) void runLifecycle(guide, "delete").finally(() => setDeleteTarget(undefined));
+        }} />
+      <ConfirmDialog open={Boolean(purgeTarget())} title="Delete this guide permanently?"
+        description="This cannot be undone. The guide and everything in it are erased for good."
+        confirmLabel="Delete permanently" confirmTone="danger"
+        confirmDisabled={!purgeConfirmationMatches(purgeConfirmation(), purgeTarget()?.title ?? "")}
+        pending={lifecyclePendingId() !== undefined} pendingLabel="Deleting…"
+        onCancel={closePurge}
+        onConfirm={() => {
+          const guide = purgeTarget();
+          if (!guide || !purgeConfirmationMatches(purgeConfirmation(), guide.title)) return;
+          void runLifecycle(guide, "purge").finally(closePurge);
+        }}>
+        <ul class="mt-3 list-disc space-y-1 pl-5 text-label text-muted">
+          <li>All lessons, steps and their content</li>
+          <li>Your progress, notes, checklist ticks and quiz attempts</li>
+          <li>Images stay in your media library until media cleanup removes unused ones</li>
+        </ul>
+        <label class="mt-4 block text-label font-medium text-ink" for="guide-purge-confirmation">
+          Type <span class="font-semibold break-words [overflow-wrap:anywhere]">{purgeTarget()?.title}</span> to confirm
+        </label>
+        <input id="guide-purge-confirmation" class="ui-field mt-2 w-full" autocomplete="off" spellcheck="false"
+          value={purgeConfirmation()} disabled={lifecyclePendingId() !== undefined}
+          onInput={(event) => setPurgeConfirmation(event.currentTarget.value)} />
+      </ConfirmDialog>
     </div>
   );
 }

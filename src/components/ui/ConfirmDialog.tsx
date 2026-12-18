@@ -1,4 +1,5 @@
 import { createEffect, createUniqueId } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button } from "./Button";
 
 export type ConfirmDialogProps = {
@@ -13,6 +14,10 @@ export type ConfirmDialogProps = {
   confirmTone?: "default" | "danger";
   pending?: boolean;
   pendingLabel?: string;
+  /** Keeps the confirm action disabled, e.g. until a typed confirmation matches. */
+  confirmDisabled?: boolean;
+  /** Extra content between the description and the actions. */
+  children?: JSX.Element;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -63,6 +68,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         {props.title}
       </h2>
       {props.description ? <p id={`${titleId()}-description`} class="ui-dialog-description mt-2 text-label text-muted">{props.description}</p> : null}
+      {props.children}
       <div class="ui-dialog-actions mt-6 flex flex-wrap justify-end gap-3">
         <Button
           variant={cancelVariant()}
@@ -74,7 +80,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         </Button>
         <Button
           variant={confirmVariant()}
-          disabled={props.pending}
+          disabled={props.pending || props.confirmDisabled}
           aria-busy={props.pending}
           onClick={() => props.onConfirm()}
         >

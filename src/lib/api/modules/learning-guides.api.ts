@@ -501,6 +501,47 @@ export function createLearningGuidesApi(client: ApiClient) {
         }),
       );
     },
+    /** Moves the guide to Trash; it can be restored for 30 days. */
+    async remove(
+      guideIdValue: string,
+      input: { expectedMetadataRevision: string; operationId: string },
+      signal?: AbortSignal,
+    ): Promise<void> {
+      const id = guideId(guideIdValue);
+      await client.request({
+        path: `/learning/guides/${id}`,
+        method: "DELETE",
+        response: "empty",
+        headers: {
+          "X-Expected-Revision": input.expectedMetadataRevision,
+          "X-Operation-Id": input.operationId,
+        },
+        signal,
+        recoverAuth: true,
+      });
+    },
+    /**
+     * Permanently deletes a guide that is already in Trash. Its images stay
+     * in the media library until media cleanup runs.
+     */
+    async purge(
+      guideIdValue: string,
+      input: { expectedMetadataRevision: string; operationId: string },
+      signal?: AbortSignal,
+    ): Promise<void> {
+      const id = guideId(guideIdValue);
+      await client.request({
+        path: `/learning/guides/${id}/permanent`,
+        method: "DELETE",
+        response: "empty",
+        headers: {
+          "X-Expected-Revision": input.expectedMetadataRevision,
+          "X-Operation-Id": input.operationId,
+        },
+        signal,
+        recoverAuth: true,
+      });
+    },
     /** Publishing makes the live guide readable by anyone; it is idempotent. */
     async setPublication(
       guideIdValue: string,
